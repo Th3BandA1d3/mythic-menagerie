@@ -169,6 +169,13 @@
             .stats { order: 0; width: auto; flex: 3; }
             .brand { flex: 0 0 auto; }
         }
+        /* Phones: squeeze the buttons so they stay on the same row as the title.
+           The speed button shows just its icon (▶️ = 1x, ⏩ = 2x, ⏸️ = paused). */
+        @media (max-width: 430px) {
+            .hud-buttons { gap: 4px; }
+            .hud-btn { padding: 0 6px; min-width: 34px; height: 34px; }
+            #speed-label { display: none; }
+        }
         @media (max-width: 380px) {
             .brand .title { font-size: 16px; }
             .stat { padding: 5px 5px; gap: 4px; }
@@ -341,6 +348,67 @@
         }
         .food-level i { display: block; height: 100%; background: #ffd34d; }
 
+        /* ----- Restroom: a little hut with a blue roof and a clean/dirty meter ----- */
+        .hut {
+            position: absolute;
+            left: 6px; right: 6px; top: 12px; bottom: 8px;
+            border-radius: 3px 3px 4px 4px;
+            background: linear-gradient(180deg, #fbf6e9, #e6d6b2);
+            box-shadow: 0 3px 0 rgba(0,0,0,0.25);
+            z-index: 2;
+        }
+        .hut::before {     /* the roof */
+            content: '';
+            position: absolute;
+            left: -4px; right: -4px; top: -9px; height: 11px;
+            background: linear-gradient(180deg, #6aa6e8, #3f78c4);
+            clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+        }
+        .hut .sign {
+            position: absolute; inset: 0;
+            display: grid; place-items: center;
+            font-size: 13px;
+        }
+        /* Dirt shows as a greenish-brown smudge that gets stronger as the meter rises */
+        .hut .grime {
+            position: absolute; inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(circle at 30% 70%, rgba(110, 120, 40, 0.9) 0 4px, transparent 5px),
+                        radial-gradient(circle at 70% 40%, rgba(110, 90, 40, 0.8) 0 3px, transparent 4px),
+                        rgba(120, 130, 50, 0.35);
+            pointer-events: none;
+        }
+        .dirt-meter {
+            position: absolute;
+            left: 7px; right: 7px; bottom: 2px; height: 4px;
+            border-radius: 2px;
+            background: rgba(0,0,0,0.3);
+            overflow: hidden;
+            z-index: 3;
+        }
+        .dirt-meter i { display: block; height: 100%; }
+        .fly {
+            position: absolute;
+            font-size: 10px;
+            z-index: 4;
+            animation: buzz 1.6s infinite ease-in-out;
+        }
+        .fly.f2 { animation-duration: 2.1s; animation-direction: reverse; }
+        @keyframes buzz {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            25%  { transform: translate(6px, -5px) rotate(15deg); }
+            50%  { transform: translate(12px, 1px) rotate(-10deg); }
+            75%  { transform: translate(5px, 5px) rotate(10deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+        .tile.restroom.sparkle::after {
+            content: '✨';
+            position: absolute; top: -4px; right: -2px;
+            font-size: 14px;
+            z-index: 5;
+            animation: floatUp 1.2s ease-out forwards;
+        }
+
         /* ----- Park entrance ----- */
         .tile.entrance {
             background:
@@ -419,6 +487,9 @@
 
         .guest .sprite { font-size: 18px; animation: walk 0.5s infinite ease-in-out; }
         .guest .shadow { left: 13px; right: 13px; height: 5px; bottom: 7px; }
+        .guest .bubble { top: -2px; right: 0; min-width: 16px; height: 16px; font-size: 10px; }
+        .guest { transition: opacity 0.3s; }
+        .guest.inside { opacity: 0.15; }       /* "in the restroom" */
 
         .worker .sprite {
             font-size: 24px;
@@ -584,6 +655,35 @@
         .chip.done { background: #d6f2df; filter: none; opacity: 1; box-shadow: inset 0 0 0 1.5px var(--ok); }
         .unlock.ready { color: var(--magic); }
 
+        /* Robot job switch: appears in place of the unlock chips once robots are unlocked */
+        .job-toggle {
+            display: none;
+            flex-shrink: 0;
+            white-space: nowrap;
+            align-items: center;
+            gap: 2px;
+            padding: 2px;
+            border-radius: 10px;
+            background: #ece2c8;
+        }
+        .job-toggle.show { display: flex; }
+        .job-toggle .lbl { padding: 0 4px 0 3px; font-size: 13px; }
+        .job-toggle button {
+            border: none;
+            height: 26px;
+            padding: 0 8px;
+            border-radius: 8px;
+            background: transparent;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+        .job-toggle button.active {
+            background: var(--magic);
+            color: #fff;
+            box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25);
+        }
+
         #toolbar {
             display: flex;
             gap: 8px;
@@ -648,6 +748,38 @@
             backdrop-filter: blur(3px);
         }
         #help-modal.show { display: flex; }
+        /* The Park menu (save / new park) uses the same window style as Help */
+        #park-modal {
+            position: fixed; inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center; justify-content: center;
+            padding: 16px;
+            background: rgba(10, 20, 14, 0.6);
+            backdrop-filter: blur(3px);
+        }
+        #park-modal.show { display: flex; }
+        .park-summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .park-summary div {
+            padding: 8px 4px;
+            border-radius: 12px;
+            background: #fff;
+            border: 2px solid var(--parchment-edge);
+            text-align: center;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .park-summary b { display: block; font-family: var(--font-fun); font-size: 18px; color: var(--ink); }
+        .save-note { margin-top: 10px; font-size: 13px; color: var(--muted); text-align: center; }
+        .big-btn.secondary { background: #fff; color: var(--ink); border: 2px solid var(--parchment-edge); box-shadow: inset 0 -3px 0 var(--parchment-edge); }
+        .big-btn.danger-btn { background: #fff; color: var(--danger); border: 2px solid #f3c2c3; box-shadow: inset 0 -3px 0 #f3c2c3; }
+        .big-btn.danger-btn.confirm { background: var(--danger); color: #fff; border-color: var(--danger); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.25); }
+        .hud-btn.saved { background: rgba(47, 168, 102, 0.55); transition: background 0.3s; }
         .card {
             width: 100%; max-width: 430px;
             max-height: 100%;
@@ -706,8 +838,8 @@
                 <span class="ico">💰</span>
                 <div><b>$<span id="money">1,000</span></b><small id="income-rate">+$0/s</small></div>
             </div>
-            <div class="stat" title="Guests in the park">
-                <span class="ico">👥</span><b id="guests">0</b>
+            <div class="stat" title="Guests in the park (the face shows how happy they are)">
+                <span class="ico" id="guest-mood">👥</span><b id="guests">0</b>
             </div>
             <div class="stat" title="Park rating">
                 <span class="ico">⭐</span><b id="rating">1.0</b>
@@ -723,6 +855,7 @@
                 <span id="speed-icon">▶️</span><span id="speed-label">1x</span>
             </button>
             <button id="btn-sound" class="hud-btn" onclick="toggleSound()" title="Sound">🔊</button>
+            <button id="btn-park" class="hud-btn" onclick="toggleParkModal(true)" title="Save / new park">💾</button>
             <button class="hud-btn" onclick="toggleHelpModal(true)" title="How to play">❓</button>
         </div>
     </header>
@@ -758,6 +891,11 @@
                 <span id="unlock-label">🤖</span>
                 <span id="species-checklist" style="display:flex;gap:3px"></span>
             </div>
+            <div class="job-toggle" id="job-toggle" role="group" aria-label="Robot job">
+                <span class="lbl">🤖</span>
+                <button id="job-feed" onclick="setRobotJob('feed')">🍎 Feed</button>
+                <button id="job-clean" onclick="setRobotJob('clean')">🧽 Clean</button>
+            </div>
         </div>
         <div id="toolbar"></div>
     </nav>
@@ -782,10 +920,30 @@
             <li><span class="e">🛤️</span><div><b>Paths ($5)</b> from the ⛩️ gate let guests walk in and see your creatures.</div></li>
             <li><span class="e">🧱</span><div><b>Fences ($10)</b> must fully surround a creature. A closed pen turns dark green.</div></li>
             <li><span class="e">🍎</span><div><b>Food ($25)</b> inside a pen keeps creatures ❤️ happy.</div></li>
-            <li><span class="e">🤖</span><div>Enclose all 5 species to unlock <b>Robot Workers</b>. They feed creatures for you and earn bonus tips.</div></li>
+            <li><span class="e">🚻</span><div><b>Restrooms ($150)</b> next to a path keep guests comfy. Guests make them dirty. <b>Tap a restroom</b> to clean it.</div></li>
+            <li><span class="e">😄</span><div>Happy guests tip more and raise your ⭐ rating. Hungry or loose creatures and 🤢 dirty restrooms make them grumpy.</div></li>
+            <li><span class="e">🤖</span><div>Enclose all 5 species to unlock <b>Robot Workers</b>. Set their job to <b>🍎 Feed</b> or <b>🧽 Clean</b> at the bottom of the screen.</div></li>
+            <li><span class="e">💾</span><div>Your park <b>saves by itself</b>. Tap 💾 to save now or start a new park.</div></li>
         </ul>
 
         <button class="big-btn" onclick="toggleHelpModal(false)">Let's build! ✨</button>
+    </div>
+</div>
+
+<!-- ===== Park menu: save / new park ===== -->
+<div id="park-modal" onclick="if (event.target === this) toggleParkModal(false)">
+    <div class="card">
+        <h2>🏞️ Your Park</h2>
+        <div style="font-size:14px;color:var(--muted)">Your park saves by itself every few seconds, and whenever you leave the game.</div>
+        <div class="park-summary">
+            <div><b id="sum-day">1</b>Day</div>
+            <div><b id="sum-money">$0</b>Money</div>
+            <div><b id="sum-creatures">0</b>Creatures</div>
+        </div>
+        <div class="save-note" id="save-note">Not saved yet</div>
+        <button class="big-btn" onclick="saveGame(true)">💾 Save now</button>
+        <button class="big-btn danger-btn" id="btn-new-park" onclick="startNewPark()">🌱 Start a new park</button>
+        <button class="big-btn secondary" onclick="toggleParkModal(false)">Back to my park</button>
     </div>
 </div>
 
@@ -801,12 +959,36 @@
         fence:  { name: 'Fence',        cost: 10,    icon: '🧱' },
         path:   { name: 'Path',         cost: 5,     icon: '🛤️' },
         food:   { name: 'Food',         cost: 25,    icon: '🍎' },
+        restroom: { name: 'Restroom',   cost: 150,   icon: '🚻' },
         clear:  { name: 'Clear',        cost: 0,     icon: '🧹' },
         worker: { name: 'Robot',        cost: 10000, icon: '🤖' }
     };
 
     // Tools you can drag your finger to "paint" with. Everything else is tap-to-place.
     const PAINT_TOOLS = ['fence', 'path', 'clear'];
+
+    // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
+    const WALL_TYPES = ['fence', 'path', 'entrance', 'restroom'];
+
+    /* ----- Guest & restroom balance -----
+       Tweak these numbers to make the park easier or harder. */
+    const GUEST_RULES = {
+        startMood: 60,          // 0 = furious, 100 = delighted
+        needRestroomAt: 60,     // bladder level when a guest starts looking for a restroom
+        happyCreature: +10,     // seeing a fed, fenced-in creature
+        hungryCreature: -4,     // seeing a creature that's starving
+        looseCreature: -25,     // seeing an escaped creature!
+        cleanRestroom: +8,      // restroom under 35% dirty
+        messyRestroom: -6,      // 35-70% dirty
+        filthyRestroom: -22,    // over 70% dirty
+        filthySmell: -2,        // each second spent walking right past a filthy restroom
+        noRestroom: -1.5,       // each second a guest is desperate with nowhere to go
+        bored: -0.5,            // each second after 15 seconds without seeing a creature
+        leaveWhenMoodBelow: 15, // guests this grumpy storm out early
+    };
+    const RESTROOM_DIRT_PER_USE = 2;     // 35 visits takes a restroom from spotless to filthy (70%)
+    const AUTOSAVE_SECONDS = 20;
+    const SAVE_KEY = 'mythic-menagerie-save-v1';
 
     // upkeep = dollars charged once per in-game day (at dawn).
     // Days used to last 20 seconds and now last 15 minutes (45x longer),
@@ -836,7 +1018,9 @@
         enclosedSpeciesEver: new Set(),
         workerUnlocked: false,
         recentIncomeLog: [],
-        rating: 1.0
+        rating: 1.0,
+        robotJob: 'feed',  // what Robot Workers do: 'feed' creatures or 'clean' restrooms
+        recentMoods: []    // moods of the last guests who went home (feeds the park rating)
     };
 
     let nextEntityId = 1;
@@ -938,7 +1122,7 @@
             state.grid[y] = [];
             tileElements[y] = [];
             for (let x = 0; x < GRID_SIZE.w; x++) {
-                state.grid[y][x] = { type: 'grass', foodLevel: 0 };
+                state.grid[y][x] = { type: 'grass', foodLevel: 0, dirt: 0 };
                 const tile = document.createElement('div');
                 tile.className = 'tile';
                 gridDiv.appendChild(tile);
@@ -946,19 +1130,33 @@
             }
         }
 
-        // Starter gate & a short path so the player sees how guests enter
-        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x].type = 'entrance';
-        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 1].type = 'path';
-        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 2].type = 'path';
-
         buildToolbar();
+
+        // Try to load a saved park. If there isn't one, set up a fresh starter park.
+        const loaded = loadGame();
+        if (!loaded) {
+            // Starter gate & a short path so the player sees how guests enter
+            state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x].type = 'entrance';
+            state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 1].type = 'path';
+            state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 2].type = 'path';
+        }
+
         renderGrid();
+        recheckAllEnclosures();
         setupInput();
+        setupAutosave();
         initialView();
         updateUnlockTrackerUI();
+        updateJobToggleUI();
+        applySpeedUI();
+        $('btn-sound').textContent = state.soundEnabled ? '🔊' : '🔇';
         setTool('fence');
         updateUI();
-        logMessage('Welcome! Build paths from the ⛩️ gate and fence in your creatures.');
+        if (loaded) {
+            logMessage(`👋 Welcome back, Keeper! Your park is just how you left it (Day ${state.day}).`);
+        } else {
+            logMessage('Welcome! Build paths from the ⛩️ gate and fence in your creatures.');
+        }
 
         // Show the help window the first time someone plays
         let seenHelp = false;
@@ -995,7 +1193,7 @@
             bar.appendChild(s);
         };
 
-        ['fence', 'path', 'food'].forEach(id => {
+        ['fence', 'path', 'food', 'restroom'].forEach(id => {
             const t = TOOLS[id];
             addButton({ id, icon: t.icon, name: t.name, price: `$${t.cost}`, cost: t.cost });
         });
@@ -1061,6 +1259,13 @@
 
         const tool = state.selectedTool;
 
+        // TAPPING A RESTROOM cleans it (with any tool except Clear, which removes it).
+        // Dragging across it does nothing, so painting a fence can't wreck it.
+        if (tile.type === 'restroom' && tool !== 'clear') {
+            if (!dragging) cleanRestroom(x, y, 'player');
+            return;
+        }
+
         // CLEAR / DEMOLISH TOOL
         if (tool === 'clear') {
             if (!dragging) {
@@ -1098,6 +1303,7 @@
                 const refund = Math.floor((TOOLS[tile.type]?.cost || 10) * 0.5);
                 tile.type = 'grass';
                 tile.foodLevel = 0;
+                tile.dirt = 0;
                 state.money += refund;
                 if (refund > 0) spawnFloatingText(x, y, `+$${refund}`, '#10b981');
                 playSound('clear');
@@ -1127,12 +1333,13 @@
             createWorkerDOM(newWorker);
             spawnFloatingText(x, y, `-$${cost.toLocaleString()}`, '#6366f1');
             playSound('creature');
-            logMessage(`🤖 Robot Worker #${state.workers.length} deployed! It phases through fences to feed creatures.`);
+            const jobText = state.robotJob === 'clean' ? 'clean restrooms' : 'feed creatures';
+            logMessage(`🤖 Robot Worker #${state.workers.length} deployed! It phases through fences to ${jobText}.`);
             updateUI();
             return;
         }
 
-        // INFRASTRUCTURE PLACEMENT (Fence, Path, Food)
+        // INFRASTRUCTURE PLACEMENT (Fence, Path, Food, Restroom)
         if (TOOLS[tool]) {
             const cost = TOOLS[tool].cost;
             if (tile.type === tool) {
@@ -1148,7 +1355,7 @@
                 return;
             }
 
-            if ((tool === 'fence' || tool === 'path') && state.creatures.some(c => c.x === x && c.y === y)) {
+            if ((tool === 'fence' || tool === 'path' || tool === 'restroom') && state.creatures.some(c => c.x === x && c.y === y)) {
                 if (!dragging) {
                     logMessage("⚠️ Can't build directly on top of a creature!");
                     playSound('error');
@@ -1166,12 +1373,19 @@
             state.money -= cost;
             tile.type = tool;
             tile.foodLevel = tool === 'food' ? 100 : 0;
+            tile.dirt = 0;
 
             spawnFloatingText(x, y, `-$${cost}`, '#ef4444');
             playSound('build');
             renderAround(x, y);
             popTile(x, y);
             recheckAllEnclosures();
+            if (tool === 'restroom') {
+                const nextToPath = getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'path');
+                logMessage(nextToPath
+                    ? '🚻 Restroom open! Tap it to clean it when it gets dirty.'
+                    : '🚻 Built! Guests can only use it if a path runs right next to it.');
+            }
             updateUI();
             return;
         }
@@ -1240,8 +1454,9 @@
         if (allEnclosed) {
             state.workerUnlocked = true;
             playSound('unlock');
-            logMessage("🎉 UNLOCKED: 🤖 Robot Worker ($10,000)! It auto-feeds your creatures!");
+            logMessage("🎉 UNLOCKED: 🤖 Robot Worker ($10,000)! It can feed creatures or clean restrooms!");
             updateUnlockTrackerUI();
+            updateJobToggleUI();
         }
     }
 
@@ -1293,7 +1508,7 @@
 
             for (const n of getNeighbors(curr.x, curr.y)) {
                 const nType = state.grid[n.y][n.x].type;
-                if (nType !== 'fence' && nType !== 'path' && nType !== 'entrance' && !visited.has(`${n.x},${n.y}`)) {
+                if (!WALL_TYPES.includes(nType) && !visited.has(`${n.x},${n.y}`)) {
                     queue.push(n);
                 }
             }
@@ -1415,6 +1630,7 @@
         playSound('coin');
         logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep.toLocaleString()}.`);
         updateUI();
+        saveGame(false);
     }
 
     /* Fills the day ring and tints the park orange at dusk, blue at night. */
@@ -1458,7 +1674,7 @@
             const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
                 const t = state.grid[pos.y][pos.x].type;
                 if (creature.isEnclosed) return t === 'grass' || t === 'food';
-                return t !== 'fence' && t !== 'entrance';
+                return t !== 'fence' && t !== 'entrance' && t !== 'restroom';
             });
 
             if (neighbors.length > 0) {
@@ -1502,78 +1718,178 @@
         state.workers.forEach(worker => {
             if (worker.cooldown > 0) worker.cooldown--;
 
-            let targetCreature = null;
-            let highestHunger = 30;
-            state.creatures.forEach(c => {
-                if (c.hunger > highestHunger) {
-                    highestHunger = c.hunger;
-                    targetCreature = c;
-                }
-            });
-
-            if (targetCreature) {
-                worker.task = 'Feeding';
-                const dx = Math.sign(targetCreature.x - worker.x);
-                const dy = Math.sign(targetCreature.y - worker.y);
-
-                if (dx !== 0 && (dy === 0 || Math.random() < 0.5)) {
-                    worker.x += dx;
-                    worker.facing = dx > 0 ? 'right' : 'left';
-                } else if (dy !== 0) {
-                    worker.y += dy;
-                }
-
-                if (dist(worker, targetCreature) <= 1.5) {
-                    targetCreature.hunger = 0;
-                    updateCreatureDOM(targetCreature);
-                    spawnFloatingText(targetCreature.x, targetCreature.y, '🤖⚡ Fed!', '#3b82f6');
-
-                    if (targetCreature.isEnclosed && state.money >= TOOLS.food.cost) {
-                        const existingFood = targetCreature.enclosureTiles.find(pos => state.grid[pos.y][pos.x].type === 'food');
-                        if (existingFood) {
-                            const fTile = state.grid[existingFood.y][existingFood.x];
-                            if (fTile.foodLevel < 80) {
-                                state.money -= TOOLS.food.cost;
-                                fTile.foodLevel = 100;
-                                renderTile(existingFood.x, existingFood.y);
-                                spawnFloatingText(existingFood.x, existingFood.y, '🍎 Auto-Refill', '#d97706');
-                            }
-                        } else {
-                            const grassSpot = targetCreature.enclosureTiles.find(pos => state.grid[pos.y][pos.x].type === 'grass');
-                            if (grassSpot) {
-                                state.money -= TOOLS.food.cost;
-                                state.grid[grassSpot.y][grassSpot.x].type = 'food';
-                                state.grid[grassSpot.y][grassSpot.x].foodLevel = 100;
-                                renderAround(grassSpot.x, grassSpot.y);
-                                popTile(grassSpot.x, grassSpot.y);
-                                spawnFloatingText(grassSpot.x, grassSpot.y, '🍎 Auto-Placed', '#d97706');
-                            }
-                        }
-                    }
-                    worker.cooldown = 2;
-                }
-            } else {
-                worker.task = 'Idle Boost';
-                const validMoves = getNeighbors(worker.x, worker.y).filter(p => p.x >= 1);
-
-                if (validMoves.length > 0 && Math.random() < 0.75) {
-                    const next = validMoves[Math.floor(Math.random() * validMoves.length)];
-                    if (next.x !== worker.x) worker.facing = next.x > worker.x ? 'right' : 'left';
-                    worker.x = next.x;
-                    worker.y = next.y;
-                }
-
-                const enclosedCount = state.creatures.filter(c => c.isEnclosed).length;
-                if (enclosedCount > 0 && worker.cooldown === 0) {
-                    const idleBonus = Math.max(15, Math.round(enclosedCount * 12 * state.rating));
-                    earnMoney(idleBonus);
-                    spawnFloatingText(worker.x, worker.y, `🤖 +$${idleBonus}`, '#6366f1');
-                    worker.cooldown = 4;
-                }
-            }
+            // Each robot does whichever job you picked at the bottom of the screen.
+            // If there's nothing to do for that job, it patrols and earns idle tips.
+            const busy = state.robotJob === 'clean' ? robotClean(worker) : robotFeed(worker);
+            if (!busy) robotIdle(worker);
 
             updateWorkerDOM(worker);
         });
+    }
+
+    // Step one square toward a target. Robots float, so fences don't stop them.
+    function robotStepToward(worker, target) {
+        const dx = Math.sign(target.x - worker.x);
+        const dy = Math.sign(target.y - worker.y);
+        if (dx !== 0 && (dy === 0 || Math.random() < 0.5)) {
+            worker.x += dx;
+            worker.facing = dx > 0 ? 'right' : 'left';
+        } else if (dy !== 0) {
+            worker.y += dy;
+        }
+    }
+
+    /* FEED job: fly to the hungriest creature, feed it, and top up its trough.
+       Returns true if the robot had something to do. */
+    function robotFeed(worker) {
+        let targetCreature = null;
+        let highestHunger = 30;
+        state.creatures.forEach(c => {
+            if (c.hunger > highestHunger) {
+                highestHunger = c.hunger;
+                targetCreature = c;
+            }
+        });
+        if (!targetCreature) return false;
+
+        worker.task = 'Feeding';
+        robotStepToward(worker, targetCreature);
+
+        if (dist(worker, targetCreature) <= 1.5) {
+            targetCreature.hunger = 0;
+            updateCreatureDOM(targetCreature);
+            spawnFloatingText(targetCreature.x, targetCreature.y, '🤖⚡ Fed!', '#3b82f6');
+
+            if (targetCreature.isEnclosed && state.money >= TOOLS.food.cost) {
+                const existingFood = targetCreature.enclosureTiles.find(pos => state.grid[pos.y][pos.x].type === 'food');
+                if (existingFood) {
+                    const fTile = state.grid[existingFood.y][existingFood.x];
+                    if (fTile.foodLevel < 80) {
+                        state.money -= TOOLS.food.cost;
+                        fTile.foodLevel = 100;
+                        renderTile(existingFood.x, existingFood.y);
+                        spawnFloatingText(existingFood.x, existingFood.y, '🍎 Auto-Refill', '#d97706');
+                    }
+                } else {
+                    const grassSpot = targetCreature.enclosureTiles.find(pos => state.grid[pos.y][pos.x].type === 'grass');
+                    if (grassSpot) {
+                        state.money -= TOOLS.food.cost;
+                        state.grid[grassSpot.y][grassSpot.x].type = 'food';
+                        state.grid[grassSpot.y][grassSpot.x].foodLevel = 100;
+                        renderAround(grassSpot.x, grassSpot.y);
+                        popTile(grassSpot.x, grassSpot.y);
+                        spawnFloatingText(grassSpot.x, grassSpot.y, '🍎 Auto-Placed', '#d97706');
+                    }
+                }
+            }
+            worker.cooldown = 2;
+        }
+        return true;
+    }
+
+    /* CLEAN job: fly to the dirtiest restroom (if any is at least 25% dirty) and scrub it.
+       Two robots won't chase the same restroom. */
+    function robotClean(worker) {
+        const claimed = new Set(state.workers.filter(w => w !== worker && w.target).map(w => w.target));
+        let best = null;
+        forEachTile((tile, x, y) => {
+            if (tile.type !== 'restroom' || tile.dirt < 25 || claimed.has(`${x},${y}`)) return;
+            if (!best || tile.dirt > best.dirt) best = { x, y, dirt: tile.dirt };
+        });
+        worker.target = best ? `${best.x},${best.y}` : null;
+        if (!best) return false;
+
+        worker.task = 'Cleaning';
+        if (dist(worker, best) > 1.5) robotStepToward(worker, best);
+        if (dist(worker, best) <= 1.5) {
+            cleanRestroom(best.x, best.y, 'robot');
+            worker.target = null;
+            worker.cooldown = 2;
+        }
+        return true;
+    }
+
+    // Nothing to do: wander and earn a small bonus from enclosed creatures.
+    function robotIdle(worker) {
+        worker.task = 'Idle Boost';
+        worker.target = null;
+        const validMoves = getNeighbors(worker.x, worker.y).filter(p => p.x >= 1);
+
+        if (validMoves.length > 0 && Math.random() < 0.75) {
+            const next = validMoves[Math.floor(Math.random() * validMoves.length)];
+            if (next.x !== worker.x) worker.facing = next.x > worker.x ? 'right' : 'left';
+            worker.x = next.x;
+            worker.y = next.y;
+        }
+
+        const enclosedCount = state.creatures.filter(c => c.isEnclosed).length;
+        if (enclosedCount > 0 && worker.cooldown === 0) {
+            const idleBonus = Math.max(15, Math.round(enclosedCount * 12 * state.rating));
+            earnMoney(idleBonus);
+            spawnFloatingText(worker.x, worker.y, `🤖 +$${idleBonus}`, '#6366f1');
+            worker.cooldown = 4;
+        }
+    }
+
+    function setRobotJob(job) {
+        state.robotJob = job;
+        state.workers.forEach(w => { w.target = null; updateWorkerDOM(w); });
+        updateJobToggleUI();
+        playSound('build');
+        logMessage(job === 'clean'
+            ? '🤖🧽 Robots will now scrub dirty restrooms.'
+            : '🤖🍎 Robots will now feed hungry creatures.');
+    }
+
+    function updateJobToggleUI() {
+        // The switch replaces the unlock chips once robots are unlocked
+        $('job-toggle').classList.toggle('show', state.workerUnlocked);
+        $('unlock').style.display = state.workerUnlocked ? 'none' : '';
+        $('job-feed').classList.toggle('active', state.robotJob === 'feed');
+        $('job-clean').classList.toggle('active', state.robotJob === 'clean');
+    }
+
+    /* =========================================================================
+       RESTROOMS
+       Every visit adds a little dirt (0 = spotless, 100 = filthy).
+       Cleaning sets it back to 0: tap it yourself, or send a robot.
+       ========================================================================= */
+    function cleanRestroom(x, y, who) {
+        const tile = state.grid[y][x];
+        if (tile.type !== 'restroom') return;
+        if (tile.dirt < 1) {
+            if (who === 'player') spawnFloatingText(x, y, '✨ Already clean', '#0ea5e9');
+            return;
+        }
+        tile.dirt = 0;
+        renderTile(x, y);
+        const el = tileElements[y][x];
+        el.classList.add('sparkle');
+        setTimeout(() => el.classList.remove('sparkle'), 1200);
+        spawnFloatingText(x, y, who === 'robot' ? '🤖🧽 Scrubbed!' : '🧽 Sparkling!', '#0ea5e9');
+        playSound('build');
+    }
+
+    // Path squares a guest can stand on to use a restroom
+    function restroomDoorways() {
+        const spots = new Map();   // "x,y" of the path square → the restroom next to it
+        forEachTile((tile, x, y) => {
+            if (tile.type !== 'restroom') return;
+            getNeighbors(x, y).forEach(n => {
+                if (state.grid[n.y][n.x].type !== 'path') return;
+                const key = `${n.x},${n.y}`;
+                const other = spots.get(key);
+                // If two restrooms share a doorway, guests pick the cleaner one
+                if (!other || state.grid[other.y][other.x].dirt > tile.dirt) spots.set(key, { x, y });
+            });
+        });
+        return spots;
+    }
+
+    function forEachTile(fn) {
+        for (let y = 0; y < GRID_SIZE.h; y++) {
+            for (let x = 0; x < GRID_SIZE.w; x++) fn(state.grid[y][x], x, y);
+        }
     }
 
     /* =========================================================================
@@ -1590,7 +1906,7 @@
             const ticketPrice = Math.round(10 + state.rating * 5);
             earnMoney(ticketPrice);
             playSound('coin');
-            spawnFloatingText(ENTRANCE_POS.x, ENTRANCE_POS.y, `+$${ticketPrice}`, '#10b981');
+            spawnFloatingText(ENTRANCE_POS.x, ENTRANCE_POS.y, `🎟️ +$${ticketPrice}`, '#10b981');
 
             const guestEmojis = ['🧑', '👩', '🧔', '👧', '👴', '🧕', '👦', '👵'];
             const guest = {
@@ -1600,10 +1916,20 @@
                 y: startPath.y,
                 prevX: ENTRANCE_POS.x,
                 prevY: ENTRANCE_POS.y,
+                fromX: ENTRANCE_POS.x,       // glide in through the gate
+                fromY: ENTRANCE_POS.y,
                 facing: 'right',
                 steps: 0,
                 maxSteps: 18 + Math.floor(Math.random() * 15),
-                viewedCreatures: new Set()
+                viewedCreatures: new Set(),
+                mood: GUEST_RULES.startMood + Math.floor(Math.random() * 11),
+                bladder: Math.floor(Math.random() * 40),            // how badly they need a restroom
+                bladderRate: 1.5 + Math.random() * 2,               // how fast that grows each second
+                sinceLastSight: 0,
+                usedRestroom: false,
+                insideFor: 0,       // seconds left inside a restroom
+                leaving: false,
+                moodNote: ''        // a reaction emoji shown for a moment (😍, 🤢 ...)
             };
 
             state.guests.push(guest);
@@ -1611,59 +1937,223 @@
         }
     }
 
+    function changeMood(guest, amount, note) {
+        guest.mood = clamp(guest.mood + amount, 0, 100);
+        if (note) { guest.moodNote = note; guest.noteTimer = 2; }
+    }
+
+    // A face for a mood number. Used over guests' heads and in the top bar.
+    function moodFace(mood) {
+        if (mood >= 75) return '😄';
+        if (mood >= 50) return '🙂';
+        if (mood >= 30) return '😕';
+        return '😠';
+    }
+
     function updateGuests() {
+        const doorways = restroomDoorways();
+
         for (let i = state.guests.length - 1; i >= 0; i--) {
             const guest = state.guests[i];
             guest.steps++;
+            if (guest.noteTimer > 0 && --guest.noteTimer === 0) guest.moodNote = '';
 
-            state.creatures.forEach(c => {
-                if (!guest.viewedCreatures.has(c.id) && dist(guest, c) <= 2.3) {
-                    guest.viewedCreatures.add(c.id);
-                    if (c.isEnclosed && c.hunger < 75) {
-                        const workerMultiplier = 1 + (state.workers.length * 0.25);
-                        const tip = Math.max(5, Math.round(c.appeal * 0.35 * workerMultiplier));
-                        earnMoney(tip);
-                        spawnFloatingText(guest.x, guest.y, `😍 +$${tip}`, '#eab308');
-                        if (Math.random() < 0.35) {
-                            logMessage(`💬 "Whoa, look at that happy ${c.name}!" (+$${tip})`);
-                        }
-                    } else if (!c.isEnclosed) {
-                        logMessage(`😱 A guest panicked seeing a loose ${c.name}!`);
-                        guest.steps += 8;
-                    }
-                }
-            });
-
-            if (guest.steps >= guest.maxSteps) {
-                removeEntityDOM(`guest-${guest.id}`);
-                state.guests.splice(i, 1);
+            // Already through the gate on the way out? Then they're gone.
+            if (guest.exiting) {
+                finishVisit(guest, i);
                 continue;
             }
 
-            const pathNeighbors = getNeighbors(guest.x, guest.y).filter(p => state.grid[p.y][p.x].type === 'path');
-            if (pathNeighbors.length > 0) {
-                const forwardOptions = pathNeighbors.filter(p => !(p.x === guest.prevX && p.y === guest.prevY));
-                const choices = forwardOptions.length > 0 ? forwardOptions : pathNeighbors;
-                const chosen = choices[Math.floor(Math.random() * choices.length)];
-
-                guest.prevX = guest.x;
-                guest.prevY = guest.y;
-                if (chosen.x !== guest.x) guest.facing = chosen.x > guest.x ? 'right' : 'left';
-                guest.x = chosen.x;
-                guest.y = chosen.y;
+            // Inside a restroom: wait, then pop back out
+            if (guest.insideFor > 0) {
+                if (--guest.insideFor === 0) $(`guest-${guest.id}`)?.classList.remove('inside');
                 updateGuestDOM(guest);
-            } else {
-                removeEntityDOM(`guest-${guest.id}`);
-                state.guests.splice(i, 1);
+                continue;
             }
+
+            guest.bladder = Math.min(100, guest.bladder + guest.bladderRate);
+            lookAtCreatures(guest);
+            sniffRestrooms(guest);
+
+            // Bored if nothing to see for a while
+            guest.sinceLastSight++;
+            if (guest.sinceLastSight > 15) changeMood(guest, GUEST_RULES.bored);
+
+            // Time to go home? (Or too grumpy to stay.)
+            if (!guest.leaving && (guest.steps >= guest.maxSteps || guest.mood <= GUEST_RULES.leaveWhenMoodBelow)) {
+                guest.leaving = true;
+                if (guest.mood <= GUEST_RULES.leaveWhenMoodBelow) {
+                    changeMood(guest, 0, '😤');
+                    spawnFloatingText(guest.x, guest.y, "😤 I'm leaving!", '#ef4444');
+                }
+            }
+
+            // Pick where to walk
+            const needsRestroom = !guest.leaving && guest.bladder >= GUEST_RULES.needRestroomAt;
+            let next = null;
+
+            if (guest.leaving) {
+                const atGate = getNeighbors(guest.x, guest.y).some(n => n.x === ENTRANCE_POS.x && n.y === ENTRANCE_POS.y);
+                if (atGate) {
+                    next = { ...ENTRANCE_POS };
+                    guest.exiting = true;      // walk onto the gate, disappear next second
+                } else {
+                    next = stepToward(guest, (x, y) =>
+                        getNeighbors(x, y).some(n => n.x === ENTRANCE_POS.x && n.y === ENTRANCE_POS.y));
+                    if (!next) { finishVisit(guest, i); continue; }   // no path home: they just leave
+                }
+            } else if (needsRestroom) {
+                const here = doorways.get(`${guest.x},${guest.y}`);
+                if (here) {
+                    useRestroom(guest, here);
+                    updateGuestDOM(guest);
+                    continue;
+                }
+                next = doorways.size ? stepToward(guest, (x, y) => doorways.has(`${x},${y}`)) : null;
+                if (!next && guest.bladder >= 100) {
+                    changeMood(guest, GUEST_RULES.noRestroom, '🚽');
+                }
+            }
+
+            if (!next) next = wanderStep(guest);
+            if (!next) {
+                // Path removed under their feet: send them home
+                finishVisit(guest, i);
+                continue;
+            }
+
+            guest.prevX = guest.x;
+            guest.prevY = guest.y;
+            if (next.x !== guest.x) guest.facing = next.x > guest.x ? 'right' : 'left';
+            guest.x = next.x;
+            guest.y = next.y;
+            updateGuestDOM(guest);
         }
     }
 
-    function calculateParkRating() {
-        if (state.creatures.length === 0) {
-            state.rating = 1.0;
-            return;
+    // Guests see every creature within about 2 squares, once per visit
+    function lookAtCreatures(guest) {
+        state.creatures.forEach(c => {
+            if (guest.viewedCreatures.has(c.id) || dist(guest, c) > 2.3) return;
+            guest.viewedCreatures.add(c.id);
+            guest.sinceLastSight = 0;
+
+            if (c.isEnclosed && c.hunger < 75) {
+                changeMood(guest, GUEST_RULES.happyCreature, '😍');
+                // Happier guests tip more (from 0.7x when grumpy up to 1.3x when delighted)
+                const moodMultiplier = 0.7 + (guest.mood / 100) * 0.6;
+                const workerMultiplier = 1 + (state.workers.length * 0.25);
+                const tip = Math.max(5, Math.round(c.appeal * 0.35 * workerMultiplier * moodMultiplier));
+                earnMoney(tip);
+                spawnFloatingText(guest.x, guest.y, `😍 +$${tip}`, '#eab308');
+                if (Math.random() < 0.3) {
+                    logMessage(`💬 "Whoa, look at that happy ${c.name}!" (+$${tip})`);
+                }
+            } else if (c.isEnclosed) {
+                changeMood(guest, GUEST_RULES.hungryCreature, '😟');
+                if (Math.random() < 0.3) logMessage(`💬 "That ${c.name} looks so hungry..."`);
+            } else {
+                changeMood(guest, GUEST_RULES.looseCreature, '😱');
+                logMessage(`😱 A guest panicked seeing a loose ${c.name}!`);
+            }
+        });
+    }
+
+    // Walking right past a filthy restroom is stinky
+    function sniffRestrooms(guest) {
+        const stinky = getNeighbors(guest.x, guest.y).some(n => {
+            const t = state.grid[n.y][n.x];
+            return t.type === 'restroom' && t.dirt >= 70;
+        });
+        if (stinky) changeMood(guest, GUEST_RULES.filthySmell, '🤢');
+    }
+
+    function useRestroom(guest, spot) {
+        const tile = state.grid[spot.y][spot.x];
+        const dirt = tile.dirt;
+
+        if (dirt < 35) {
+            changeMood(guest, GUEST_RULES.cleanRestroom, '😌');
+        } else if (dirt < 70) {
+            changeMood(guest, GUEST_RULES.messyRestroom, '😖');
+        } else {
+            changeMood(guest, GUEST_RULES.filthyRestroom, '🤢');
+            spawnFloatingText(spot.x, spot.y, '🤢 Gross!', '#65a30d');
+            if (Math.random() < 0.4) logMessage('🤢 "Ew! This restroom is filthy!" Tap it to clean it.');
         }
+
+        tile.dirt = Math.min(100, dirt + RESTROOM_DIRT_PER_USE);
+        renderTile(spot.x, spot.y);
+        guest.bladder = 0;
+        guest.usedRestroom = true;
+        guest.insideFor = 2;
+        $(`guest-${guest.id}`)?.classList.add('inside');
+    }
+
+    // Random stroll along paths, avoiding turning straight back if possible
+    function wanderStep(guest) {
+        const pathNeighbors = getNeighbors(guest.x, guest.y).filter(p => state.grid[p.y][p.x].type === 'path');
+        if (pathNeighbors.length === 0) return null;
+        const forwardOptions = pathNeighbors.filter(p => !(p.x === guest.prevX && p.y === guest.prevY));
+        const choices = forwardOptions.length > 0 ? forwardOptions : pathNeighbors;
+        return choices[Math.floor(Math.random() * choices.length)];
+    }
+
+    /* Finds the shortest route along paths to any square where isGoal(x, y) is true,
+       and returns the FIRST step of that route (or null if there's no route).
+       This is "breadth-first search": check every square 1 step away, then 2 steps,
+       then 3... The first goal we reach is guaranteed to be the closest one. */
+    function stepToward(start, isGoal) {
+        if (isGoal(start.x, start.y)) return null;
+        const startKey = `${start.x},${start.y}`;
+        const cameFrom = new Map([[startKey, null]]);
+        const queue = [{ x: start.x, y: start.y }];
+
+        while (queue.length > 0) {
+            const curr = queue.shift();
+            if (isGoal(curr.x, curr.y)) {
+                // Walk backwards from the goal until we find the square right after the start
+                let step = curr;
+                while (cameFrom.get(`${step.x},${step.y}`) && cameFrom.get(`${step.x},${step.y}`) !== startKey) {
+                    const [px, py] = cameFrom.get(`${step.x},${step.y}`).split(',').map(Number);
+                    step = { x: px, y: py };
+                }
+                return step;
+            }
+            for (const n of getNeighbors(curr.x, curr.y)) {
+                const key = `${n.x},${n.y}`;
+                if (cameFrom.has(key) || state.grid[n.y][n.x].type !== 'path') continue;
+                cameFrom.set(key, `${curr.x},${curr.y}`);
+                queue.push(n);
+            }
+        }
+        return null;
+    }
+
+    // A guest goes home. Their mood is remembered for the park rating.
+    function finishVisit(guest, index) {
+        state.recentMoods.push(Math.round(guest.mood));
+        if (state.recentMoods.length > 30) state.recentMoods.shift();
+
+        if (guest.mood >= 80) {
+            // Delighted guests buy a souvenir on the way out
+            const souvenir = Math.round(5 + state.rating * 3);
+            earnMoney(souvenir);
+            spawnFloatingText(ENTRANCE_POS.x, ENTRANCE_POS.y, `🎁 +$${souvenir}`, '#a855f7');
+        }
+
+        removeEntityDOM(`guest-${guest.id}`);
+        state.guests.splice(index, 1);
+    }
+
+    // Average mood of guests in the park now plus the last 30 who went home
+    function averageGuestMood() {
+        const moods = [...state.recentMoods, ...state.guests.map(g => g.mood)];
+        if (moods.length === 0) return null;
+        return moods.reduce((a, b) => a + b, 0) / moods.length;
+    }
+
+    function calculateParkRating() {
         let score = 1.0;
         state.creatures.forEach(c => {
             if (c.isEnclosed) {
@@ -1672,6 +2162,12 @@
                 score -= 0.5;
             }
         });
+
+        // Guest happiness nudges the rating up to +0.8 stars (delighted) or down to -0.8 (furious)
+        const mood = averageGuestMood();
+        if (mood !== null && state.creatures.length > 0) {
+            score += clamp((mood - 55) / 45, -1, 1) * 0.8;
+        }
         state.rating = Math.max(0.5, Math.min(5.0, Number(score.toFixed(1))));
     }
 
@@ -1762,6 +2258,14 @@
             const level = Math.max(0, Math.min(100, tile.foodLevel));
             const apples = level > 60 ? '🍎🍏🍎' : level > 30 ? '🍎🍏' : '🍎';
             html = `<i class="trough"></i><span class="apples">${apples}</span><span class="food-level"><i style="width:${level}%"></i></span>`;
+        } else if (tile.type === 'restroom') {
+            // Meter goes green → yellow → red as it gets dirtier. Flies show up when it's filthy.
+            const dirt = Math.max(0, Math.min(100, tile.dirt || 0));
+            const color = dirt < 35 ? '#34c46e' : dirt < 70 ? '#f2b84b' : '#e5484d';
+            const grime = dirt >= 35 ? `<i class="grime" style="opacity:${((dirt - 25) / 75).toFixed(2)}"></i>` : '';
+            const flies = dirt >= 70 ? '<span class="fly" style="left:2px;top:4px">🪰</span><span class="fly f2" style="left:20px;top:0">🪰</span>' : '';
+            html = `<i class="hut">${grime}<span class="sign">🚻</span></i>${flies}<span class="dirt-meter"><i style="width:${Math.max(6, dirt)}%;background:${color}"></i></span>`;
+            el.title = `Restroom: ${Math.round(dirt)}% dirty. Tap to clean.`;
         } else if (tile.type === 'entrance') {
             html = '<span class="gate">⛩️</span>';
             el.title = 'Park Entrance Gate';
@@ -1834,6 +2338,11 @@
         const el = $(`guest-${guest.id}`);
         if (!el) return;
         placeEntity(el, guest.x, guest.y, guest.facing);
+        // Bubble: a quick reaction (😍, 🤢 ...) first, then a need (🚻), then only strong moods.
+        let icon = guest.moodNote;
+        if (!icon && guest.bladder >= GUEST_RULES.needRestroomAt && !guest.leaving) icon = '🚻';
+        if (!icon && (guest.mood >= 75 || guest.mood < 30)) icon = moodFace(guest.mood);
+        setBubble(el, icon || '');
     }
 
     function createWorkerDOM(worker) {
@@ -1845,7 +2354,7 @@
         const el = $(`worker-${worker.id}`);
         if (!el) return;
         placeEntity(el, worker.x, worker.y, worker.facing);
-        setBubble(el, worker.task === 'Feeding' ? '🍎' : '⚡');
+        setBubble(el, state.robotJob === 'clean' ? '🧽' : '🍎');
     }
 
     function removeEntityDOM(domId) {
@@ -1867,6 +2376,8 @@
     function updateUI() {
         $('money').textContent = state.money.toLocaleString();
         $('guests').textContent = state.guests.length;
+        const avgMood = averageGuestMood();
+        $('guest-mood').textContent = avgMood === null ? '👥' : moodFace(avgMood);
         $('rating').textContent = state.rating.toFixed(1);
         $('day').textContent = state.day;
 
@@ -2191,10 +2702,175 @@
     }
 
     /* =========================================================================
+       SAVING & LOADING
+       localStorage is a small storage box the browser keeps for each website.
+       It only holds text, so we turn the park into text with JSON.stringify
+       ("JSON" is a text format for lists and objects) and turn it back with
+       JSON.parse. Saves stay on this device and this browser only.
+       ========================================================================= */
+    let lastSaveTime = null;
+    let resettingPark = false;     // true while starting a new park, so nothing re-saves the old one
+
+    function saveGame(manual = false) {
+        if (resettingPark) return;
+        // Only the things we need to rebuild the park. Guests aren't saved:
+        // they're visitors, and new ones arrive when you come back.
+        const data = {
+            version: 1,
+            savedAt: Date.now(),
+            money: state.money,
+            day: state.day,
+            dayTimer: state.dayTimer,
+            gameSpeed: state.gameSpeed,
+            soundEnabled: state.soundEnabled,
+            robotJob: state.robotJob,
+            workerUnlocked: state.workerUnlocked,
+            enclosedSpeciesEver: [...state.enclosedSpeciesEver],   // a Set can't be saved directly, so make it a list
+            recentMoods: state.recentMoods,
+            nextEntityId,
+            grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, dirt: t.dirt || 0 }))),
+            creatures: state.creatures.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger })),
+            workers: state.workers.map(w => ({ id: w.id, x: w.x, y: w.y, facing: w.facing }))
+        };
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+            lastSaveTime = data.savedAt;
+            updateSaveNote();
+            flashSaved();
+            if (manual) {
+                logMessage('💾 Park saved!');
+                playSound('coin');
+            }
+        } catch (e) {
+            // Private browsing or a full storage box can refuse to save
+            if (manual) logMessage("⚠️ Couldn't save. Is private browsing on?");
+        }
+    }
+
+    // Returns true if a saved park was found and loaded
+    function loadGame() {
+        let data;
+        try {
+            const text = localStorage.getItem(SAVE_KEY);
+            if (!text) return false;
+            data = JSON.parse(text);
+        } catch (e) {
+            return false;
+        }
+        // Ignore saves that don't match this map size (e.g. from a future version)
+        if (!data || !Array.isArray(data.grid) || data.grid.length !== GRID_SIZE.h || data.grid[0].length !== GRID_SIZE.w) {
+            return false;
+        }
+
+        state.money = data.money ?? state.money;
+        state.day = data.day ?? 1;
+        state.dayTimer = data.dayTimer ?? 0;
+        state.gameSpeed = data.gameSpeed === 2 ? 2 : 1;   // never come back to a paused park
+        state.soundEnabled = data.soundEnabled ?? true;
+        state.robotJob = data.robotJob === 'clean' ? 'clean' : 'feed';
+        state.workerUnlocked = !!data.workerUnlocked;
+        state.enclosedSpeciesEver = new Set(data.enclosedSpeciesEver || []);
+        state.recentMoods = data.recentMoods || [];
+        lastSaveTime = data.savedAt || null;
+
+        data.grid.forEach((row, y) => row.forEach((t, x) => {
+            state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, dirt: t.dirt || 0 };
+        }));
+
+        (data.creatures || []).forEach(saved => {
+            const def = CREATURES.find(c => c.name === saved.name);
+            if (!def) return;   // a creature that no longer exists in the game
+            const creature = {
+                id: saved.id, name: def.name, emoji: def.emoji, appeal: def.appeal, upkeep: def.upkeep,
+                x: saved.x, y: saved.y, facing: saved.facing || 'left', hunger: saved.hunger ?? 15,
+                isEnclosed: false, enclosureTiles: []
+            };
+            state.creatures.push(creature);
+            createCreatureDOM(creature);
+        });
+
+        (data.workers || []).forEach(saved => {
+            const worker = { id: saved.id, x: saved.x, y: saved.y, facing: saved.facing || 'left', task: 'Patrolling', cooldown: 0 };
+            state.workers.push(worker);
+            createWorkerDOM(worker);
+        });
+
+        // Make sure new things never reuse an old id
+        const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id));
+        nextEntityId = Math.max(data.nextEntityId || 1, maxId + 1);
+        return true;
+    }
+
+    function setupAutosave() {
+        // Save every few seconds while playing...
+        setInterval(() => saveGame(false), AUTOSAVE_SECONDS * 1000);
+        // ...and the moment the game is hidden. Phones can close a tab in the
+        // background without warning, so "hidden" is the last safe moment to save.
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') saveGame(false);
+        });
+        window.addEventListener('pagehide', () => saveGame(false));
+    }
+
+    // Flash the 💾 button green for a moment so you can see it saved
+    function flashSaved() {
+        const btn = $('btn-park');
+        btn.classList.add('saved');
+        setTimeout(() => btn.classList.remove('saved'), 700);
+    }
+
+    function updateSaveNote() {
+        if (!lastSaveTime) { $('save-note').textContent = 'Not saved yet'; return; }
+        const secs = Math.round((Date.now() - lastSaveTime) / 1000);
+        const when = secs < 5 ? 'just now' : secs < 60 ? `${secs} seconds ago` : `${Math.round(secs / 60)} min ago`;
+        $('save-note').textContent = `✅ Last saved ${when}`;
+    }
+
+    function toggleParkModal(show) {
+        $('park-modal').classList.toggle('show', show);
+        if (show) {
+            $('sum-day').textContent = state.day;
+            $('sum-money').textContent = `$${state.money >= 10000 ? Math.round(state.money / 1000) + 'k' : state.money.toLocaleString()}`;
+            $('sum-creatures').textContent = state.creatures.length;
+            updateSaveNote();
+        }
+        resetNewParkButton();
+    }
+
+    /* Starting over erases the save, so the button asks twice.
+       (We use our own "tap again" button instead of the browser's confirm() popup,
+       which looks out of place and can freeze the game on some phones.) */
+    let newParkTimer = null;
+    function startNewPark() {
+        const btn = $('btn-new-park');
+        if (!btn.classList.contains('confirm')) {
+            btn.classList.add('confirm');
+            btn.textContent = '⚠️ Tap again to erase this park';
+            clearTimeout(newParkTimer);
+            newParkTimer = setTimeout(resetNewParkButton, 4000);
+            return;
+        }
+        resettingPark = true;
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+        location.reload();      // reload the page = a fresh park
+    }
+
+    function resetNewParkButton() {
+        clearTimeout(newParkTimer);
+        const btn = $('btn-new-park');
+        btn.classList.remove('confirm');
+        btn.textContent = '🌱 Start a new park';
+    }
+
+    /* =========================================================================
        CONTROLS & UTILITIES
        ========================================================================= */
     function toggleSpeed() {
         state.gameSpeed = (state.gameSpeed + 1) % 3;
+        applySpeedUI();
+    }
+
+    function applySpeedUI() {
         const labels = [['⏸️', 'Paused'], ['▶️', '1x'], ['⏩', '2x']];
         $('speed-icon').textContent = labels[state.gameSpeed][0];
         $('speed-label').textContent = labels[state.gameSpeed][1];

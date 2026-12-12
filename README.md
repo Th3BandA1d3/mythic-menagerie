@@ -14,6 +14,12 @@ Open `index.html` in any modern browser. You don't need to install anything.
 | Two fingers move the map. Pinch to zoom. | Scroll wheel zooms. |
 | **Move** mode (bottom left) slides the map with one finger. | Right-drag or Space + drag moves the map. |
 
+## Park life
+
+- **Guests** buy a 🎟️ ticket at the gate, stroll your paths, and react to what they see. The face in the top bar shows their average mood. Happy guests tip more, buy 🎁 souvenirs, and raise your ⭐ rating.
+- **Restrooms ($150)** must sit right next to a path. Every visit makes them a little dirtier (watch the meter). Tap one to clean it, or set your 🤖 Robot Workers to **🧽 Clean** at the bottom of the screen.
+- **Saving** is automatic (every 20 seconds and whenever you leave). Tap 💾 to save now or start a new park. Saves live in your browser on this device.
+
 ## How it's built
 
 Everything is in one file, `index.html`:
