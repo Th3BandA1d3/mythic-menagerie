@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<!--
+  Mythic Menagerie app icon - design source.
+  This page draws the icon at 1024x1024. The PNG files in this folder are
+  screenshots of it at different sizes. Change colors or letters here, then
+  re-export the PNGs.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: transparent; }
+  svg { display: block; width: 1024px; height: 1024px; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Night-sky background: magic purple fading into deep forest green -->
+    <radialGradient id="sky" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#6a45c9"/>
+      <stop offset="0.45" stop-color="#3a2378"/>
+      <stop offset="1" stop-color="#0f2a1e"/>
+    </radialGradient>
+    <!-- Polished gold for the letters -->
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3b0"/>
+      <stop offset="0.35" stop-color="#ffd24a"/>
+      <stop offset="0.6" stop-color="#e09a1e"/>
+      <stop offset="1" stop-color="#a8650c"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe9a3"/>
+      <stop offset="0.5" stop-color="#c98a1b"/>
+      <stop offset="1" stop-color="#ffe08a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffe9a3" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hills" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f5a3a"/>
+      <stop offset="1" stop-color="#0c2418"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#12061f" flood-opacity="0.65"/>
+    </filter>
+    <!-- 4-point sparkle -->
+    <path id="spark" d="M0,-1 C0.12,-0.12 0.12,-0.12 1,0 C0.12,0.12 0.12,0.12 0,1 C-0.12,0.12 -0.12,0.12 -1,0 C-0.12,-0.12 -0.12,-0.12 0,-1Z"/>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+
+  <!-- Stars -->
+  <g fill="#fff8d6">
+    <circle cx="170" cy="190" r="5" opacity="0.8"/>
+    <circle cx="300" cy="120" r="3.5" opacity="0.7"/>
+    <circle cx="860" cy="300" r="4" opacity="0.8"/>
+    <circle cx="760" cy="150" r="3" opacity="0.6"/>
+    <circle cx="120" cy="420" r="3" opacity="0.6"/>
+    <circle cx="905" cy="470" r="3.5" opacity="0.6"/>
+    <circle cx="420" cy="90" r="3" opacity="0.5"/>
+    <use href="#spark" transform="translate(230 290) scale(26)"/>
+    <use href="#spark" transform="translate(820 215) scale(20)"/>
+    <use href="#spark" transform="translate(880 720) scale(18)" opacity="0.8"/>
+    <use href="#spark" transform="translate(150 700) scale(16)" opacity="0.8"/>
+  </g>
+
+  <!-- Crescent moon -->
+  <g transform="translate(700 200)">
+    <circle r="120" fill="url(#glow)"/>
+    <path d="M30,-62 A66,66 0 1,0 30,62 A52,52 0 1,1 30,-62Z" fill="#fff1b8"/>
+  </g>
+
+  <!-- Rolling hills along the bottom -->
+  <path d="M0,820 C170,740 330,790 512,760 C700,730 850,790 1024,740 L1024,1024 L0,1024Z" fill="url(#hills)"/>
+  <path d="M0,890 C200,840 380,880 560,850 C740,820 880,870 1024,840 L1024,1024 L0,1024Z" fill="#0b2014" opacity="0.9"/>
+
+  <!-- Soft glow behind the letters -->
+  <ellipse cx="512" cy="560" rx="380" ry="220" fill="url(#glow)" opacity="0.55"/>
+
+  <!-- The letters: gold MM with a dark outline -->
+  <g filter="url(#shadow)">
+    <text x="512" y="640" text-anchor="middle"
+          font-family="'Cinzel Decorative', serif" font-weight="900" font-size="315"
+          letter-spacing="-12"
+          fill="url(#gold)" stroke="#3b1c05" stroke-width="12" paint-order="stroke"
+          stroke-linejoin="round">MM</text>
+  </g>
+
+  <!-- Little gold flourish under the letters -->
+  <g fill="none" stroke="url(#rim)" stroke-width="9" stroke-linecap="round">
+    <path d="M318,742 C390,714 452,752 512,730 C572,752 634,714 706,742"/>
+  </g>
+  <use href="#spark" transform="translate(512 730) scale(22)" fill="#ffe9a3"/>
+
+  <!-- Gold frame, kept inside the area iPhones don't round off -->
+  <rect x="64" y="64" width="896" height="896" rx="190" fill="none" stroke="url(#rim)" stroke-width="14" opacity="0.9"/>
+</svg>
+</body>
+</html>
