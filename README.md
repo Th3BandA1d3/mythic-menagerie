@@ -20,6 +20,12 @@ Open `index.html` in any modern browser. You don't need to install anything.
 - **Restrooms ($150)** must sit right next to a path. Every visit makes them a little dirtier (watch the meter). Tap one to clean it, or tap **🤖 Robots** at the bottom of the screen and set a robot to **🧽 Clean**. Each robot has its own name and job.
 - **Saving** is automatic (every 20 seconds and whenever you leave). Tap 💾 to save now or start a new park. Saves live in your browser on this device.
 
+## Growing your park
+
+- You start with **Gnomes** only. Other creatures **unlock** as your ⭐ rating and total guests grow (tap a locked 🔒 creature to see what it needs, or check **Goals** in the 💾 menu).
+- Every creature needs a **big enough pen** (Gnome 4 squares ... Dragon 20). A cramped creature shows 😣 and guests won't be impressed.
+- Reach **⭐ 3.5 and $20,000** and the map grows into new land: ❄️ **Frostpeak** (Yetis), 🔥 **Cinder Flats** (Imps) and 🌾 **Wild Meadow** (Centaurs need a 20-square pen).
+
 ## How it's built
 
 Everything is in one file, `index.html`:
