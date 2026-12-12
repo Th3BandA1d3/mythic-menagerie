@@ -2,641 +2,1059 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mythic Menagerie — Playable Prototype</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- viewport-fit=cover lets the game use the whole screen on phones with a notch -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#14281d">
+    <title>Mythic Menagerie</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        /* Custom Game Styles preserving original color palette & mobile feel */
+        /* =====================================================================
+           THEME COLORS
+           Change these few values to re-color the whole game.
+           ===================================================================== */
         :root {
-            --grass: #90EE90;
-            --grass-alt: #86e686;
-            --grass-border: #77cc77;
-            --fence: #8B4513;
-            --path: #DEB887;
-            --food: #FFD700;
+            --forest-900: #14281d;
+            --forest-800: #1b3526;
+            --forest-700: #234431;
+            --cream: #fbf6e9;
+            --parchment: #f3e8cf;
+            --parchment-edge: #e2d2ad;
+            --gold: #f2b84b;
+            --gold-dark: #c98a1b;
+            --ink: #2b2a33;
+            --muted: #7a7466;
+            --magic: #7c5cff;
+            --danger: #e5484d;
+            --ok: #2fa866;
+            --wood: #9a5d2e;
+            --wood-dark: #6e3d1a;
+            --tile: 40px;              /* size of one map square, before zoom */
+            --font-fun: 'Fredoka', 'Baloo 2', system-ui, sans-serif;
+            --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
         }
 
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #d8e2dc;
-            touch-action: manipulation;
-            user-select: none;
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            height: 100%;
+            background: var(--forest-900);
+            color: var(--ink);
+            font-family: var(--font-body);
             -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;   /* no grey flash when tapping on iPhone */
+            overscroll-behavior: none;                   /* stop pull-to-refresh while playing */
+            touch-action: manipulation;                  /* no double-tap zoom on buttons */
         }
 
-        h1, .game-font {
-            font-family: 'Fredoka', sans-serif;
+        button { font: inherit; color: inherit; cursor: pointer; }
+
+        /* =====================================================================
+           APP LAYOUT: top bar, map (fills the middle), tool dock at the bottom.
+           100dvh = "the height you can actually see" on phones (ignores the
+           browser's sliding address bar).
+           ===================================================================== */
+        #app {
+            height: 100vh;
+            height: 100dvh;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
         }
 
-        /* Custom scrollbar for mobile toolbar */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
+        /* ---------- Top bar (HUD = "heads-up display") ---------- */
+        #hud {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+            background: linear-gradient(180deg, var(--forest-700), var(--forest-800));
+            color: var(--cream);
+            border-bottom: 2px solid rgba(0,0,0,0.25);
         }
 
-        /* Grid & Tile Styling */
-        #grid-wrapper {
-            position: relative;
-            overflow: auto;
-            max-width: 100%;
-            border: 3px solid #2d3748;
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-fun);
+            font-weight: 700;
+            font-size: 19px;
+            letter-spacing: 0.2px;
+            flex: 1;
+            white-space: nowrap;
+        }
+        .brand .logo {
+            width: 34px; height: 34px;
+            display: grid; place-items: center;
+            font-size: 20px;
+            border-radius: 11px;
+            background: radial-gradient(circle at 30% 25%, #a58bff, var(--magic));
+            box-shadow: 0 2px 0 rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.4);
+        }
+        .brand .title span { color: var(--gold); }
+
+        .stats {
+            display: flex;
+            gap: 6px;
+            order: 3;            /* on phones, stats drop to their own row */
+            width: 100%;
+        }
+        .stat {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 5px 8px;
             border-radius: 12px;
-            background: #77cc77;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.12);
+            white-space: nowrap;
+        }
+        .stat .ico { font-size: 17px; }
+        .stat b { font-family: var(--font-fun); font-size: 16px; font-weight: 600; }
+        .stat small { display: block; font-size: 10px; opacity: 0.75; line-height: 1.1; }
+        .stat.money { flex: 1.5; }
+        .stat.money b { color: #ffe08a; }
+        #income-rate { color: #8be0a8; opacity: 1; }
+
+        /* Circular day timer: a "conic gradient" fills like a clock hand. */
+        .day-ring {
+            --p: 0;
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            display: grid; place-items: center;
+            background: conic-gradient(var(--gold) calc(var(--p) * 1%), rgba(255,255,255,0.15) 0);
+        }
+        .day-ring b {
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            display: grid; place-items: center;
+            background: var(--forest-800);
+            font-size: 11px !important;
+        }
+
+        .hud-buttons { display: flex; gap: 6px; }
+        .hud-btn {
+            height: 36px;
+            min-width: 36px;
+            padding: 0 10px;
+            border: none;
+            border-radius: 11px;
+            background: rgba(255,255,255,0.12);
+            color: var(--cream);
+            font-weight: 600;
+            font-size: 14px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            box-shadow: inset 0 -2px 0 rgba(0,0,0,0.2);
+        }
+        .hud-btn:active { transform: translateY(1px); }
+
+        /* Wider screens: everything fits on one row */
+        @media (min-width: 760px) {
+            .stats { order: 0; width: auto; flex: 3; }
+            .brand { flex: 0 0 auto; }
+        }
+        @media (max-width: 380px) {
+            .brand .title { font-size: 16px; }
+            .stat { padding: 5px 5px; gap: 4px; }
+            .stat .ico { font-size: 15px; }
+        }
+
+        /* =====================================================================
+           MAP VIEWPORT
+           The "viewport" is the window onto the park. Inside it is the "world"
+           (the full 20x15 map) which we move and zoom with a CSS transform.
+           touch-action: none tells the browser "don't scroll or zoom the page
+           here, our code handles every finger".
+           ===================================================================== */
+        #viewport {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+            touch-action: none;
+            cursor: crosshair;
+            background-color: #163021;
+            background-image:
+                radial-gradient(circle at 20% 30%, #1f4a30 0 18px, transparent 19px),
+                radial-gradient(circle at 72% 62%, #1c4129 0 24px, transparent 25px),
+                radial-gradient(circle at 45% 88%, #21502f 0 14px, transparent 15px),
+                radial-gradient(circle at 88% 15%, #1e472d 0 12px, transparent 13px);
+            background-size: 130px 130px;
+        }
+        #viewport.mode-move { cursor: grab; }
+        #viewport.dragging { cursor: grabbing; }
+
+        #world {
+            position: absolute;
+            left: 0; top: 0;
+            width: calc(var(--tile) * 20);
+            height: calc(var(--tile) * 15);
+            transform-origin: 0 0;
+            border-radius: 16px;
+            box-shadow:
+                0 0 0 5px #5b3a1d,
+                0 0 0 8px #3d2712,
+                0 24px 60px rgba(0,0,0,0.55);
         }
 
         #grid {
             display: grid;
-            grid-template-columns: repeat(20, 34px);
-            grid-template-rows: repeat(15, 34px);
-            position: relative;
-            width: max-content;
+            grid-template-columns: repeat(20, var(--tile));
+            grid-template-rows: repeat(15, var(--tile));
+            border-radius: 16px;
+            overflow: hidden;
         }
 
-        @media (min-width: 768px) {
-            #grid {
-                grid-template-columns: repeat(20, 38px);
-                grid-template-rows: repeat(15, 38px);
-            }
-        }
-
+        /* =====================================================================
+           TILES
+           Each square is a <div class="tile">. Its look comes from its type
+           (grass / fence / path / food / entrance) plus small decorations.
+           ===================================================================== */
         .tile {
-            width: 100%;
-            height: 100%;
-            background-color: var(--grass);
-            border: 0.5px solid var(--grass-border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
             position: relative;
-            cursor: pointer;
-            transition: filter 0.1s ease, background-color 0.15s ease;
+            width: var(--tile);
+            height: var(--tile);
+            background-color: #7fd26d;
         }
+        /* Four slightly different grass shades + light patches so the lawn doesn't look like a chessboard */
+        .tile.g0 { background: radial-gradient(circle at 30% 70%, rgba(255,255,255,0.09) 0 7px, transparent 8px), #7dd06b; }
+        .tile.g1 { background: radial-gradient(circle at 75% 25%, rgba(255,255,255,0.07) 0 9px, transparent 10px), #7dd06b; }
+        .tile.g2 { background: radial-gradient(circle at 60% 60%, rgba(0,80,0,0.06) 0 10px, transparent 11px), #7dd06b; }
+        .tile.g3 { background: radial-gradient(circle at 20% 20%, rgba(0,80,0,0.05) 0 8px, transparent 9px), #7dd06b; }
 
-        .tile.alt-grass {
-            background-color: var(--grass-alt);
-        }
-
-        .tile:hover {
-            filter: brightness(1.06);
-            box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
-            z-index: 2;
-        }
-
-        .tile.fence {
-            background-color: var(--fence);
-            border-color: #5c2d0c;
-            box-shadow: inset 0 2px 4px rgba(255,255,255,0.2), inset 0 -2px 4px rgba(0,0,0,0.35);
-        }
-
-        .tile.fence::after {
+        /* Grass inside a closed pen gets a richer "habitat" look, so you can SEE the pen is closed */
+        .tile.habitat::before {
             content: '';
-            position: absolute;
-            inset: 4px;
-            border: 1.5px dashed #a85a20;
-            border-radius: 3px;
+            position: absolute; inset: 0;
+            background:
+                repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0 4px, transparent 4px 8px),
+                rgba(30, 110, 70, 0.28);
             pointer-events: none;
         }
 
-        .tile.path {
-            background-color: var(--path);
-            border-color: #c9a270;
-            background-image: radial-gradient(#c79e6b 1px, transparent 1px);
-            background-size: 8px 8px;
+        /* Little decorations, placed by a "random but repeatable" formula (see tileHash) */
+        .deco { position: absolute; pointer-events: none; }
+        .flower {
+            width: 4px; height: 4px; border-radius: 50%;
+            background: #ffd84d;
+            box-shadow: 0 -3px 0 #fff, 3px 0 0 #fff, 0 3px 0 #fff, -3px 0 0 #fff;
+        }
+        .flower.pink { box-shadow: 0 -3px 0 #ffa3d1, 3px 0 0 #ffa3d1, 0 3px 0 #ffa3d1, -3px 0 0 #ffa3d1; }
+        .flower.blue { background: #fff3a8; box-shadow: 0 -3px 0 #9fc5ff, 3px 0 0 #9fc5ff, 0 3px 0 #9fc5ff, -3px 0 0 #9fc5ff; }
+        .tuft {
+            width: 10px; height: 8px;
+            background:
+                linear-gradient(70deg, transparent 42%, #57a347 42% 58%, transparent 58%),
+                linear-gradient(110deg, transparent 42%, #57a347 42% 58%, transparent 58%),
+                linear-gradient(90deg, transparent 44%, #4e9a40 44% 56%, transparent 56%);
+        }
+        .pebble {
+            width: 6px; height: 4px; border-radius: 50%;
+            background: #b9c0b2;
+            box-shadow: 0 1px 0 rgba(0,0,0,0.2);
         }
 
+        /* ----- Fence: a post in the middle, with rails reaching toward neighbouring fences ----- */
+        .post {
+            position: absolute;
+            left: 14px; top: 10px;
+            width: 12px; height: 18px;
+            border-radius: 4px 4px 2px 2px;
+            background: linear-gradient(90deg, #b47443, var(--wood) 60%, var(--wood-dark));
+            box-shadow: 0 3px 0 rgba(0,0,0,0.25), inset 0 2px 0 rgba(255,255,255,0.25);
+            z-index: 2;
+        }
+        .post::after {     /* little cap on top of the post */
+            content: '';
+            position: absolute; left: -1px; right: -1px; top: -2px; height: 4px;
+            border-radius: 3px;
+            background: #c48650;
+        }
+        .rail {
+            position: absolute;
+            background: linear-gradient(180deg, #c48650, var(--wood) 55%, var(--wood-dark));
+            z-index: 1;
+        }
+        .rail.e, .rail.w {
+            top: 13px; height: 5px;
+            box-shadow: 0 8px 0 #87502a, 0 10px 0 rgba(0,0,0,0.18);   /* draws a 2nd, lower rail */
+        }
+        .rail.e { left: 20px; right: -1px; }
+        .rail.w { left: -1px; right: 20px; }
+        .rail.n, .rail.s {
+            left: 17px; width: 6px;
+            background: linear-gradient(90deg, #c48650, var(--wood) 55%, var(--wood-dark));
+            box-shadow: 2px 0 0 rgba(0,0,0,0.15);
+        }
+        .rail.n { top: -1px; bottom: 22px; }
+        .rail.s { top: 20px; bottom: -1px; }
+
+        /* ----- Path: a cobblestone strip that joins up with neighbouring paths ----- */
+        .paving {
+            position: absolute;
+            background-color: #e6cb98;
+            background-image:
+                radial-gradient(ellipse at 25% 30%, #d4ae74 0 4px, transparent 5px),
+                radial-gradient(ellipse at 72% 68%, #d8b67f 0 5px, transparent 6px),
+                radial-gradient(ellipse at 65% 22%, #dcbd8a 0 3px, transparent 4px),
+                radial-gradient(ellipse at 22% 78%, #d6b27a 0 3px, transparent 4px);
+            box-shadow: inset 0 -2px 0 rgba(120, 80, 30, 0.12);
+        }
+
+        /* ----- Food trough ----- */
+        .trough {
+            position: absolute;
+            left: 6px; right: 6px; bottom: 6px; height: 14px;
+            border-radius: 3px 3px 6px 6px;
+            background: linear-gradient(180deg, #b47443, var(--wood-dark));
+            box-shadow: 0 2px 0 rgba(0,0,0,0.25), inset 0 2px 0 rgba(255,255,255,0.2);
+        }
+        .apples {
+            position: absolute;
+            left: 0; right: 0; top: 3px;
+            text-align: center;
+            font-size: 15px;
+            letter-spacing: -6px;
+            filter: drop-shadow(0 1px 1px rgba(0,0,0,0.3));
+        }
+        .food-level {
+            position: absolute;
+            left: 9px; right: 9px; bottom: 2px; height: 3px;
+            border-radius: 2px;
+            background: rgba(0,0,0,0.25);
+            overflow: hidden;
+        }
+        .food-level i { display: block; height: 100%; background: #ffd34d; }
+
+        /* ----- Park entrance ----- */
         .tile.entrance {
-            background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
-            border-color: #1a202c;
-            font-size: 22px;
+            background:
+                radial-gradient(circle at 30% 30%, #b7bec6 0 5px, transparent 6px),
+                radial-gradient(circle at 70% 70%, #a9b1ba 0 6px, transparent 7px),
+                #9aa3ad;
+        }
+        .gate {
+            position: absolute; inset: 0;
+            display: grid; place-items: center;
+            font-size: 27px;
+            filter: drop-shadow(0 3px 2px rgba(0,0,0,0.35));
             z-index: 3;
         }
 
-        .tile.food {
-            background-color: var(--food);
-            border-color: #d4af37;
-            box-shadow: inset 0 0 8px rgba(218, 165, 32, 0.5);
+        /* Quick squash-and-stretch when something is built */
+        .tile.pop > * { animation: pop 0.28s ease-out; }
+        @keyframes pop {
+            0% { transform: scale(0.6); }
+            70% { transform: scale(1.12); }
+            100% { transform: scale(1); }
         }
 
-        /* Dynamic Entities Overlay (Creatures, Guests & Workers moving smoothly) */
+        /* =====================================================================
+           CREATURES, GUESTS, ROBOTS ("entities")
+           They live on a layer above the tiles and glide between squares.
+           ===================================================================== */
         #entities-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            position: absolute; inset: 0;
             pointer-events: none;
             z-index: 10;
         }
-
         .entity {
             position: absolute;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            left: 0; top: 0;
+            width: var(--tile); height: var(--tile);
             transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
             will-change: transform;
         }
-
-        .creature-sprite {
-            font-size: 21px;
-            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
-            animation: gentleBounce 1.8s infinite ease-in-out;
-        }
-
-        .guest-sprite {
-            font-size: 16px;
-            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));
-            transition: transform 0.75s linear;
-        }
-
-        .worker-sprite {
-            font-size: 20px;
-            filter: drop-shadow(0 2px 4px rgba(59, 130, 246, 0.55));
-            animation: workerHover 1.4s infinite ease-in-out;
-        }
-
-        .status-bubble {
+        .entity .shadow {
             position: absolute;
-            top: -14px;
-            right: -6px;
-            background: white;
-            border-radius: 9999px;
+            left: 9px; right: 9px; bottom: 4px; height: 7px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.22);
+        }
+        .entity .sprite {
+            position: absolute; inset: 0;
+            display: grid; place-items: center;
+            font-size: 26px;
+            line-height: 1;
+            animation: bob 1.8s infinite ease-in-out;
+        }
+        .entity .face { display: inline-block; transition: transform 0.2s; }
+        .entity .face.flip { transform: scaleX(-1); }
+        .entity .bubble {
+            position: absolute;
+            top: -8px; right: -6px;
+            min-width: 18px; height: 18px;
+            padding: 0 3px;
+            border-radius: 9px;
+            display: grid; place-items: center;
             font-size: 10px;
-            padding: 1px 4px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            background: #fff;
             border: 1px solid #e2e8f0;
-            animation: popIn 0.25s ease-out;
-            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .entity .bubble.pop { animation: popIn 0.25s ease-out; }
+
+        /* An escaped creature gets a pulsing red warning ring */
+        .creature.loose::before {
+            content: '';
+            position: absolute; inset: 2px;
+            border-radius: 50%;
+            border: 2px solid var(--danger);
+            animation: pulse 1s infinite ease-out;
         }
 
-        /* Floating money/feedback text */
+        .guest { transition: transform 0.9s linear; }
+        .guest .sprite { font-size: 18px; animation: walk 0.5s infinite ease-in-out; }
+        .guest .shadow { left: 13px; right: 13px; height: 5px; bottom: 7px; }
+
+        .worker .sprite {
+            font-size: 24px;
+            filter: drop-shadow(0 0 6px rgba(124, 92, 255, 0.8));
+            animation: hover 1.4s infinite ease-in-out;
+        }
+
+        @keyframes bob   { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+        @keyframes walk  { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-2px) rotate(4deg); } }
+        @keyframes hover { 0%,100% { transform: translateY(-2px) scale(1); } 50% { transform: translateY(-6px) scale(1.05); } }
+        @keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.15); } 100% { transform: scale(1); } }
+        @keyframes pulse { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+
+        /* Floating "+$10" style text */
         .floating-text {
             position: absolute;
-            font-family: 'Fredoka', sans-serif;
+            font-family: var(--font-fun);
             font-weight: 700;
-            font-size: 13px;
+            font-size: 14px;
             pointer-events: none;
-            z-index: 30;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 0 4px rgba(255,255,255,0.8);
-            animation: floatUp 1.3s ease-out forwards;
+            z-index: 40;
             white-space: nowrap;
+            text-shadow: 0 1px 0 #fff, 0 0 4px rgba(255,255,255,0.9), 0 2px 3px rgba(0,0,0,0.3);
+            animation: floatUp 1.3s ease-out forwards;
         }
-
-        @keyframes gentleBounce {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-3px); }
-        }
-
-        @keyframes workerHover {
-            0%, 100% { transform: translateY(0) scale(1); }
-            50% { transform: translateY(-2.5px) scale(1.06); }
-        }
-
-        @keyframes popIn {
-            0% { transform: scale(0); opacity: 0; }
-            80% { transform: scale(1.15); }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
         @keyframes floatUp {
             0% { transform: translateY(0) scale(0.9); opacity: 1; }
-            100% { transform: translateY(-28px) scale(1.05); opacity: 0; }
+            100% { transform: translateY(-30px) scale(1.05); opacity: 0; }
         }
 
-        /* Active Tool Button Styling */
-        .tool-btn {
-            transition: all 0.15s ease;
-            border: 2px solid transparent;
+        /* The outline that shows which square you're about to build on */
+        #ghost {
+            position: absolute;
+            left: 0; top: 0;
+            width: var(--tile); height: var(--tile);
+            border-radius: 9px;
+            border: 3px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 0 2px rgba(0,0,0,0.15), inset 0 0 12px rgba(255,255,255,0.5);
+            display: none;
+            place-items: center;
+            font-size: 20px;
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 30;
         }
-        .tool-btn.active {
-            border-color: #2563eb;
-            background-color: #eff6ff;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+        #ghost.show { display: grid; }
+        #ghost.bad { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(0,0,0,0.15), inset 0 0 12px rgba(229,72,77,0.5); }
+        #ghost span { opacity: 0.55; }
+
+        /* Evening / night tint that follows the day timer */
+        #sky {
+            position: absolute; inset: 0;
+            border-radius: 16px;
+            pointer-events: none;
+            z-index: 35;
+            transition: background-color 0.5s linear;
         }
-        .tool-btn.locked {
+
+        /* =====================================================================
+           BUTTONS FLOATING OVER THE MAP
+           ===================================================================== */
+        .map-ui { position: absolute; z-index: 50; }
+
+        #toast {
+            top: 10px; left: 50%;
+            transform: translate(-50%, -8px);
+            max-width: calc(100% - 24px);
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(16, 28, 21, 0.88);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+        }
+        #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+        .mode-toggle {
+            left: 10px; bottom: 10px;
+            display: flex;
+            padding: 4px;
+            border-radius: 16px;
+            background: rgba(251, 246, 233, 0.95);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+        }
+        .mode-toggle button {
+            border: none;
+            background: transparent;
+            height: 42px;
+            padding: 0 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--muted);
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .mode-toggle button.active {
+            background: var(--forest-700);
+            color: var(--cream);
+            box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25);
+        }
+        .mode-toggle .emo { font-size: 17px; }
+
+        .zoom-controls {
+            right: 10px; bottom: 10px;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .round-btn {
+            width: 44px; height: 44px;
+            border: none;
+            border-radius: 14px;
+            background: rgba(251, 246, 233, 0.95);
+            color: var(--ink);
+            font-size: 20px;
+            font-weight: 700;
+            display: grid; place-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3), inset 0 -3px 0 var(--parchment-edge);
+        }
+        .round-btn:active, .mode-toggle button:active { transform: translateY(1px); }
+
+        /* =====================================================================
+           TOOL DOCK (bottom)
+           ===================================================================== */
+        #dock {
+            background: var(--cream);
+            border-top: 3px solid var(--parchment-edge);
+            padding: 6px 0 calc(8px + env(safe-area-inset-bottom));
+            touch-action: pan-x;            /* fingers can swipe the tool list sideways */
+        }
+        .dock-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 12px 6px;
+            font-size: 12px;
+            color: var(--muted);
+            min-height: 22px;
+        }
+        #tool-hint { font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #tool-hint em { font-style: normal; color: var(--muted); font-weight: 500; }
+
+        .unlock {
+            display: flex; align-items: center; gap: 3px;
+            flex-shrink: 0;
+            font-weight: 600;
+        }
+        .chip {
+            width: 24px; height: 22px;
+            display: grid; place-items: center;
+            border-radius: 7px;
+            font-size: 13px;
+            background: #ece2c8;
+            filter: grayscale(1);
             opacity: 0.55;
-            cursor: not-allowed;
-            background-color: #f1f5f9;
+        }
+        .chip.done { background: #d6f2df; filter: none; opacity: 1; box-shadow: inset 0 0 0 1.5px var(--ok); }
+        .unlock.ready { color: var(--magic); }
+
+        #toolbar {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 4px 12px 4px;
+            scrollbar-width: none;
+            scroll-snap-type: x proximity;
+        }
+        #toolbar::-webkit-scrollbar { display: none; }
+        .sep { flex: 0 0 2px; margin: 8px 2px; border-radius: 2px; background: var(--parchment-edge); }
+
+        .tool {
+            position: relative;
+            flex: 0 0 auto;
+            width: 70px; height: 72px;
+            border: 2px solid var(--parchment-edge);
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 3px 0 var(--parchment-edge);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 1px;
+            scroll-snap-align: start;
+            transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+        }
+        .tool .ico { font-size: 25px; line-height: 1.1; }
+        .tool .name { font-size: 11px; font-weight: 700; }
+        .tool .price { font-size: 11px; font-weight: 700; color: var(--ok); }
+        .tool.danger .price { color: var(--danger); }
+        .tool.active {
+            border-color: var(--gold);
+            background: #fff6dc;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 0 var(--gold-dark);
+        }
+        .tool.cant-afford .price { color: var(--danger); }
+        .tool.cant-afford .ico { opacity: 0.6; }
+        .tool.locked { background: #f1ece0; }
+        .tool.locked .ico { filter: grayscale(1); opacity: 0.5; }
+        .tool.magic { border-color: #cfc4ff; box-shadow: 0 3px 0 #cfc4ff; }
+        .tool.magic.active { border-color: var(--magic); box-shadow: 0 5px 0 #5a3fe0; background: #f1edff; }
+        .tool .badge {
+            position: absolute; top: -6px; right: -6px;
+            min-width: 20px; height: 20px; padding: 0 5px;
+            border-radius: 10px;
+            background: var(--magic); color: #fff;
+            font-size: 11px; font-weight: 700;
+            display: none; place-items: center;
+        }
+        .tool .badge.show { display: grid; }
+        .tool .lock { position: absolute; top: 4px; right: 6px; font-size: 11px; }
+
+        /* =====================================================================
+           HELP WINDOW
+           ===================================================================== */
+        #help-modal {
+            position: fixed; inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center; justify-content: center;
+            padding: 16px;
+            background: rgba(10, 20, 14, 0.6);
+            backdrop-filter: blur(3px);
+        }
+        #help-modal.show { display: flex; }
+        .card {
+            width: 100%; max-width: 430px;
+            max-height: 100%;
+            overflow-y: auto;
+            background: var(--cream);
+            border-radius: 22px;
+            border: 3px solid var(--parchment-edge);
+            box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+            padding: 18px 18px 16px;
+        }
+        .card h2 {
+            margin: 0 0 4px;
+            font-family: var(--font-fun);
+            font-size: 22px;
+            color: var(--forest-700);
+        }
+        .card h3 {
+            margin: 14px 0 6px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+        }
+        .card ul { list-style: none; margin: 0; padding: 0; }
+        .card li { display: flex; gap: 10px; margin: 8px 0; font-size: 14px; line-height: 1.4; color: #4a463d; }
+        .card li .e { font-size: 20px; width: 26px; text-align: center; flex-shrink: 0; }
+        .card li b { color: var(--ink); }
+        .big-btn {
+            width: 100%;
+            margin-top: 12px;
+            height: 48px;
+            border: none;
+            border-radius: 14px;
+            background: var(--forest-700);
+            color: var(--cream);
+            font-family: var(--font-fun);
+            font-size: 17px;
+            font-weight: 600;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.3);
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center p-2 sm:p-4 text-slate-800">
+<body>
 
-    <!-- Main Container -->
-    <div class="w-full max-w-4xl flex flex-col gap-2.5">
+<div id="app">
 
-        <!-- Header & Top Controls -->
-        <header class="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl shadow-sm border border-slate-200">
-            <div class="flex items-center gap-2">
-                <span class="text-2xl">🦄</span>
-                <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-emerald-800 leading-tight">Mythic Menagerie</h1>
-                    <p class="text-[11px] text-slate-500 hidden sm:block">Build enclosures, feed creatures & unlock idle automation!</p>
-                </div>
-            </div>
+    <!-- ===== Top bar ===== -->
+    <header id="hud">
+        <div class="brand">
+            <div class="logo">🦄</div>
+            <div class="title">Mythic <span>Menagerie</span></div>
+        </div>
 
-            <div class="flex items-center gap-1.5 sm:gap-2">
-                <button id="btn-speed" onclick="toggleSpeed()" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-xs sm:text-sm flex items-center gap-1 transition">
-                    <span id="speed-icon">▶️</span> <span id="speed-label">1x</span>
-                </button>
-                <button id="btn-sound" onclick="toggleSound()" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm transition" title="Toggle Sound">
-                    🔊
-                </button>
-                <button onclick="toggleHelpModal(true)" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-semibold text-xs sm:text-sm transition">
-                    ❓ Guide
-                </button>
+        <div class="stats">
+            <div class="stat money" title="Money">
+                <span class="ico">💰</span>
+                <div><b>$<span id="money">1,000</span></b><small id="income-rate">+$0/s</small></div>
             </div>
-        </header>
-
-        <!-- Stats Bar -->
-        <div id="stats" class="grid grid-cols-5 gap-1.5 sm:gap-2.5 bg-white p-2.5 rounded-xl shadow-sm border border-slate-200 text-center">
-            <div class="bg-emerald-50 rounded-lg p-1.5 border border-emerald-100">
-                <div class="text-[10px] uppercase tracking-wider font-semibold text-emerald-700">Treasury</div>
-                <div class="text-xs sm:text-base font-bold text-emerald-900">💰 $<span id="money">1,000</span></div>
-                <div class="text-[9px] text-emerald-600 font-semibold" id="income-rate">+$0/s</div>
+            <div class="stat" title="Guests in the park">
+                <span class="ico">👥</span><b id="guests">0</b>
             </div>
-            <div class="bg-sky-50 rounded-lg p-1.5 border border-sky-100">
-                <div class="text-[10px] uppercase tracking-wider font-semibold text-sky-700">Guests</div>
-                <div class="text-xs sm:text-base font-bold text-sky-900">👥 <span id="guests">0</span></div>
+            <div class="stat" title="Park rating">
+                <span class="ico">⭐</span><b id="rating">1.0</b>
             </div>
-            <div class="bg-amber-50 rounded-lg p-1.5 border border-amber-100">
-                <div class="text-[10px] uppercase tracking-wider font-semibold text-amber-700">Rating</div>
-                <div class="text-xs sm:text-base font-bold text-amber-900">⭐ <span id="rating">1.0</span></div>
-            </div>
-            <div class="bg-indigo-50 rounded-lg p-1.5 border border-indigo-100">
-                <div class="text-[10px] uppercase tracking-wider font-semibold text-indigo-700">Workers</div>
-                <div class="text-xs sm:text-base font-bold text-indigo-900">🤖 <span id="worker-count">0</span></div>
-            </div>
-            <div class="bg-purple-50 rounded-lg p-1.5 border border-purple-100 relative overflow-hidden">
-                <div class="text-[10px] uppercase tracking-wider font-semibold text-purple-700">Day</div>
-                <div class="text-xs sm:text-base font-bold text-purple-900">📅 <span id="day">1</span></div>
-                <!-- Day progress bar -->
-                <div id="day-progress" class="absolute bottom-0 left-0 h-1 bg-purple-500 transition-all duration-300" style="width: 0%"></div>
+            <div class="stat" title="Day (ring fills as the day passes)">
+                <div class="day-ring" id="day-ring"><b id="day">1</b></div>
+                <div><b style="font-size:13px">Day</b><small>-$<span id="daily-upkeep">0</span>/day</small></div>
             </div>
         </div>
 
-        <!-- Robot Worker Unlock & Automation Banner -->
-        <div id="worker-unlock-bar" class="bg-gradient-to-r from-indigo-900 via-slate-800 to-indigo-900 text-white px-3.5 py-2 rounded-xl shadow-sm border border-indigo-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2">
-                <span class="text-base">🤖</span>
-                <div>
-                    <span id="unlock-status-title" class="font-bold text-indigo-200">Robot Worker Locked:</span>
-                    <span id="unlock-status-desc" class="text-slate-200 ml-1">Buy & enclose all species (0/5)</span>
-                </div>
-            </div>
-            <div id="species-checklist" class="flex items-center gap-1.5 flex-wrap"></div>
-        </div>
-
-        <!-- Scrollable Toolbar -->
-        <div class="bg-white p-2 rounded-xl shadow-sm border border-slate-200">
-            <div id="toolbar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                <!-- Infrastructure Tools -->
-                <button id="tool-fence" onclick="setTool('fence')" class="tool-btn active flex-shrink-0 px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 flex flex-col items-center min-w-[68px]">
-                    <span class="text-lg leading-none">🧱</span>
-                    <span class="text-xs font-semibold mt-1">Fence</span>
-                    <span class="text-[10px] text-emerald-700 font-bold">$10</span>
-                </button>
-
-                <button id="tool-path" onclick="setTool('path')" class="tool-btn flex-shrink-0 px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 flex flex-col items-center min-w-[68px]">
-                    <span class="text-lg leading-none">🛤️</span>
-                    <span class="text-xs font-semibold mt-1">Path</span>
-                    <span class="text-[10px] text-emerald-700 font-bold">$5</span>
-                </button>
-
-                <button id="tool-food" onclick="setTool('food')" class="tool-btn flex-shrink-0 px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 flex flex-col items-center min-w-[68px]">
-                    <span class="text-lg leading-none">🍎</span>
-                    <span class="text-xs font-semibold mt-1">Food</span>
-                    <span class="text-[10px] text-emerald-700 font-bold">$25</span>
-                </button>
-
-                <button id="tool-clear" onclick="setTool('clear')" class="tool-btn flex-shrink-0 px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 flex flex-col items-center min-w-[68px]">
-                    <span class="text-lg leading-none">🧹</span>
-                    <span class="text-xs font-semibold text-rose-800 mt-1">Clear</span>
-                    <span class="text-[10px] text-rose-600 font-bold">Refund</span>
-                </button>
-
-                <div class="h-9 w-[1px] bg-slate-200 mx-1 flex-shrink-0"></div>
-
-                <!-- Creature Buttons dynamically populated -->
-                <div id="creature-buttons" class="flex items-center gap-1.5"></div>
-
-                <div class="h-9 w-[1px] bg-slate-200 mx-1 flex-shrink-0"></div>
-
-                <!-- Unlockable Robot Worker Tool -->
-                <button id="tool-worker" onclick="setTool('worker')" class="tool-btn locked flex-shrink-0 px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 flex flex-col items-center min-w-[78px] border border-indigo-200">
-                    <span class="text-lg leading-none" id="worker-btn-icon">🔒🤖</span>
-                    <span class="text-xs font-semibold text-indigo-900 mt-1">Worker</span>
-                    <span class="text-[10px] text-indigo-700 font-bold">$10,000</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- Live Park Ticker / Toast Banner -->
-        <div class="flex items-center justify-between bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs shadow-sm">
-            <div class="flex items-center gap-2 truncate">
-                <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
-                <span id="park-log" class="truncate font-medium text-slate-100">Welcome! Build paths from the ⛩️ Gate & fence in creatures.</span>
-            </div>
-            <span id="selected-tool-hint" class="text-[11px] text-amber-300 font-semibold ml-2 flex-shrink-0">Tool: Fence ($10)</span>
-        </div>
-
-        <!-- Map / Grid Container -->
-        <div class="flex justify-center w-full">
-            <div id="grid-wrapper">
-                <div id="grid"></div>
-                <div id="entities-layer"></div>
-            </div>
-        </div>
-
-        <!-- Quick Legend & Stats Footer -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
-            <div class="flex flex-wrap items-center gap-3">
-                <span class="font-semibold text-slate-800">Status Icons:</span>
-                <span>❤️ Happy & Fenced</span>
-                <span>🍎 Hungry</span>
-                <span>❗ Escaped!</span>
-                <span>🤖 Auto-Feeder</span>
-            </div>
-            <div class="flex items-center sm:justify-end gap-3 text-slate-500">
-                <span>Creatures: <strong id="creature-count" class="text-slate-800">0</strong></span>
-                <span>•</span>
-                <span>Daily Upkeep: <strong id="daily-upkeep" class="text-rose-600">$0</strong></span>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- How to Play Modal -->
-    <div id="help-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between border-b pb-2.5">
-                <h2 class="text-lg font-bold text-emerald-800 flex items-center gap-2">🦄 How to Run Your Menagerie</h2>
-                <button onclick="toggleHelpModal(false)" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
-            </div>
-            <ul class="space-y-2.5 text-sm text-slate-600">
-                <li class="flex gap-2.5">
-                    <span class="text-lg">⛩️</span>
-                    <div><strong class="text-slate-800">Build Paths:</strong> Connect <strong>Paths ($5)</strong> from the Park Entrance gate so guests can walk around and view exhibits.</div>
-                </li>
-                <li class="flex gap-2.5">
-                    <span class="text-lg">🧱</span>
-                    <div><strong class="text-slate-800">Enclose Habitats:</strong> Surround grass areas completely with <strong>Fences ($10)</strong>. Unfenced creatures will wander off and scare guests!</div>
-                </li>
-                <li class="flex gap-2.5">
-                    <span class="text-lg">🍎</span>
-                    <div><strong class="text-slate-800">Feed Creatures:</strong> Place <strong>Food ($25)</strong> inside enclosures. Hungry creatures eat nearby food to stay ❤️ happy.</div>
-                </li>
-                <li class="flex gap-2.5">
-                    <span class="text-lg">🤖</span>
-                    <div><strong class="text-slate-800">Unlock Robot Workers ($10,000):</strong> Buy and enclose all 5 creature species at least once to unlock 🤖 Workers. Workers phase right through fences to automatically feed animals and collect bonus idle tips!</div>
-                </li>
-            </ul>
-            <button onclick="toggleHelpModal(false)" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow transition">
-                Got it, Let's Build!
+        <div class="hud-buttons">
+            <button id="btn-speed" class="hud-btn" onclick="toggleSpeed()" title="Game speed">
+                <span id="speed-icon">▶️</span><span id="speed-label">1x</span>
             </button>
+            <button id="btn-sound" class="hud-btn" onclick="toggleSound()" title="Sound">🔊</button>
+            <button class="hud-btn" onclick="toggleHelpModal(true)" title="How to play">❓</button>
         </div>
+    </header>
+
+    <!-- ===== The park map ===== -->
+    <main id="viewport">
+        <div id="world">
+            <div id="grid"></div>
+            <div id="entities-layer"></div>
+            <div id="ghost"></div>
+            <div id="sky"></div>
+        </div>
+
+        <div id="toast" class="map-ui"></div>
+
+        <div class="map-ui mode-toggle" role="group" aria-label="Touch mode">
+            <button id="mode-build" class="active" onclick="setInputMode('build')"><span class="emo">🔨</span>Build</button>
+            <button id="mode-move" onclick="setInputMode('move')"><span class="emo">✋</span>Move</button>
+        </div>
+
+        <div class="map-ui zoom-controls">
+            <button class="round-btn" onclick="zoomBy(1.25)" title="Zoom in">＋</button>
+            <button class="round-btn" onclick="zoomBy(0.8)" title="Zoom out">－</button>
+            <button class="round-btn" onclick="fitView()" title="Show whole park">⤢</button>
+        </div>
+    </main>
+
+    <!-- ===== Tool dock ===== -->
+    <nav id="dock">
+        <div class="dock-info">
+            <div id="tool-hint"></div>
+            <div class="unlock" id="unlock" title="Enclose one of every creature to unlock Robot Workers">
+                <span id="unlock-label">🤖</span>
+                <span id="species-checklist" style="display:flex;gap:3px"></span>
+            </div>
+        </div>
+        <div id="toolbar"></div>
+    </nav>
+</div>
+
+<!-- ===== How to play ===== -->
+<div id="help-modal" onclick="if (event.target === this) toggleHelpModal(false)">
+    <div class="card">
+        <h2>🦄 Welcome, Keeper!</h2>
+        <div style="font-size:14px;color:var(--muted)">Build a park full of magical creatures and keep your guests amazed.</div>
+
+        <h3>Controls</h3>
+        <ul>
+            <li><span class="e">☝️</span><div><b>One finger</b> builds. Drag it to paint fences and paths.</div></li>
+            <li><span class="e">✌️</span><div><b>Two fingers</b> move the map. Pinch to zoom.</div></li>
+            <li><span class="e">✋</span><div>Switch to <b>Move</b> mode (bottom left) to slide the map with one finger.</div></li>
+            <li><span class="e">🖱️</span><div>On a computer: <b>scroll wheel</b> zooms, <b>right-drag</b> or <b>Space + drag</b> moves.</div></li>
+        </ul>
+
+        <h3>How to play</h3>
+        <ul>
+            <li><span class="e">🛤️</span><div><b>Paths ($5)</b> from the ⛩️ gate let guests walk in and see your creatures.</div></li>
+            <li><span class="e">🧱</span><div><b>Fences ($10)</b> must fully surround a creature. A closed pen turns dark green.</div></li>
+            <li><span class="e">🍎</span><div><b>Food ($25)</b> inside a pen keeps creatures ❤️ happy.</div></li>
+            <li><span class="e">🤖</span><div>Enclose all 5 species to unlock <b>Robot Workers</b>. They feed creatures for you and earn bonus tips.</div></li>
+        </ul>
+
+        <button class="big-btn" onclick="toggleHelpModal(false)">Let's build! ✨</button>
     </div>
+</div>
 
-    <script>
-        /* =========================================================================
-           GAME CONFIGURATION & STATE
-           ========================================================================= */
-        const GRID_SIZE = { w: 20, h: 15 };
-        const ENTRANCE_POS = { x: 0, y: 7 }; // Left-center park gate
+<script>
+    /* =========================================================================
+       GAME CONFIGURATION & STATE
+       ========================================================================= */
+    const TILE = 40;                         // pixel size of a square before zooming (matches --tile in CSS)
+    const GRID_SIZE = { w: 20, h: 15 };
+    const ENTRANCE_POS = { x: 0, y: 7 };     // Left-center park gate
 
-        const TOOLS = {
-            fence:  { name: 'Fence', cost: 10 },
-            path:   { name: 'Path', cost: 5 },
-            food:   { name: 'Food', cost: 25 },
-            worker: { name: 'Robot Worker', cost: 10000 },
-            clear:  { name: 'Clear', cost: 0 }
+    const TOOLS = {
+        fence:  { name: 'Fence',        cost: 10,    icon: '🧱' },
+        path:   { name: 'Path',         cost: 5,     icon: '🛤️' },
+        food:   { name: 'Food',         cost: 25,    icon: '🍎' },
+        clear:  { name: 'Clear',        cost: 0,     icon: '🧹' },
+        worker: { name: 'Robot',        cost: 10000, icon: '🤖' }
+    };
+
+    // Tools you can drag your finger to "paint" with. Everything else is tap-to-place.
+    const PAINT_TOOLS = ['fence', 'path', 'clear'];
+
+    const CREATURES = [
+        { name: 'Gnome',     cost: 100,  emoji: '🧙', appeal: 12,  upkeep: 5 },
+        { name: 'Jackalope', cost: 150,  emoji: '🐇', appeal: 18,  upkeep: 8 },
+        { name: 'Fairy',     cost: 250,  emoji: '🧚', appeal: 30,  upkeep: 12 },
+        { name: 'Unicorn',   cost: 600,  emoji: '🦄', appeal: 65,  upkeep: 25 },
+        { name: 'Dragon',    cost: 1200, emoji: '🐉', appeal: 130, upkeep: 45 }
+    ];
+
+    // Core Game State
+    let state = {
+        money: 1000,
+        day: 1,
+        dayTimer: 0,
+        dayDuration: 20,   // seconds per in-game day
+        selectedTool: 'fence',
+        inputMode: 'build', // 'build' = one finger builds, 'move' = one finger slides the map
+        gameSpeed: 1,      // 0 = paused, 1 = normal, 2 = fast
+        soundEnabled: true,
+        grid: [],          // 2D array of { type: 'grass'|'fence'|'path'|'food'|'entrance', foodLevel: number }
+        creatures: [],
+        guests: [],
+        workers: [],
+        enclosedSpeciesEver: new Set(),
+        workerUnlocked: false,
+        recentIncomeLog: [],
+        rating: 1.0
+    };
+
+    let nextEntityId = 1;
+    let tileElements = [];
+    let habitatTiles = new Set();   // "x,y" keys of squares inside a closed pen
+    let audioCtx = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    /* =========================================================================
+       WEB AUDIO SYNTHESIZER (Retro Gentle Chimes - No external assets)
+       ========================================================================= */
+    function playSound(type) {
+        if (!state.soundEnabled) return;
+        try {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'build') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                osc.start(now);
+                osc.stop(now + 0.09);
+            } else if (type === 'creature') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.setValueAtTime(554.37, now + 0.07);
+                osc.frequency.setValueAtTime(659.25, now + 0.14);
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'coin') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(987.77, now);
+                osc.frequency.setValueAtTime(1318.51, now + 0.06);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'clear') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.1);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                osc.start(now);
+                osc.stop(now + 0.11);
+            } else if (type === 'error') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, now);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'unlock') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(659.25, now + 0.09);
+                osc.frequency.setValueAtTime(783.99, now + 0.18);
+                osc.frequency.setValueAtTime(1046.50, now + 0.27);
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                osc.start(now);
+                osc.stop(now + 0.45);
+            }
+        } catch (e) {
+            // Ignore audio errors (browsers block sound until the first tap)
+        }
+    }
+
+    function earnMoney(amount) {
+        if (amount <= 0) return;
+        state.money += amount;
+        state.recentIncomeLog.push({ time: Date.now(), amount });
+    }
+
+    /* =========================================================================
+       INITIALIZATION & STARTER PARK LAYOUT
+       ========================================================================= */
+    function init() {
+        const gridDiv = $('grid');
+        gridDiv.innerHTML = '';
+        tileElements = [];
+
+        for (let y = 0; y < GRID_SIZE.h; y++) {
+            state.grid[y] = [];
+            tileElements[y] = [];
+            for (let x = 0; x < GRID_SIZE.w; x++) {
+                state.grid[y][x] = { type: 'grass', foodLevel: 0 };
+                const tile = document.createElement('div');
+                tile.className = 'tile';
+                gridDiv.appendChild(tile);
+                tileElements[y][x] = tile;
+            }
+        }
+
+        // Starter gate & a short path so the player sees how guests enter
+        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x].type = 'entrance';
+        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 1].type = 'path';
+        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 2].type = 'path';
+
+        buildToolbar();
+        renderGrid();
+        setupInput();
+        initialView();
+        updateUnlockTrackerUI();
+        setTool('fence');
+        updateUI();
+        logMessage('Welcome! Build paths from the ⛩️ gate and fence in your creatures.');
+
+        // Show the help window the first time someone plays
+        let seenHelp = false;
+        try { seenHelp = localStorage.getItem('mm-seen-help') === '1'; } catch (e) {}
+        if (!seenHelp) toggleHelpModal(true);
+
+        // Main simulation loop (10 ticks per second)
+        setInterval(gameTick, 100);
+    }
+
+    /* Builds every button in the bottom dock from the TOOLS and CREATURES lists.
+       Adding a creature to CREATURES automatically gives it a button. */
+    function buildToolbar() {
+        const bar = $('toolbar');
+        bar.innerHTML = '';
+
+        const addButton = ({ id, icon, name, price, cost, extra = '' }) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = `tool-${id}`;
+            btn.className = `tool ${extra}`;
+            btn.dataset.cost = cost;
+            btn.innerHTML = `
+                <span class="ico">${icon}</span>
+                <span class="name">${name}</span>
+                <span class="price">${price}</span>`;
+            btn.addEventListener('click', () => setTool(id));
+            bar.appendChild(btn);
+            return btn;
+        };
+        const addSeparator = () => {
+            const s = document.createElement('div');
+            s.className = 'sep';
+            bar.appendChild(s);
         };
 
-        const CREATURES = [
-            { name: 'Gnome',     cost: 100,  emoji: '🧙', appeal: 12,  upkeep: 5 },
-            { name: 'Jackalope', cost: 150,  emoji: '🐇', appeal: 18,  upkeep: 8 },
-            { name: 'Fairy',     cost: 250,  emoji: '🧚', appeal: 30,  upkeep: 12 },
-            { name: 'Unicorn',   cost: 600,  emoji: '🦄', appeal: 65,  upkeep: 25 },
-            { name: 'Dragon',    cost: 1200, emoji: '🐉', appeal: 130, upkeep: 45 }
-        ];
+        ['fence', 'path', 'food'].forEach(id => {
+            const t = TOOLS[id];
+            addButton({ id, icon: t.icon, name: t.name, price: `$${t.cost}`, cost: t.cost });
+        });
+        addButton({ id: 'clear', icon: '🧹', name: 'Clear', price: 'Refund', cost: 0, extra: 'danger' });
+        addSeparator();
+        CREATURES.forEach(c => {
+            addButton({ id: c.name, icon: c.emoji, name: c.name, price: `$${c.cost.toLocaleString()}`, cost: c.cost });
+        });
+        addSeparator();
+        const robot = addButton({ id: 'worker', icon: '🤖', name: 'Robot', price: '$10k', cost: TOOLS.worker.cost, extra: 'magic locked' });
+        robot.insertAdjacentHTML('beforeend', '<span class="lock" id="worker-lock">🔒</span><span class="badge" id="worker-count">0</span>');
+    }
 
-        // Core Game State
-        let state = {
-            money: 1000,
-            day: 1,
-            dayTimer: 0,
-            dayDuration: 20, // seconds per in-game day
-            selectedTool: 'fence',
-            gameSpeed: 1, // 0 = paused, 1 = normal, 2 = fast
-            soundEnabled: true,
-            isDrawing: false,
-            grid: [],          // 2D array of { type: 'grass'|'fence'|'path'|'food'|'entrance', foodLevel: number }
-            creatures: [],     // Active creature objects
-            guests: [],        // Active guest objects
-            workers: [],       // Active 🤖 Robot Worker objects
-            enclosedSpeciesEver: new Set(), // Tracks species purchased & enclosed at least once
-            workerUnlocked: false,
-            recentIncomeLog: [], // Timestamps & amounts for $/sec calculation
-            rating: 1.0
-        };
-
-        let nextEntityId = 1;
-        let tileElements = [];
-        let audioCtx = null;
-
-        /* =========================================================================
-           WEB AUDIO SYNTHESIZER (Retro Gentle Chimes - No external assets)
-           ========================================================================= */
-        function playSound(type) {
-            if (!state.soundEnabled) return;
-            try {
-                if (!audioCtx) {
-                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                }
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-
-                const now = audioCtx.currentTime;
-
-                if (type === 'build') {
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(320, now);
-                    osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
-                    gain.gain.setValueAtTime(0.08, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-                    osc.start(now);
-                    osc.stop(now + 0.09);
-                } else if (type === 'creature') {
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(440, now);
-                    osc.frequency.setValueAtTime(554.37, now + 0.07);
-                    osc.frequency.setValueAtTime(659.25, now + 0.14);
-                    gain.gain.setValueAtTime(0.09, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-                    osc.start(now);
-                    osc.stop(now + 0.25);
-                } else if (type === 'coin') {
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(987.77, now);
-                    osc.frequency.setValueAtTime(1318.51, now + 0.06);
-                    gain.gain.setValueAtTime(0.06, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-                    osc.start(now);
-                    osc.stop(now + 0.2);
-                } else if (type === 'clear') {
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(220, now);
-                    osc.frequency.exponentialRampToValueAtTime(110, now + 0.1);
-                    gain.gain.setValueAtTime(0.06, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-                    osc.start(now);
-                    osc.stop(now + 0.11);
-                } else if (type === 'error') {
-                    osc.type = 'square';
-                    osc.frequency.setValueAtTime(150, now);
-                    gain.gain.setValueAtTime(0.05, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-                    osc.start(now);
-                    osc.stop(now + 0.12);
-                } else if (type === 'unlock') {
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(523.25, now);
-                    osc.frequency.setValueAtTime(659.25, now + 0.09);
-                    osc.frequency.setValueAtTime(783.99, now + 0.18);
-                    osc.frequency.setValueAtTime(1046.50, now + 0.27);
-                    gain.gain.setValueAtTime(0.11, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-                    osc.start(now);
-                    osc.stop(now + 0.45);
-                }
-            } catch (e) {
-                // Ignore audio context autoplay restrictions if triggered before gesture
-            }
+    /* =========================================================================
+       TOOL SELECTION & TILE PLACEMENT
+       ========================================================================= */
+    function setTool(tool) {
+        if (tool === 'worker' && !state.workerUnlocked) {
+            const remaining = CREATURES.filter(c => !state.enclosedSpeciesEver.has(c.name)).map(c => c.name);
+            logMessage(`🔒 Locked! Enclose all 5 species first (missing: ${remaining.join(', ')})`);
+            playSound('error');
+            return;
         }
 
-        function earnMoney(amount) {
-            if (amount <= 0) return;
-            state.money += amount;
-            state.recentIncomeLog.push({ time: Date.now(), amount });
+        state.selectedTool = tool;
+        document.querySelectorAll('.tool').forEach(btn => btn.classList.remove('active'));
+        const activeBtn = $(`tool-${tool}`);
+        if (activeBtn) {
+            activeBtn.classList.add('active');
+            activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
         }
 
-        /* =========================================================================
-           INITIALIZATION & STARTER PARK LAYOUT
-           ========================================================================= */
-        function init() {
-            const gridDiv = document.getElementById('grid');
-            gridDiv.innerHTML = '';
-            tileElements = [];
+        // Picking a tool means you want to build, so switch out of Move mode.
+        if (state.inputMode !== 'build') setInputMode('build');
 
-            for (let y = 0; y < GRID_SIZE.h; y++) {
-                state.grid[y] = [];
-                tileElements[y] = [];
-                for (let x = 0; x < GRID_SIZE.w; x++) {
-                    state.grid[y][x] = { type: 'grass', foodLevel: 0 };
+        const creature = CREATURES.find(c => c.name === tool);
+        const info = creature
+            ? { icon: creature.emoji, name: creature.name, cost: creature.cost }
+            : { icon: TOOLS[tool].icon, name: TOOLS[tool].name, cost: TOOLS[tool].cost };
+        const how = PAINT_TOOLS.includes(tool) ? 'drag to paint' : 'tap to place';
+        const price = tool === 'clear' ? '50% refund' : `$${info.cost.toLocaleString()}`;
+        $('tool-hint').innerHTML = `${info.icon} ${info.name} · ${price} <em>· ${how}</em>`;
+        $('ghost').innerHTML = `<span>${info.icon}</span>`;
+    }
 
-                    const tile = document.createElement('div');
-                    tile.className = 'tile' + ((x + y) % 2 === 1 ? ' alt-grass' : '');
-                    tile.dataset.x = x;
-                    tile.dataset.y = y;
+    function costOfTool(tool) {
+        const creature = CREATURES.find(c => c.name === tool);
+        return creature ? creature.cost : (TOOLS[tool]?.cost || 0);
+    }
 
-                    // Pointer events for reliable tap/click & drag-painting on desktop & mobile
-                    tile.addEventListener('pointerdown', (e) => {
-                        e.preventDefault();
-                        state.isDrawing = true;
-                        handleTileInteract(x, y);
-                    });
-                    tile.addEventListener('pointerenter', () => {
-                        if (state.isDrawing && ['fence', 'path', 'clear'].includes(state.selectedTool)) {
-                            handleTileInteract(x, y);
-                        }
-                    });
-
-                    gridDiv.appendChild(tile);
-                    tileElements[y][x] = tile;
-                }
-            }
-
-            window.addEventListener('pointerup', () => {
-                state.isDrawing = false;
-            });
-
-            // Build Starter Gate & Short Path so player immediately sees how guests enter
-            state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x].type = 'entrance';
-            state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 1].type = 'path';
-            state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 2].type = 'path';
-
-            // Populate Creature Buttons in Toolbar
-            const container = document.getElementById('creature-buttons');
-            container.innerHTML = '';
-            CREATURES.forEach(c => {
-                const btn = document.createElement('button');
-                btn.id = `tool-${c.name}`;
-                btn.type = 'button';
-                btn.className = 'tool-btn flex-shrink-0 px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 flex flex-col items-center min-w-[72px]';
-                btn.innerHTML = `
-                    <span class="text-lg leading-none">${c.emoji}</span>
-                    <span class="text-xs font-semibold mt-1">${c.name}</span>
-                    <span class="text-[10px] text-emerald-700 font-bold">$${c.cost.toLocaleString()}</span>
-                `;
-                btn.addEventListener('click', () => setTool(c.name));
-                container.appendChild(btn);
-            });
-
-            renderGrid();
-            updateUnlockTrackerUI();
-            updateUI();
-
-            // Start main simulation loop (runs at 10 ticks/sec for smooth timing)
-            setInterval(gameTick, 100);
-        }
-
-        /* =========================================================================
-           TOOL SELECTION & TILE PLACEMENT
-           ========================================================================= */
-        function setTool(tool) {
-            if (tool === 'worker' && !state.workerUnlocked) {
-                const remaining = CREATURES.filter(c => !state.enclosedSpeciesEver.has(c.name)).map(c => c.name);
-                logMessage(`🔒 Locked! Enclose all 5 species first (Missing: ${remaining.join(', ')})`);
-                playSound('error');
-                return;
-            }
-
-            state.selectedTool = tool;
-            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
-            const activeBtn = document.getElementById(`tool-${tool}`);
-            if (activeBtn) activeBtn.classList.add('active');
-
-            const creature = CREATURES.find(c => c.name === tool);
-            const hintText = creature
-                ? `Place ${creature.name} ($${creature.cost.toLocaleString()})`
-                : `${TOOLS[tool].name}${TOOLS[tool].cost > 0 ? ` ($${TOOLS[tool].cost.toLocaleString()})` : ' (50% Refund)'}`;
-            document.getElementById('selected-tool-hint').innerText = `Tool: ${hintText}`;
-        }
-
-        function handleTileInteract(x, y) {
-            const tile = state.grid[y][x];
-            if (tile.type === 'entrance') {
+    /* opts.dragging is true while a finger is sliding across the map.
+       We use it to stop the Clear tool from accidentally removing creatures mid-drag. */
+    function handleTileInteract(x, y, opts = {}) {
+        const dragging = !!opts.dragging;
+        const tile = state.grid[y][x];
+        if (tile.type === 'entrance') {
+            if (!dragging) {
                 logMessage("⛩️ That's the main Park Entrance!");
                 spawnFloatingText(x, y, '⛩️ Gate', '#f59e0b');
-                return;
             }
+            return;
+        }
 
-            const tool = state.selectedTool;
+        const tool = state.selectedTool;
 
-            // CLEAR / DEMOLISH TOOL
-            if (tool === 'clear') {
-                // Check if there is a worker on this tile first
+        // CLEAR / DEMOLISH TOOL
+        if (tool === 'clear') {
+            if (!dragging) {
+                // Only a deliberate tap removes a robot or creature
                 const workerIdx = state.workers.findIndex(w => w.x === x && w.y === y);
                 if (workerIdx !== -1) {
                     const removedW = state.workers.splice(workerIdx, 1)[0];
@@ -650,7 +1068,6 @@
                     return;
                 }
 
-                // Check if there is a creature on this tile
                 const creatureIdx = state.creatures.findIndex(c => c.x === x && c.y === y);
                 if (creatureIdx !== -1) {
                     const removed = state.creatures.splice(creatureIdx, 1)[0];
@@ -661,761 +1078,1100 @@
                     spawnFloatingText(x, y, `+$${refund}`, '#10b981');
                     playSound('clear');
                     logMessage(`Rehomed ${removed.name} (+$${refund} refund).`);
+                    updateHabitats();
                     updateUI();
                     return;
                 }
-
-                if (tile.type !== 'grass') {
-                    const refund = Math.floor((TOOLS[tile.type]?.cost || 10) * 0.5);
-                    tile.type = 'grass';
-                    tile.foodLevel = 0;
-                    state.money += refund;
-                    if (refund > 0) spawnFloatingText(x, y, `+$${refund}`, '#10b981');
-                    playSound('clear');
-                    renderTile(x, y);
-                    recheckAllEnclosures();
-                    updateUI();
-                }
-                return;
             }
 
-            // ROBOT WORKER PLACEMENT ($10,000)
-            if (tool === 'worker') {
-                if (!state.workerUnlocked) {
-                    playSound('error');
-                    return;
-                }
-                const cost = TOOLS.worker.cost;
-                if (state.money < cost) {
-                    logMessage(`💸 Need $${cost.toLocaleString()} to deploy a 🤖 Robot Worker!`);
-                    spawnFloatingText(x, y, `Need $${cost.toLocaleString()}`, '#ef4444');
-                    playSound('error');
-                    return;
-                }
-                state.money -= cost;
-                const newWorker = {
-                    id: nextEntityId++,
-                    x: x,
-                    y: y,
-                    task: 'Patrolling',
-                    cooldown: 0
-                };
-                state.workers.push(newWorker);
-                createWorkerDOM(newWorker);
-                spawnFloatingText(x, y, `-$${cost.toLocaleString()}`, '#6366f1');
-                playSound('creature');
-                logMessage(`🤖 Robot Worker #${state.workers.length} deployed! Phasing through fences to automate feeding.`);
-                updateUI();
-                return;
-            }
-
-            // INFRASTRUCTURE PLACEMENT (Fence, Path, Food)
-            if (TOOLS[tool]) {
-                const cost = TOOLS[tool].cost;
-                if (tile.type === tool) {
-                    // Refill food if clicking existing food tile
-                    if (tool === 'food' && tile.foodLevel < 100 && state.money >= cost) {
-                        state.money -= cost;
-                        tile.foodLevel = 100;
-                        spawnFloatingText(x, y, `🍎 Refilled!`, '#d97706');
-                        playSound('build');
-                        updateUI();
-                    }
-                    return;
-                }
-
-                // Prevent building fences/paths directly on top of a creature
-                if ((tool === 'fence' || tool === 'path') && state.creatures.some(c => c.x === x && c.y === y)) {
-                    logMessage("⚠️ Can't build directly on top of a creature!");
-                    playSound('error');
-                    return;
-                }
-
-                if (state.money < cost) {
-                    logMessage(`💸 Need $${cost} to build ${TOOLS[tool].name}!`);
-                    spawnFloatingText(x, y, `Need $${cost}`, '#ef4444');
-                    playSound('error');
-                    return;
-                }
-
-                state.money -= cost;
-                tile.type = tool;
-                tile.foodLevel = tool === 'food' ? 100 : 0;
-
-                spawnFloatingText(x, y, `-$${cost}`, '#ef4444');
-                playSound('build');
-                renderTile(x, y);
+            if (tile.type !== 'grass') {
+                const refund = Math.floor((TOOLS[tile.type]?.cost || 10) * 0.5);
+                tile.type = 'grass';
+                tile.foodLevel = 0;
+                state.money += refund;
+                if (refund > 0) spawnFloatingText(x, y, `+$${refund}`, '#10b981');
+                playSound('clear');
+                renderAround(x, y);
                 recheckAllEnclosures();
                 updateUI();
+            }
+            return;
+        }
+
+        // ROBOT WORKER PLACEMENT ($10,000)
+        if (tool === 'worker') {
+            if (!state.workerUnlocked) {
+                playSound('error');
                 return;
             }
-
-            // CREATURE PLACEMENT
-            const creatureDef = CREATURES.find(c => c.name === tool);
-            if (creatureDef) {
-                if (tile.type === 'fence') {
-                    logMessage(`⚠️ Can't place ${creatureDef.name} on a Fence!`);
-                    spawnFloatingText(x, y, 'Blocked!', '#ef4444');
-                    playSound('error');
-                    return;
-                }
-                if (state.money < creatureDef.cost) {
-                    logMessage(`💸 Need $${creatureDef.cost.toLocaleString()} for a ${creatureDef.name}!`);
-                    spawnFloatingText(x, y, `Need $${creatureDef.cost}`, '#ef4444');
-                    playSound('error');
-                    return;
-                }
-
-                state.money -= creatureDef.cost;
-                const newCreature = {
-                    id: nextEntityId++,
-                    name: creatureDef.name,
-                    emoji: creatureDef.emoji,
-                    appeal: creatureDef.appeal,
-                    upkeep: creatureDef.upkeep,
-                    x: x,
-                    y: y,
-                    hunger: 15, // 0 = full, 100 = starving
-                    isEnclosed: false,
-                    enclosureTiles: []
-                };
-
-                evaluateCreatureEnclosure(newCreature);
-                state.creatures.push(newCreature);
-                createCreatureDOM(newCreature);
-
-                spawnFloatingText(x, y, `-$${creatureDef.cost.toLocaleString()}`, '#ef4444');
-                playSound('creature');
-
-                if (!newCreature.isEnclosed) {
-                    logMessage(`❗ ${creatureDef.name} isn't fenced in! Surround it with Fences.`);
-                } else {
-                    recordEnclosedSpecies(creatureDef.name);
-                    logMessage(`✨ Welcomed a new ${creatureDef.name} to the menagerie!`);
-                }
-                updateUI();
+            const cost = TOOLS.worker.cost;
+            if (state.money < cost) {
+                logMessage(`💸 Need $${cost.toLocaleString()} to deploy a 🤖 Robot Worker!`);
+                spawnFloatingText(x, y, `Need $${cost.toLocaleString()}`, '#ef4444');
+                playSound('error');
+                return;
             }
+            state.money -= cost;
+            const newWorker = { id: nextEntityId++, x, y, task: 'Patrolling', cooldown: 0, facing: 'left' };
+            state.workers.push(newWorker);
+            createWorkerDOM(newWorker);
+            spawnFloatingText(x, y, `-$${cost.toLocaleString()}`, '#6366f1');
+            playSound('creature');
+            logMessage(`🤖 Robot Worker #${state.workers.length} deployed! It phases through fences to feed creatures.`);
+            updateUI();
+            return;
         }
 
-        /* =========================================================================
-           ROBOT WORKER UNLOCK PROGRESSION
-           ========================================================================= */
-        function recordEnclosedSpecies(speciesName) {
-            if (!state.enclosedSpeciesEver.has(speciesName)) {
-                state.enclosedSpeciesEver.add(speciesName);
-                checkWorkerUnlock();
-                updateUnlockTrackerUI();
-            }
-        }
-
-        function checkWorkerUnlock() {
-            if (state.workerUnlocked) return;
-            const allEnclosed = CREATURES.every(c => state.enclosedSpeciesEver.has(c.name));
-            if (allEnclosed) {
-                state.workerUnlocked = true;
-                playSound('unlock');
-                logMessage("🎉 UNLOCKED: 🤖 Robot Worker ($10,000)! Phases through fences to auto-feed animals!");
-                updateUnlockTrackerUI();
-            }
-        }
-
-        function updateUnlockTrackerUI() {
-            const checklistEl = document.getElementById('species-checklist');
-            const titleEl = document.getElementById('unlock-status-title');
-            const descEl = document.getElementById('unlock-status-desc');
-            const workerBtn = document.getElementById('tool-worker');
-            const workerBtnIcon = document.getElementById('worker-btn-icon');
-
-            const count = state.enclosedSpeciesEver.size;
-            const total = CREATURES.length;
-
-            checklistEl.innerHTML = CREATURES.map(c => {
-                const done = state.enclosedSpeciesEver.has(c.name);
-                return `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold flex items-center gap-0.5 ${done ? 'bg-emerald-500/30 text-emerald-200 border border-emerald-400/50' : 'bg-slate-700/70 text-slate-400 border border-slate-600'}" title="${c.name}: ${done ? 'Enclosed!' : 'Not yet enclosed'}">
-                    ${c.emoji}${done ? '✓' : '○'}
-                </span>`;
-            }).join('');
-
-            if (state.workerUnlocked) {
-                titleEl.innerText = "🤖 Automation Unlocked!";
-                titleEl.className = "font-bold text-emerald-300";
-                descEl.innerText = "Hire Robot Workers ($10,000) to auto-feed creatures & boost idle income!";
-                workerBtn.classList.remove('locked');
-                workerBtnIcon.innerText = '🤖';
-            } else {
-                titleEl.innerText = "🤖 Robot Worker Locked:";
-                titleEl.className = "font-bold text-indigo-200";
-                descEl.innerText = `Buy & enclose all species (${count}/${total})`;
-                workerBtn.classList.add('locked');
-                workerBtnIcon.innerText = '🔒🤖';
-            }
-        }
-
-        /* =========================================================================
-           ENCLOSURE DETECTION (Flood-fill BFS)
-           Determines if a creature is safely contained inside a closed fence loop
-           ========================================================================= */
-        function evaluateCreatureEnclosure(creature) {
-            const visited = new Set();
-            const queue = [{ x: creature.x, y: creature.y }];
-            const areaTiles = [];
-            let touchesEdge = false;
-            const MAX_ENCLOSURE_SIZE = 75; // Prevents counting the entire open map as an enclosure
-
-            while (queue.length > 0) {
-                const curr = queue.shift();
-                const key = `${curr.x},${curr.y}`;
-                if (visited.has(key)) continue;
-                visited.add(key);
-
-                // If flood fill reaches map border, it's open to the wild!
-                if (curr.x === 0 || curr.x === GRID_SIZE.w - 1 || curr.y === 0 || curr.y === GRID_SIZE.h - 1) {
-                    touchesEdge = true;
-                }
-
-                areaTiles.push(curr);
-                if (areaTiles.length > MAX_ENCLOSURE_SIZE) {
-                    touchesEdge = true;
-                    break;
-                }
-
-                const dirs = [[1,0], [-1,0], [0,1], [0,-1]];
-                for (const [dx, dy] of dirs) {
-                    const nx = curr.x + dx;
-                    const ny = curr.y + dy;
-                    if (nx >= 0 && nx < GRID_SIZE.w && ny >= 0 && ny < GRID_SIZE.h) {
-                        const nType = state.grid[ny][nx].type;
-                        // Fences and Paths act as barriers for habitat enclosures
-                        if (nType !== 'fence' && nType !== 'path' && nType !== 'entrance') {
-                            if (!visited.has(`${nx},${ny}`)) {
-                                queue.push({ x: nx, y: ny });
-                            }
-                        }
-                    }
-                }
-            }
-
-            creature.isEnclosed = !touchesEdge && areaTiles.length >= 1;
-            creature.enclosureTiles = areaTiles;
-
-            if (creature.isEnclosed) {
-                recordEnclosedSpecies(creature.name);
-            }
-            updateCreatureDOM(creature);
-        }
-
-        function recheckAllEnclosures() {
-            state.creatures.forEach(c => evaluateCreatureEnclosure(c));
-        }
-
-        /* =========================================================================
-           SIMULATION TICK (Runs every 100ms, scaled by gameSpeed)
-           ========================================================================= */
-        let subTick = 0;
-
-        function gameTick() {
-            if (state.gameSpeed === 0) return;
-
-            for (let step = 0; step < state.gameSpeed; step++) {
-                subTick++;
-                state.dayTimer += 0.1;
-
-                // Update Day Progress Bar
-                const pct = Math.min(100, (state.dayTimer / state.dayDuration) * 100);
-                document.getElementById('day-progress').style.width = `${pct}%`;
-
-                // Every 1 second (10 ticks): Move entities, process hunger, spawn guests, run workers
-                if (subTick % 10 === 0) {
-                    updateCreatures();
-                    updateWorkers();
-                    updateGuests();
-                    maybeSpawnGuest();
-                    calculateParkRating();
+        // INFRASTRUCTURE PLACEMENT (Fence, Path, Food)
+        if (TOOLS[tool]) {
+            const cost = TOOLS[tool].cost;
+            if (tile.type === tool) {
+                // Tapping an existing food trough refills it
+                if (tool === 'food' && tile.foodLevel < 100 && state.money >= cost) {
+                    state.money -= cost;
+                    tile.foodLevel = 100;
+                    renderTile(x, y);
+                    spawnFloatingText(x, y, `🍎 Refilled!`, '#d97706');
+                    playSound('build');
                     updateUI();
                 }
-
-                // End of Day Cycle
-                if (state.dayTimer >= state.dayDuration) {
-                    advanceDay();
-                }
-            }
-        }
-
-        function advanceDay() {
-            state.dayTimer = 0;
-            state.day++;
-
-            // Calculate daily upkeep
-            const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0);
-            if (totalUpkeep > 0) {
-                state.money = Math.max(0, state.money - totalUpkeep);
-                spawnFloatingText(ENTRANCE_POS.x + 1, ENTRANCE_POS.y, `-$${totalUpkeep} Upkeep`, '#f43f5e');
-            }
-
-            playSound('coin');
-            logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep}.`);
-            updateUI();
-        }
-
-        /* =========================================================================
-           CREATURE AI: WANDERING, EATING, & STATUS BUBBLES
-           ========================================================================= */
-        function updateCreatures() {
-            state.creatures.forEach(creature => {
-                // Increase hunger slowly
-                creature.hunger = Math.min(100, creature.hunger + 3);
-
-                // Look for food inside enclosure or adjacent tiles if hungry
-                let targetTile = null;
-                if (creature.hunger >= 45) {
-                    const searchPool = creature.isEnclosed ? creature.enclosureTiles : getNeighbors(creature.x, creature.y);
-                    const foodTiles = searchPool.filter(pos => state.grid[pos.y][pos.x].type === 'food');
-                    if (foodTiles.length > 0) {
-                        targetTile = foodTiles[0];
-                    }
-                }
-
-                // Choose next step
-                const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
-                    const t = state.grid[pos.y][pos.x].type;
-                    if (creature.isEnclosed) {
-                        return t === 'grass' || t === 'food';
-                    } else {
-                        // Escaped creatures can roam anywhere except fences & entrance
-                        return t !== 'fence' && t !== 'entrance';
-                    }
-                });
-
-                if (neighbors.length > 0) {
-                    let nextPos;
-                    if (targetTile) {
-                        // Move closer to food
-                        neighbors.sort((a, b) => dist(a, targetTile) - dist(b, targetTile));
-                        nextPos = neighbors[0];
-                    } else if (Math.random() < 0.7) {
-                        // Random gentle wander
-                        nextPos = neighbors[Math.floor(Math.random() * neighbors.length)];
-                    }
-
-                    if (nextPos) {
-                        creature.x = nextPos.x;
-                        creature.y = nextPos.y;
-                    }
-                }
-
-                // Eat food if standing on a food tile
-                const currentTile = state.grid[creature.y][creature.x];
-                if (currentTile.type === 'food' && creature.hunger > 20) {
-                    creature.hunger = Math.max(0, creature.hunger - 45);
-                    currentTile.foodLevel -= 25;
-                    spawnFloatingText(creature.x, creature.y, '😋 Nom!', '#16a34a');
-                    if (currentTile.foodLevel <= 0) {
-                        currentTile.type = 'grass';
-                        currentTile.foodLevel = 0;
-                        renderTile(creature.x, creature.y);
-                    }
-                }
-
-                updateCreatureDOM(creature);
-            });
-        }
-
-        /* =========================================================================
-           ROBOT WORKER AI: PHASES THROUGH FENCES TO AUTO-FEED & BOOST IDLE REVENUE
-           ========================================================================= */
-        function updateWorkers() {
-            if (state.workers.length === 0) return;
-
-            state.workers.forEach(worker => {
-                if (worker.cooldown > 0) worker.cooldown--;
-
-                // 1. Find the hungriest creature
-                let targetCreature = null;
-                let highestHunger = 30;
-                state.creatures.forEach(c => {
-                    if (c.hunger > highestHunger) {
-                        highestHunger = c.hunger;
-                        targetCreature = c;
-                    }
-                });
-
-                // 2. Move toward target creature (phasing directly through fences & paths!)
-                if (targetCreature) {
-                    worker.task = 'Feeding';
-                    const dx = Math.sign(targetCreature.x - worker.x);
-                    const dy = Math.sign(targetCreature.y - worker.y);
-
-                    if (dx !== 0 && (dy === 0 || Math.random() < 0.5)) {
-                        worker.x += dx;
-                    } else if (dy !== 0) {
-                        worker.y += dy;
-                    }
-
-                    // If adjacent or on the creature's tile, feed it & restock enclosure food!
-                    if (dist(worker, targetCreature) <= 1.5) {
-                        targetCreature.hunger = 0;
-                        updateCreatureDOM(targetCreature);
-                        spawnFloatingText(targetCreature.x, targetCreature.y, '🤖⚡ Fed!', '#3b82f6');
-
-                        // Also restock or place food tile inside enclosure if affordable ($25)
-                        if (targetCreature.isEnclosed && state.money >= TOOLS.food.cost) {
-                            const existingFood = targetCreature.enclosureTiles.find(pos => state.grid[pos.y][pos.x].type === 'food');
-                            if (existingFood) {
-                                const fTile = state.grid[existingFood.y][existingFood.x];
-                                if (fTile.foodLevel < 80) {
-                                    state.money -= TOOLS.food.cost;
-                                    fTile.foodLevel = 100;
-                                    spawnFloatingText(existingFood.x, existingFood.y, '🍎 Auto-Refill', '#d97706');
-                                }
-                            } else {
-                                const grassSpot = targetCreature.enclosureTiles.find(pos => state.grid[pos.y][pos.x].type === 'grass');
-                                if (grassSpot) {
-                                    state.money -= TOOLS.food.cost;
-                                    state.grid[grassSpot.y][grassSpot.x].type = 'food';
-                                    state.grid[grassSpot.y][grassSpot.x].foodLevel = 100;
-                                    renderTile(grassSpot.x, grassSpot.y);
-                                    spawnFloatingText(grassSpot.x, grassSpot.y, '🍎 Auto-Placed', '#d97706');
-                                }
-                            }
-                        }
-                        worker.cooldown = 2;
-                    }
-                } else {
-                    // 3. No hungry animals: Patrol park & generate passive idle tour/maintenance bonus!
-                    worker.task = 'Idle Boost';
-                    const dirs = [[1,0], [-1,0], [0,1], [0,-1]];
-                    const validMoves = dirs
-                        .map(([dx, dy]) => ({ x: worker.x + dx, y: worker.y + dy }))
-                        .filter(p => p.x >= 1 && p.x < GRID_SIZE.w && p.y >= 0 && p.y < GRID_SIZE.h);
-
-                    if (validMoves.length > 0 && Math.random() < 0.75) {
-                        const next = validMoves[Math.floor(Math.random() * validMoves.length)];
-                        worker.x = next.x;
-                        worker.y = next.y;
-                    }
-
-                    // Passive idle revenue tick when enclosed creatures are happy
-                    const enclosedCount = state.creatures.filter(c => c.isEnclosed).length;
-                    if (enclosedCount > 0 && worker.cooldown === 0) {
-                        const idleBonus = Math.max(15, Math.round(enclosedCount * 12 * state.rating));
-                        earnMoney(idleBonus);
-                        spawnFloatingText(worker.x, worker.y, `🤖 +$${idleBonus}`, '#6366f1');
-                        worker.cooldown = 4;
-                    }
-                }
-
-                updateWorkerDOM(worker);
-            });
-        }
-
-        /* =========================================================================
-           GUEST AI: PATHFINDING, VIEWING CREATURES, & PAYING TICKETS/DONATIONS
-           ========================================================================= */
-        function maybeSpawnGuest() {
-            const maxGuests = Math.min(25, Math.floor(state.rating * 4) + 1);
-            if (state.guests.length >= maxGuests) return;
-
-            // Check if there is a path connected to the entrance
-            const startPath = getNeighbors(ENTRANCE_POS.x, ENTRANCE_POS.y).find(p => state.grid[p.y][p.x].type === 'path');
-            if (!startPath) return;
-
-            // Spawn chance scales with park rating
-            if (Math.random() < 0.25 + (state.rating * 0.08)) {
-                const ticketPrice = Math.round(10 + state.rating * 5);
-                earnMoney(ticketPrice);
-                playSound('coin');
-                spawnFloatingText(ENTRANCE_POS.x, ENTRANCE_POS.y, `+$${ticketPrice}`, '#10b981');
-
-                const guestEmojis = ['🧑', '👩', '🧔', '👧', '👴', '🧕'];
-                const guest = {
-                    id: nextEntityId++,
-                    emoji: guestEmojis[Math.floor(Math.random() * guestEmojis.length)],
-                    x: startPath.x,
-                    y: startPath.y,
-                    prevX: ENTRANCE_POS.x,
-                    prevY: ENTRANCE_POS.y,
-                    steps: 0,
-                    maxSteps: 18 + Math.floor(Math.random() * 15),
-                    viewedCreatures: new Set()
-                };
-
-                state.guests.push(guest);
-                createGuestDOM(guest);
-            }
-        }
-
-        function updateGuests() {
-            for (let i = state.guests.length - 1; i >= 0; i--) {
-                const guest = state.guests[i];
-                guest.steps++;
-
-                // Check nearby creatures within 2.3 tiles for viewing & donations!
-                state.creatures.forEach(c => {
-                    if (!guest.viewedCreatures.has(c.id) && dist(guest, c) <= 2.3) {
-                        guest.viewedCreatures.add(c.id);
-                        if (c.isEnclosed && c.hunger < 75) {
-                            // Workers multiply guest tip generosity by +25% per worker!
-                            const workerMultiplier = 1 + (state.workers.length * 0.25);
-                            const tip = Math.max(5, Math.round(c.appeal * 0.35 * workerMultiplier));
-                            earnMoney(tip);
-                            spawnFloatingText(guest.x, guest.y, `😍 +$${tip}`, '#eab308');
-                            if (Math.random() < 0.35) {
-                                logMessage(`💬 Guest: "Whoa, look at that happy ${c.name}!" (+$${tip})`);
-                            }
-                        } else if (!c.isEnclosed) {
-                            logMessage(`😱 Guest panicked seeing a loose ${c.name}!`);
-                            guest.steps += 8; // Leaves faster
-                        }
-                    }
-                });
-
-                // Leave park if visit is over
-                if (guest.steps >= guest.maxSteps) {
-                    removeEntityDOM(`guest-${guest.id}`);
-                    state.guests.splice(i, 1);
-                    continue;
-                }
-
-                // Walk along connected Path tiles
-                const pathNeighbors = getNeighbors(guest.x, guest.y).filter(p => state.grid[p.y][p.x].type === 'path');
-                if (pathNeighbors.length > 0) {
-                    const forwardOptions = pathNeighbors.filter(p => !(p.x === guest.prevX && p.y === guest.prevY));
-                    const choices = forwardOptions.length > 0 ? forwardOptions : pathNeighbors;
-                    const chosen = choices[Math.floor(Math.random() * choices.length)];
-
-                    guest.prevX = guest.x;
-                    guest.prevY = guest.y;
-                    guest.x = chosen.x;
-                    guest.y = chosen.y;
-                    updateGuestDOM(guest);
-                } else {
-                    // Stranded guest leaves
-                    removeEntityDOM(`guest-${guest.id}`);
-                    state.guests.splice(i, 1);
-                }
-            }
-        }
-
-        function calculateParkRating() {
-            if (state.creatures.length === 0) {
-                state.rating = 1.0;
                 return;
             }
-            let score = 1.0;
+
+            if ((tool === 'fence' || tool === 'path') && state.creatures.some(c => c.x === x && c.y === y)) {
+                if (!dragging) {
+                    logMessage("⚠️ Can't build directly on top of a creature!");
+                    playSound('error');
+                }
+                return;
+            }
+
+            if (state.money < cost) {
+                logMessage(`💸 Need $${cost} to build ${TOOLS[tool].name}!`);
+                spawnFloatingText(x, y, `Need $${cost}`, '#ef4444');
+                playSound('error');
+                return;
+            }
+
+            state.money -= cost;
+            tile.type = tool;
+            tile.foodLevel = tool === 'food' ? 100 : 0;
+
+            spawnFloatingText(x, y, `-$${cost}`, '#ef4444');
+            playSound('build');
+            renderAround(x, y);
+            popTile(x, y);
+            recheckAllEnclosures();
+            updateUI();
+            return;
+        }
+
+        // CREATURE PLACEMENT
+        const creatureDef = CREATURES.find(c => c.name === tool);
+        if (creatureDef) {
+            if (tile.type === 'fence') {
+                logMessage(`⚠️ Can't place ${creatureDef.name} on a Fence!`);
+                spawnFloatingText(x, y, 'Blocked!', '#ef4444');
+                playSound('error');
+                return;
+            }
+            if (state.money < creatureDef.cost) {
+                logMessage(`💸 Need $${creatureDef.cost.toLocaleString()} for a ${creatureDef.name}!`);
+                spawnFloatingText(x, y, `Need $${creatureDef.cost}`, '#ef4444');
+                playSound('error');
+                return;
+            }
+
+            state.money -= creatureDef.cost;
+            const newCreature = {
+                id: nextEntityId++,
+                name: creatureDef.name,
+                emoji: creatureDef.emoji,
+                appeal: creatureDef.appeal,
+                upkeep: creatureDef.upkeep,
+                x, y,
+                facing: 'left',
+                hunger: 15, // 0 = full, 100 = starving
+                isEnclosed: false,
+                enclosureTiles: []
+            };
+
+            state.creatures.push(newCreature);
+            createCreatureDOM(newCreature);
+            evaluateCreatureEnclosure(newCreature);
+            updateHabitats();
+
+            spawnFloatingText(x, y, `-$${creatureDef.cost.toLocaleString()}`, '#ef4444');
+            playSound('creature');
+
+            if (!newCreature.isEnclosed) {
+                logMessage(`❗ ${creatureDef.name} isn't fenced in! Surround it with Fences.`);
+            } else {
+                logMessage(`✨ Welcomed a new ${creatureDef.name} to the menagerie!`);
+            }
+            updateUI();
+        }
+    }
+
+    /* =========================================================================
+       ROBOT WORKER UNLOCK PROGRESSION
+       ========================================================================= */
+    function recordEnclosedSpecies(speciesName) {
+        if (!state.enclosedSpeciesEver.has(speciesName)) {
+            state.enclosedSpeciesEver.add(speciesName);
+            checkWorkerUnlock();
+            updateUnlockTrackerUI();
+        }
+    }
+
+    function checkWorkerUnlock() {
+        if (state.workerUnlocked) return;
+        const allEnclosed = CREATURES.every(c => state.enclosedSpeciesEver.has(c.name));
+        if (allEnclosed) {
+            state.workerUnlocked = true;
+            playSound('unlock');
+            logMessage("🎉 UNLOCKED: 🤖 Robot Worker ($10,000)! It auto-feeds your creatures!");
+            updateUnlockTrackerUI();
+        }
+    }
+
+    function updateUnlockTrackerUI() {
+        $('species-checklist').innerHTML = CREATURES.map(c => {
+            const done = state.enclosedSpeciesEver.has(c.name);
+            return `<span class="chip ${done ? 'done' : ''}" title="${c.name}: ${done ? 'Enclosed!' : 'Not yet enclosed'}">${c.emoji}</span>`;
+        }).join('');
+
+        const workerBtn = $('tool-worker');
+        $('unlock').classList.toggle('ready', state.workerUnlocked);
+        if (state.workerUnlocked) {
+            $('unlock-label').textContent = '🤖 Unlocked!';
+            workerBtn.classList.remove('locked');
+            $('worker-lock').style.display = 'none';
+        } else {
+            $('unlock-label').textContent = `🤖 ${state.enclosedSpeciesEver.size}/${CREATURES.length}`;
+            workerBtn.classList.add('locked');
+        }
+    }
+
+    /* =========================================================================
+       ENCLOSURE DETECTION (Flood-fill)
+       Spreads out from the creature like spilled paint. If the paint reaches
+       the edge of the map (or gets huge), the pen isn't closed.
+       ========================================================================= */
+    function evaluateCreatureEnclosure(creature) {
+        const visited = new Set();
+        const queue = [{ x: creature.x, y: creature.y }];
+        const areaTiles = [];
+        let touchesEdge = false;
+        const MAX_ENCLOSURE_SIZE = 75;
+
+        while (queue.length > 0) {
+            const curr = queue.shift();
+            const key = `${curr.x},${curr.y}`;
+            if (visited.has(key)) continue;
+            visited.add(key);
+
+            if (curr.x === 0 || curr.x === GRID_SIZE.w - 1 || curr.y === 0 || curr.y === GRID_SIZE.h - 1) {
+                touchesEdge = true;
+            }
+
+            areaTiles.push(curr);
+            if (areaTiles.length > MAX_ENCLOSURE_SIZE) {
+                touchesEdge = true;
+                break;
+            }
+
+            for (const n of getNeighbors(curr.x, curr.y)) {
+                const nType = state.grid[n.y][n.x].type;
+                if (nType !== 'fence' && nType !== 'path' && nType !== 'entrance' && !visited.has(`${n.x},${n.y}`)) {
+                    queue.push(n);
+                }
+            }
+        }
+
+        creature.isEnclosed = !touchesEdge && areaTiles.length >= 1;
+        creature.enclosureTiles = areaTiles;
+
+        if (creature.isEnclosed) {
+            recordEnclosedSpecies(creature.name);
+        }
+        updateCreatureDOM(creature);
+    }
+
+    function recheckAllEnclosures() {
+        state.creatures.forEach(c => evaluateCreatureEnclosure(c));
+        updateHabitats();
+    }
+
+    /* Tints every square inside a closed pen so the player can see it worked. */
+    function updateHabitats() {
+        habitatTiles = new Set();
+        state.creatures.forEach(c => {
+            if (c.isEnclosed) c.enclosureTiles.forEach(p => habitatTiles.add(`${p.x},${p.y}`));
+        });
+        for (let y = 0; y < GRID_SIZE.h; y++) {
+            for (let x = 0; x < GRID_SIZE.w; x++) {
+                const type = state.grid[y][x].type;
+                const inside = habitatTiles.has(`${x},${y}`) && (type === 'grass' || type === 'food');
+                tileElements[y][x].classList.toggle('habitat', inside);
+            }
+        }
+    }
+
+    /* =========================================================================
+       SIMULATION TICK (Runs every 100ms, scaled by gameSpeed)
+       ========================================================================= */
+    let subTick = 0;
+
+    function gameTick() {
+        if (state.gameSpeed === 0) return;
+
+        for (let step = 0; step < state.gameSpeed; step++) {
+            subTick++;
+            state.dayTimer += 0.1;
+
+            // Every 1 second (10 ticks): move everyone, hunger, guests, robots
+            if (subTick % 10 === 0) {
+                updateCreatures();
+                updateWorkers();
+                updateGuests();
+                maybeSpawnGuest();
+                calculateParkRating();
+                updateUI();
+            }
+
+            if (state.dayTimer >= state.dayDuration) {
+                advanceDay();
+            }
+        }
+        updateDayVisuals();
+    }
+
+    function advanceDay() {
+        state.dayTimer = 0;
+        state.day++;
+
+        const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0);
+        if (totalUpkeep > 0) {
+            state.money = Math.max(0, state.money - totalUpkeep);
+            spawnFloatingText(ENTRANCE_POS.x + 1, ENTRANCE_POS.y, `-$${totalUpkeep} Upkeep`, '#f43f5e');
+        }
+
+        playSound('coin');
+        logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep}.`);
+        updateUI();
+    }
+
+    /* Fills the day ring and tints the park orange at dusk, blue at night. */
+    function updateDayVisuals() {
+        const p = Math.min(1, state.dayTimer / state.dayDuration);
+        $('day-ring').style.setProperty('--p', (p * 100).toFixed(1));
+
+        let color = 'rgba(0,0,0,0)';
+        if (p > 0.6 && p <= 0.8) {
+            const k = (p - 0.6) / 0.2;                            // 0 → 1 during dusk
+            color = `rgba(255, 130, 50, ${(0.18 * k).toFixed(3)})`;
+        } else if (p > 0.8) {
+            const k = (p - 0.8) / 0.2;                            // 0 → 1 during night
+            color = `rgba(${Math.round(255 - 215 * k)}, ${Math.round(130 - 80 * k)}, ${Math.round(50 + 90 * k)}, ${(0.18 + 0.12 * k).toFixed(3)})`;
+        }
+        $('sky').style.backgroundColor = color;
+    }
+
+    /* =========================================================================
+       CREATURE AI: WANDERING, EATING, & STATUS BUBBLES
+       ========================================================================= */
+    function updateCreatures() {
+        state.creatures.forEach(creature => {
+            creature.hunger = Math.min(100, creature.hunger + 3);
+
+            let targetTile = null;
+            if (creature.hunger >= 45) {
+                const searchPool = creature.isEnclosed ? creature.enclosureTiles : getNeighbors(creature.x, creature.y);
+                const foodTiles = searchPool.filter(pos => state.grid[pos.y][pos.x].type === 'food');
+                if (foodTiles.length > 0) targetTile = foodTiles[0];
+            }
+
+            const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
+                const t = state.grid[pos.y][pos.x].type;
+                if (creature.isEnclosed) return t === 'grass' || t === 'food';
+                return t !== 'fence' && t !== 'entrance';
+            });
+
+            if (neighbors.length > 0) {
+                let nextPos;
+                if (targetTile) {
+                    neighbors.sort((a, b) => dist(a, targetTile) - dist(b, targetTile));
+                    nextPos = neighbors[0];
+                } else if (Math.random() < 0.7) {
+                    nextPos = neighbors[Math.floor(Math.random() * neighbors.length)];
+                }
+
+                if (nextPos) {
+                    if (nextPos.x !== creature.x) creature.facing = nextPos.x > creature.x ? 'right' : 'left';
+                    creature.x = nextPos.x;
+                    creature.y = nextPos.y;
+                }
+            }
+
+            const currentTile = state.grid[creature.y][creature.x];
+            if (currentTile.type === 'food' && creature.hunger > 20) {
+                creature.hunger = Math.max(0, creature.hunger - 45);
+                currentTile.foodLevel -= 25;
+                spawnFloatingText(creature.x, creature.y, '😋 Nom!', '#16a34a');
+                if (currentTile.foodLevel <= 0) {
+                    currentTile.type = 'grass';
+                    currentTile.foodLevel = 0;
+                }
+                renderTile(creature.x, creature.y);
+            }
+
+            updateCreatureDOM(creature);
+        });
+    }
+
+    /* =========================================================================
+       ROBOT WORKER AI: PHASES THROUGH FENCES TO AUTO-FEED & BOOST IDLE REVENUE
+       ========================================================================= */
+    function updateWorkers() {
+        if (state.workers.length === 0) return;
+
+        state.workers.forEach(worker => {
+            if (worker.cooldown > 0) worker.cooldown--;
+
+            let targetCreature = null;
+            let highestHunger = 30;
             state.creatures.forEach(c => {
-                if (c.isEnclosed) {
-                    score += (c.appeal / 45) * (c.hunger < 70 ? 1.0 : 0.4);
-                } else {
-                    score -= 0.5; // Penalty for escaped creatures
+                if (c.hunger > highestHunger) {
+                    highestHunger = c.hunger;
+                    targetCreature = c;
                 }
             });
-            state.rating = Math.max(0.5, Math.min(5.0, Number(score.toFixed(1))));
-        }
 
-        /* =========================================================================
-           RENDERING & DOM HELPERS
-           ========================================================================= */
-        function getTilePixelSize() {
-            return window.innerWidth >= 768 ? 38 : 34;
-        }
+            if (targetCreature) {
+                worker.task = 'Feeding';
+                const dx = Math.sign(targetCreature.x - worker.x);
+                const dy = Math.sign(targetCreature.y - worker.y);
 
-        function renderGrid() {
-            for (let y = 0; y < GRID_SIZE.h; y++) {
-                for (let x = 0; x < GRID_SIZE.w; x++) {
-                    renderTile(x, y);
+                if (dx !== 0 && (dy === 0 || Math.random() < 0.5)) {
+                    worker.x += dx;
+                    worker.facing = dx > 0 ? 'right' : 'left';
+                } else if (dy !== 0) {
+                    worker.y += dy;
                 }
-            }
-        }
 
-        function renderTile(x, y) {
-            const tile = state.grid[y][x];
-            const el = tileElements[y][x];
-            if (!el) return;
-            const altClass = (x + y) % 2 === 1 ? ' alt-grass' : '';
+                if (dist(worker, targetCreature) <= 1.5) {
+                    targetCreature.hunger = 0;
+                    updateCreatureDOM(targetCreature);
+                    spawnFloatingText(targetCreature.x, targetCreature.y, '🤖⚡ Fed!', '#3b82f6');
 
-            el.className = `tile ${tile.type}${tile.type === 'grass' ? altClass : ''}`;
-            el.innerText = '';
-
-            if (tile.type === 'entrance') {
-                el.innerText = '⛩️';
-                el.title = 'Park Entrance Gate';
-            } else if (tile.type === 'food') {
-                el.innerText = '🍎';
-                el.title = 'Creature Food';
-            }
-        }
-
-        function createCreatureDOM(creature) {
-            const layer = document.getElementById('entities-layer');
-            const el = document.createElement('div');
-            el.id = `creature-${creature.id}`;
-            el.className = 'entity';
-            layer.appendChild(el);
-            updateCreatureDOM(creature);
-        }
-
-        function updateCreatureDOM(creature) {
-            const el = document.getElementById(`creature-${creature.id}`);
-            if (!el) return;
-            const size = getTilePixelSize();
-            el.style.width = `${size}px`;
-            el.style.height = `${size}px`;
-            el.style.transform = `translate(${creature.x * size}px, ${creature.y * size}px)`;
-
-            let statusIcon = '❤️';
-            if (!creature.isEnclosed) statusIcon = '❗';
-            else if (creature.hunger >= 60) statusIcon = '🍎';
-
-            el.innerHTML = `
-                <span class="creature-sprite">${creature.emoji}</span>
-                <span class="status-bubble">${statusIcon}</span>
-            `;
-        }
-
-        function createGuestDOM(guest) {
-            const layer = document.getElementById('entities-layer');
-            const el = document.createElement('div');
-            el.id = `guest-${guest.id}`;
-            el.className = 'entity';
-            el.innerHTML = `<span class="guest-sprite">${guest.emoji}</span>`;
-            layer.appendChild(el);
-            updateGuestDOM(guest);
-        }
-
-        function updateGuestDOM(guest) {
-            const el = document.getElementById(`guest-${guest.id}`);
-            if (!el) return;
-            const size = getTilePixelSize();
-            el.style.width = `${size}px`;
-            el.style.height = `${size}px`;
-            el.style.transform = `translate(${guest.x * size}px, ${guest.y * size}px)`;
-        }
-
-        function createWorkerDOM(worker) {
-            const layer = document.getElementById('entities-layer');
-            const el = document.createElement('div');
-            el.id = `worker-${worker.id}`;
-            el.className = 'entity';
-            el.style.zIndex = '15';
-            layer.appendChild(el);
-            updateWorkerDOM(worker);
-        }
-
-        function updateWorkerDOM(worker) {
-            const el = document.getElementById(`worker-${worker.id}`);
-            if (!el) return;
-            const size = getTilePixelSize();
-            el.style.width = `${size}px`;
-            el.style.height = `${size}px`;
-            el.style.transform = `translate(${worker.x * size}px, ${worker.y * size}px)`;
-
-            const badge = worker.task === 'Feeding' ? '🍎' : '⚡';
-            el.innerHTML = `
-                <span class="worker-sprite">🤖</span>
-                <span class="status-bubble">${badge}</span>
-            `;
-        }
-
-        function removeEntityDOM(domId) {
-            const el = document.getElementById(domId);
-            if (el) el.remove();
-        }
-
-        function spawnFloatingText(x, y, text, color) {
-            const layer = document.getElementById('entities-layer');
-            const size = getTilePixelSize();
-            const el = document.createElement('div');
-            el.className = 'floating-text';
-            el.style.left = `${x * size + 4}px`;
-            el.style.top = `${y * size}px`;
-            el.style.color = color;
-            el.innerText = text;
-            layer.appendChild(el);
-            setTimeout(() => el.remove(), 1250);
-        }
-
-        function updateUI() {
-            document.getElementById('money').innerText = state.money.toLocaleString();
-            document.getElementById('guests').innerText = state.guests.length;
-            document.getElementById('rating').innerText = state.rating.toFixed(1);
-            document.getElementById('worker-count').innerText = state.workers.length;
-            document.getElementById('day').innerText = state.day;
-            document.getElementById('creature-count').innerText = state.creatures.length;
-
-            // Calculate rolling 10-second income rate ($/s)
-            const now = Date.now();
-            state.recentIncomeLog = state.recentIncomeLog.filter(entry => now - entry.time <= 10000);
-            const recentTotal = state.recentIncomeLog.reduce((sum, entry) => sum + entry.amount, 0);
-            const perSec = Math.round(recentTotal / 10);
-            document.getElementById('income-rate').innerText = `+$${perSec.toLocaleString()}/s`;
-
-            const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0);
-            document.getElementById('daily-upkeep').innerText = `$${totalUpkeep}`;
-        }
-
-        function logMessage(msg) {
-            document.getElementById('park-log').innerText = msg;
-        }
-
-        /* =========================================================================
-           CONTROLS & UTILITIES
-           ========================================================================= */
-        function toggleSpeed() {
-            state.gameSpeed = (state.gameSpeed + 1) % 3;
-            const iconEl = document.getElementById('speed-icon');
-            const labelEl = document.getElementById('speed-label');
-            if (state.gameSpeed === 0) {
-                iconEl.innerText = '⏸️';
-                labelEl.innerText = 'Paused';
-            } else if (state.gameSpeed === 1) {
-                iconEl.innerText = '▶️';
-                labelEl.innerText = '1x';
+                    if (targetCreature.isEnclosed && state.money >= TOOLS.food.cost) {
+                        const existingFood = targetCreature.enclosureTiles.find(pos => state.grid[pos.y][pos.x].type === 'food');
+                        if (existingFood) {
+                            const fTile = state.grid[existingFood.y][existingFood.x];
+                            if (fTile.foodLevel < 80) {
+                                state.money -= TOOLS.food.cost;
+                                fTile.foodLevel = 100;
+                                renderTile(existingFood.x, existingFood.y);
+                                spawnFloatingText(existingFood.x, existingFood.y, '🍎 Auto-Refill', '#d97706');
+                            }
+                        } else {
+                            const grassSpot = targetCreature.enclosureTiles.find(pos => state.grid[pos.y][pos.x].type === 'grass');
+                            if (grassSpot) {
+                                state.money -= TOOLS.food.cost;
+                                state.grid[grassSpot.y][grassSpot.x].type = 'food';
+                                state.grid[grassSpot.y][grassSpot.x].foodLevel = 100;
+                                renderAround(grassSpot.x, grassSpot.y);
+                                popTile(grassSpot.x, grassSpot.y);
+                                spawnFloatingText(grassSpot.x, grassSpot.y, '🍎 Auto-Placed', '#d97706');
+                            }
+                        }
+                    }
+                    worker.cooldown = 2;
+                }
             } else {
-                iconEl.innerText = '⏩';
-                labelEl.innerText = '2x';
-            }
-        }
+                worker.task = 'Idle Boost';
+                const validMoves = getNeighbors(worker.x, worker.y).filter(p => p.x >= 1);
 
-        function toggleSound() {
-            state.soundEnabled = !state.soundEnabled;
-            document.getElementById('btn-sound').innerText = state.soundEnabled ? '🔊' : '🔇';
-        }
+                if (validMoves.length > 0 && Math.random() < 0.75) {
+                    const next = validMoves[Math.floor(Math.random() * validMoves.length)];
+                    if (next.x !== worker.x) worker.facing = next.x > worker.x ? 'right' : 'left';
+                    worker.x = next.x;
+                    worker.y = next.y;
+                }
 
-        function toggleHelpModal(show) {
-            const modal = document.getElementById('help-modal');
-            modal.classList.toggle('hidden', !show);
-        }
-
-        function getNeighbors(x, y) {
-            const res = [];
-            const dirs = [[1,0], [-1,0], [0,1], [0,-1]];
-            for (const [dx, dy] of dirs) {
-                const nx = x + dx;
-                const ny = y + dy;
-                if (nx >= 0 && nx < GRID_SIZE.w && ny >= 0 && ny < GRID_SIZE.h) {
-                    res.push({ x: nx, y: ny });
+                const enclosedCount = state.creatures.filter(c => c.isEnclosed).length;
+                if (enclosedCount > 0 && worker.cooldown === 0) {
+                    const idleBonus = Math.max(15, Math.round(enclosedCount * 12 * state.rating));
+                    earnMoney(idleBonus);
+                    spawnFloatingText(worker.x, worker.y, `🤖 +$${idleBonus}`, '#6366f1');
+                    worker.cooldown = 4;
                 }
             }
-            return res;
-        }
 
-        function dist(a, b) {
-            return Math.hypot(a.x - b.x, a.y - b.y);
-        }
-
-        // Recalculate entity positions on window resize (mobile <-> desktop breakpoint)
-        window.addEventListener('resize', () => {
-            state.creatures.forEach(updateCreatureDOM);
-            state.guests.forEach(updateGuestDOM);
-            state.workers.forEach(updateWorkerDOM);
+            updateWorkerDOM(worker);
         });
+    }
 
-        // Boot up the game reliably whether DOM is already loaded or still loading
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', init);
-        } else {
-            init();
+    /* =========================================================================
+       GUEST AI: WALKING PATHS, VIEWING CREATURES, & PAYING TIPS
+       ========================================================================= */
+    function maybeSpawnGuest() {
+        const maxGuests = Math.min(25, Math.floor(state.rating * 4) + 1);
+        if (state.guests.length >= maxGuests) return;
+
+        const startPath = getNeighbors(ENTRANCE_POS.x, ENTRANCE_POS.y).find(p => state.grid[p.y][p.x].type === 'path');
+        if (!startPath) return;
+
+        if (Math.random() < 0.25 + (state.rating * 0.08)) {
+            const ticketPrice = Math.round(10 + state.rating * 5);
+            earnMoney(ticketPrice);
+            playSound('coin');
+            spawnFloatingText(ENTRANCE_POS.x, ENTRANCE_POS.y, `+$${ticketPrice}`, '#10b981');
+
+            const guestEmojis = ['🧑', '👩', '🧔', '👧', '👴', '🧕', '👦', '👵'];
+            const guest = {
+                id: nextEntityId++,
+                emoji: guestEmojis[Math.floor(Math.random() * guestEmojis.length)],
+                x: startPath.x,
+                y: startPath.y,
+                prevX: ENTRANCE_POS.x,
+                prevY: ENTRANCE_POS.y,
+                facing: 'right',
+                steps: 0,
+                maxSteps: 18 + Math.floor(Math.random() * 15),
+                viewedCreatures: new Set()
+            };
+
+            state.guests.push(guest);
+            createGuestDOM(guest);
         }
-    </script>
+    }
+
+    function updateGuests() {
+        for (let i = state.guests.length - 1; i >= 0; i--) {
+            const guest = state.guests[i];
+            guest.steps++;
+
+            state.creatures.forEach(c => {
+                if (!guest.viewedCreatures.has(c.id) && dist(guest, c) <= 2.3) {
+                    guest.viewedCreatures.add(c.id);
+                    if (c.isEnclosed && c.hunger < 75) {
+                        const workerMultiplier = 1 + (state.workers.length * 0.25);
+                        const tip = Math.max(5, Math.round(c.appeal * 0.35 * workerMultiplier));
+                        earnMoney(tip);
+                        spawnFloatingText(guest.x, guest.y, `😍 +$${tip}`, '#eab308');
+                        if (Math.random() < 0.35) {
+                            logMessage(`💬 "Whoa, look at that happy ${c.name}!" (+$${tip})`);
+                        }
+                    } else if (!c.isEnclosed) {
+                        logMessage(`😱 A guest panicked seeing a loose ${c.name}!`);
+                        guest.steps += 8;
+                    }
+                }
+            });
+
+            if (guest.steps >= guest.maxSteps) {
+                removeEntityDOM(`guest-${guest.id}`);
+                state.guests.splice(i, 1);
+                continue;
+            }
+
+            const pathNeighbors = getNeighbors(guest.x, guest.y).filter(p => state.grid[p.y][p.x].type === 'path');
+            if (pathNeighbors.length > 0) {
+                const forwardOptions = pathNeighbors.filter(p => !(p.x === guest.prevX && p.y === guest.prevY));
+                const choices = forwardOptions.length > 0 ? forwardOptions : pathNeighbors;
+                const chosen = choices[Math.floor(Math.random() * choices.length)];
+
+                guest.prevX = guest.x;
+                guest.prevY = guest.y;
+                if (chosen.x !== guest.x) guest.facing = chosen.x > guest.x ? 'right' : 'left';
+                guest.x = chosen.x;
+                guest.y = chosen.y;
+                updateGuestDOM(guest);
+            } else {
+                removeEntityDOM(`guest-${guest.id}`);
+                state.guests.splice(i, 1);
+            }
+        }
+    }
+
+    function calculateParkRating() {
+        if (state.creatures.length === 0) {
+            state.rating = 1.0;
+            return;
+        }
+        let score = 1.0;
+        state.creatures.forEach(c => {
+            if (c.isEnclosed) {
+                score += (c.appeal / 45) * (c.hunger < 70 ? 1.0 : 0.4);
+            } else {
+                score -= 0.5;
+            }
+        });
+        state.rating = Math.max(0.5, Math.min(5.0, Number(score.toFixed(1))));
+    }
+
+    /* =========================================================================
+       DRAWING THE MAP
+       ========================================================================= */
+
+    /* A "hash" turns (x, y) into a big jumbled number. It looks random, but the
+       same square always gets the same number, so flowers don't jump around
+       every time a square is redrawn. */
+    function tileHash(x, y) {
+        let h = (Math.imul(x + 1, 374761393) + Math.imul(y + 1, 668265263)) | 0;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return (h ^ (h >>> 16)) >>> 0;
+    }
+
+    function tileTypeAt(x, y) {
+        if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return null;
+        return state.grid[y][x].type;
+    }
+
+    /* Which of the 4 neighbours (north/east/south/west) are one of these types?
+       This is called "auto-tiling": a square changes its picture based on
+       what's next to it, so fences and paths join up. */
+    function connections(x, y, types) {
+        return {
+            n: types.includes(tileTypeAt(x, y - 1)),
+            e: types.includes(tileTypeAt(x + 1, y)),
+            s: types.includes(tileTypeAt(x, y + 1)),
+            w: types.includes(tileTypeAt(x - 1, y))
+        };
+    }
+
+    function grassDecoration(h) {
+        const roll = (h >>> 4) % 100;
+        const left = 5 + ((h >>> 8) % 26);
+        const top = 5 + ((h >>> 14) % 26);
+        const pos = `style="left:${left}px;top:${top}px"`;
+        if (roll < 6)  return `<i class="deco flower" ${pos}></i>`;
+        if (roll < 9)  return `<i class="deco flower pink" ${pos}></i>`;
+        if (roll < 11) return `<i class="deco flower blue" ${pos}></i>`;
+        if (roll < 24) return `<i class="deco tuft" ${pos}></i>`;
+        if (roll < 28) return `<i class="deco pebble" ${pos}></i>`;
+        return '';
+    }
+
+    function renderGrid() {
+        for (let y = 0; y < GRID_SIZE.h; y++) {
+            for (let x = 0; x < GRID_SIZE.w; x++) {
+                renderTile(x, y);
+            }
+        }
+        updateHabitats();
+    }
+
+    // Redraw a square AND its neighbours (their fences/paths may need to join up with it)
+    function renderAround(x, y) {
+        renderTile(x, y);
+        getNeighbors(x, y).forEach(n => renderTile(n.x, n.y));
+    }
+
+    function renderTile(x, y) {
+        const tile = state.grid[y][x];
+        const el = tileElements[y][x];
+        if (!el) return;
+        const h = tileHash(x, y);
+
+        let cls = `tile g${h % 4} ${tile.type}`;
+        if (habitatTiles.has(`${x},${y}`) && (tile.type === 'grass' || tile.type === 'food')) cls += ' habitat';
+        let html = '';
+
+        if (tile.type === 'grass') {
+            html = grassDecoration(h);
+        } else if (tile.type === 'fence') {
+            const c = connections(x, y, ['fence']);
+            html = '<i class="post"></i>' + ['n', 'e', 's', 'w'].filter(d => c[d]).map(d => `<i class="rail ${d}"></i>`).join('');
+        } else if (tile.type === 'path') {
+            // Paving reaches the edge where it joins another path, and has a grass border elsewhere
+            const c = connections(x, y, ['path', 'entrance']);
+            const gap = 5, round = 12;
+            const style = [
+                `top:${c.n ? 0 : gap}px`, `right:${c.e ? 0 : gap}px`,
+                `bottom:${c.s ? 0 : gap}px`, `left:${c.w ? 0 : gap}px`,
+                `border-radius:${!c.n && !c.w ? round : 0}px ${!c.n && !c.e ? round : 0}px ${!c.s && !c.e ? round : 0}px ${!c.s && !c.w ? round : 0}px`
+            ].join(';');
+            html = `<i class="paving" style="${style}"></i>`;
+        } else if (tile.type === 'food') {
+            const level = Math.max(0, Math.min(100, tile.foodLevel));
+            const apples = level > 60 ? '🍎🍏🍎' : level > 30 ? '🍎🍏' : '🍎';
+            html = `<i class="trough"></i><span class="apples">${apples}</span><span class="food-level"><i style="width:${level}%"></i></span>`;
+        } else if (tile.type === 'entrance') {
+            html = '<span class="gate">⛩️</span>';
+            el.title = 'Park Entrance Gate';
+        }
+
+        el.className = cls;
+        el.innerHTML = html;
+    }
+
+    function popTile(x, y) {
+        const el = tileElements[y][x];
+        el.classList.remove('pop');
+        void el.offsetWidth;            // tiny trick that lets the animation restart
+        el.classList.add('pop');
+        setTimeout(() => el.classList.remove('pop'), 300);
+    }
+
+    /* =========================================================================
+       DRAWING CREATURES, GUESTS & ROBOTS
+       Each one is built ONCE, then we only move it and swap small details.
+       (Rebuilding them every second restarted their animations.)
+       ========================================================================= */
+    function makeEntityEl(id, kind, emoji) {
+        const el = document.createElement('div');
+        el.id = id;
+        el.className = `entity ${kind}`;
+        el.innerHTML = `<i class="shadow"></i><span class="sprite"><span class="face">${emoji}</span></span><span class="bubble" style="display:none"></span>`;
+        $('entities-layer').appendChild(el);
+        return el;
+    }
+
+    function placeEntity(el, x, y, facing) {
+        el.style.transform = `translate(${x * TILE}px, ${y * TILE}px)`;
+        el.style.zIndex = 10 + y;                     // things lower on the map are drawn in front
+        el.querySelector('.face').classList.toggle('flip', facing === 'right');
+    }
+
+    function setBubble(el, icon) {
+        const b = el.querySelector('.bubble');
+        if (b.textContent === icon) return;          // unchanged, leave it (no re-pop)
+        b.textContent = icon;
+        b.style.display = icon ? '' : 'none';
+        b.classList.remove('pop');
+        void b.offsetWidth;
+        b.classList.add('pop');
+    }
+
+    function createCreatureDOM(creature) {
+        makeEntityEl(`creature-${creature.id}`, 'creature', creature.emoji);
+        updateCreatureDOM(creature);
+    }
+
+    function updateCreatureDOM(creature) {
+        const el = $(`creature-${creature.id}`);
+        if (!el) return;
+        placeEntity(el, creature.x, creature.y, creature.facing);
+        el.classList.toggle('loose', !creature.isEnclosed);
+
+        let statusIcon = '❤️';
+        if (!creature.isEnclosed) statusIcon = '❗';
+        else if (creature.hunger >= 60) statusIcon = '🍎';
+        setBubble(el, statusIcon);
+    }
+
+    function createGuestDOM(guest) {
+        makeEntityEl(`guest-${guest.id}`, 'guest', guest.emoji);
+        updateGuestDOM(guest);
+    }
+
+    function updateGuestDOM(guest) {
+        const el = $(`guest-${guest.id}`);
+        if (!el) return;
+        placeEntity(el, guest.x, guest.y, guest.facing);
+    }
+
+    function createWorkerDOM(worker) {
+        makeEntityEl(`worker-${worker.id}`, 'worker', '🤖');
+        updateWorkerDOM(worker);
+    }
+
+    function updateWorkerDOM(worker) {
+        const el = $(`worker-${worker.id}`);
+        if (!el) return;
+        placeEntity(el, worker.x, worker.y, worker.facing);
+        setBubble(el, worker.task === 'Feeding' ? '🍎' : '⚡');
+    }
+
+    function removeEntityDOM(domId) {
+        const el = $(domId);
+        if (el) el.remove();
+    }
+
+    function spawnFloatingText(x, y, text, color) {
+        const el = document.createElement('div');
+        el.className = 'floating-text';
+        el.style.left = `${x * TILE + 4}px`;
+        el.style.top = `${y * TILE - 4}px`;
+        el.style.color = color;
+        el.textContent = text;
+        $('entities-layer').appendChild(el);
+        setTimeout(() => el.remove(), 1250);
+    }
+
+    function updateUI() {
+        $('money').textContent = state.money.toLocaleString();
+        $('guests').textContent = state.guests.length;
+        $('rating').textContent = state.rating.toFixed(1);
+        $('day').textContent = state.day;
+
+        const wc = $('worker-count');
+        wc.textContent = state.workers.length;
+        wc.classList.toggle('show', state.workers.length > 0);
+
+        const now = Date.now();
+        state.recentIncomeLog = state.recentIncomeLog.filter(entry => now - entry.time <= 10000);
+        const recentTotal = state.recentIncomeLog.reduce((sum, entry) => sum + entry.amount, 0);
+        $('income-rate').textContent = `+$${Math.round(recentTotal / 10).toLocaleString()}/s`;
+
+        const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0);
+        $('daily-upkeep').textContent = totalUpkeep.toLocaleString();
+
+        // Show red prices on tools you can't afford right now
+        document.querySelectorAll('.tool').forEach(btn => {
+            btn.classList.toggle('cant-afford', Number(btn.dataset.cost) > state.money);
+        });
+    }
+
+    let toastTimer = null;
+    function logMessage(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
+    }
+
+    /* =========================================================================
+       CAMERA: MOVING & ZOOMING THE MAP
+       We never scroll the page. Instead we keep three numbers - how far the
+       map is shifted (tx, ty) and how big it is (scale) - and apply them as
+       one CSS transform. This is how most 2D game cameras work.
+       ========================================================================= */
+    const view = { scale: 1, tx: 0, ty: 0, minScale: 0.4, maxScale: 2.5 };
+    const WORLD_W = GRID_SIZE.w * TILE;
+    const WORLD_H = GRID_SIZE.h * TILE;
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function viewportRect() { return $('viewport').getBoundingClientRect(); }
+
+    // Keep at least part of the park on screen so you can't lose it
+    function clampView() {
+        const r = viewportRect();
+        const w = WORLD_W * view.scale, h = WORLD_H * view.scale;
+        const pad = 24;
+        view.tx = w <= r.width  ? clamp(view.tx, pad, r.width - w - pad > pad ? r.width - w - pad : pad) : clamp(view.tx, r.width - w - pad, pad);
+        view.ty = h <= r.height ? clamp(view.ty, pad, r.height - h - pad > pad ? r.height - h - pad : pad) : clamp(view.ty, r.height - h - pad, pad);
+    }
+
+    function applyView() {
+        clampView();
+        $('world').style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})`;
+    }
+
+    function fitScale() {
+        const r = viewportRect();
+        return Math.min((r.width - 48) / WORLD_W, (r.height - 48) / WORLD_H);
+    }
+
+    // Zoom so the whole park fits, centred
+    function fitView() {
+        const r = viewportRect();
+        view.scale = clamp(fitScale(), view.minScale, view.maxScale);
+        view.tx = (r.width - WORLD_W * view.scale) / 2;
+        view.ty = (r.height - WORLD_H * view.scale) / 2;
+        applyView();
+    }
+
+    // First view: big enough to tap squares easily, starting near the gate
+    function initialView() {
+        const r = viewportRect();
+        const fit = fitScale();
+        view.minScale = Math.min(0.5, fit);
+        view.scale = clamp(Math.max(fit, 0.85), view.minScale, 1.4);
+        const w = WORLD_W * view.scale;
+        view.tx = w <= r.width ? (r.width - w) / 2 : 24;
+        view.ty = r.height / 2 - (ENTRANCE_POS.y + 0.5) * TILE * view.scale;
+        applyView();
+    }
+
+    // Zoom while keeping the point under (clientX, clientY) in the same spot
+    function zoomAt(clientX, clientY, newScale) {
+        const r = viewportRect();
+        const px = clientX - r.left, py = clientY - r.top;
+        const worldX = (px - view.tx) / view.scale;
+        const worldY = (py - view.ty) / view.scale;
+        view.scale = clamp(newScale, view.minScale, view.maxScale);
+        view.tx = px - worldX * view.scale;
+        view.ty = py - worldY * view.scale;
+        applyView();
+    }
+
+    function zoomBy(factor) {
+        const r = viewportRect();
+        zoomAt(r.left + r.width / 2, r.top + r.height / 2, view.scale * factor);
+    }
+
+    // Which map square is under this screen point? (null if off the map)
+    function screenToTile(clientX, clientY) {
+        const r = viewportRect();
+        const x = Math.floor((clientX - r.left - view.tx) / view.scale / TILE);
+        const y = Math.floor((clientY - r.top - view.ty) / view.scale / TILE);
+        if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return null;
+        return { x, y };
+    }
+
+    /* =========================================================================
+       TOUCH & MOUSE INPUT
+       One set of "pointer" events covers mouse, finger and stylus.
+       - 1 finger in Build mode  → build / paint
+       - 1 finger in Move mode   → slide the map
+       - 2 fingers               → slide + pinch zoom (any mode)
+       - mouse wheel             → zoom; right-drag or Space+drag → slide
+       ========================================================================= */
+    const pointers = new Map();   // every finger currently touching: id → {x, y}
+    let gesture = null;           // what the current touch is doing
+    let spaceHeld = false;
+    const TAP_DELAY_MS = 110;     // wait this long before building, in case a 2nd finger lands
+    const DRAG_THRESHOLD = 8;     // pixels a finger must move before it counts as a drag
+
+    function setupInput() {
+        const vp = $('viewport');
+        vp.addEventListener('pointerdown', onPointerDown);
+        vp.addEventListener('pointermove', onPointerMove);
+        vp.addEventListener('pointerup', onPointerUp);
+        vp.addEventListener('pointercancel', onPointerCancel);
+        vp.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !gesture) hideGhost(); });
+        vp.addEventListener('contextmenu', (e) => e.preventDefault());
+        vp.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            zoomAt(e.clientX, e.clientY, view.scale * Math.exp(-e.deltaY * 0.0015));
+        }, { passive: false });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') { spaceHeld = true; e.preventDefault(); }
+        });
+        window.addEventListener('keyup', (e) => { if (e.code === 'Space') spaceHeld = false; });
+        window.addEventListener('resize', () => applyView());
+    }
+
+    function onPointerDown(e) {
+        if (e.target.closest('.map-ui')) return;       // let the floating buttons work normally
+        // "Capture" makes this finger keep reporting to the map even if it slides
+        // over creatures or off the edge. (Touch already does this on its own,
+        // which is exactly why the old per-square listeners couldn't paint.)
+        try { $('viewport').setPointerCapture(e.pointerId); } catch (err) {}
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pointers.size === 2) { startPinch(); return; }
+        if (pointers.size > 2) return;
+
+        const wantsPan = state.inputMode === 'move' || e.button === 1 || e.button === 2 || spaceHeld;
+        if (wantsPan) {
+            gesture = { type: 'pan', id: e.pointerId, sx: e.clientX, sy: e.clientY, stx: view.tx, sty: view.ty };
+            $('viewport').classList.add('dragging');
+            hideGhost();
+        } else {
+            startPaint(e);
+        }
+    }
+
+    function onPointerMove(e) {
+        if (!pointers.has(e.pointerId)) {
+            // Mouse just hovering: show where you'd build
+            if (e.pointerType === 'mouse' && state.inputMode === 'build') showGhost(screenToTile(e.clientX, e.clientY));
+            return;
+        }
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (!gesture) return;
+
+        if (gesture.type === 'pinch') {
+            updatePinch();
+        } else if (gesture.type === 'pan' && e.pointerId === gesture.id) {
+            view.tx = gesture.stx + (e.clientX - gesture.sx);
+            view.ty = gesture.sty + (e.clientY - gesture.sy);
+            applyView();
+        } else if (gesture.type === 'paint' && e.pointerId === gesture.id) {
+            continuePaint(e);
+        }
+    }
+
+    function onPointerUp(e) {
+        pointers.delete(e.pointerId);
+        if (!gesture) return;
+
+        if (gesture.type === 'paint' && e.pointerId === gesture.id) {
+            if (!gesture.committed) commitPaintStart();   // it was a quick tap
+            gesture = null;
+            if (e.pointerType !== 'mouse') setTimeout(hideGhost, 250);
+        } else if (gesture.type === 'pan' && e.pointerId === gesture.id) {
+            gesture = null;
+        } else if (gesture.type === 'pinch' || gesture.type === 'none') {
+            // After a pinch, wait until ALL fingers lift before doing anything else
+            gesture = pointers.size === 0 ? null : { type: 'none' };
+        }
+        if (!gesture) $('viewport').classList.remove('dragging');
+    }
+
+    // The browser can cancel a touch (e.g. a phone call or a system gesture).
+    // Reset cleanly so the game never gets stuck "still drawing".
+    function onPointerCancel(e) {
+        pointers.delete(e.pointerId);
+        if (gesture && gesture.type === 'paint' && gesture.timer) clearTimeout(gesture.timer);
+        gesture = pointers.size === 0 ? null : { type: 'none' };
+        $('viewport').classList.remove('dragging');
+        hideGhost();
+    }
+
+    /* ----- Painting (building with one finger) ----- */
+    function startPaint(e) {
+        const tile = screenToTile(e.clientX, e.clientY);
+        gesture = {
+            type: 'paint', id: e.pointerId,
+            sx: e.clientX, sy: e.clientY,
+            startTile: tile, lastTile: null,
+            committed: false, timer: null
+        };
+        showGhost(tile);
+        // Mouse clicks build straight away. Fingers wait a moment, because this
+        // might be the first finger of a two-finger pinch.
+        if (e.pointerType === 'mouse') commitPaintStart();
+        else gesture.timer = setTimeout(commitPaintStart, TAP_DELAY_MS);
+    }
+
+    function commitPaintStart() {
+        if (!gesture || gesture.type !== 'paint' || gesture.committed) return;
+        gesture.committed = true;
+        clearTimeout(gesture.timer);
+        const t = gesture.startTile;
+        if (t) {
+            handleTileInteract(t.x, t.y, { dragging: false });
+            gesture.lastTile = t;
+        }
+    }
+
+    function continuePaint(e) {
+        const tile = screenToTile(e.clientX, e.clientY);
+        showGhost(tile);
+
+        if (!gesture.committed) {
+            const moved = Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy);
+            if (moved < DRAG_THRESHOLD) return;
+            commitPaintStart();
+        }
+        if (!PAINT_TOOLS.includes(state.selectedTool) || !tile) return;
+
+        const last = gesture.lastTile;
+        if (!last) {
+            handleTileInteract(tile.x, tile.y, { dragging: true });
+        } else if (tile.x !== last.x || tile.y !== last.y) {
+            // A fast swipe can skip squares, so fill in every square between
+            // the last one and this one. Fences need no gaps!
+            stepsBetween(last, tile).forEach(p => handleTileInteract(p.x, p.y, { dragging: true }));
+        }
+        gesture.lastTile = tile;
+    }
+
+    /* Squares from a to b (not including a), moving only up/down/left/right,
+       so a diagonal swipe still makes a solid fence with no corner gaps. */
+    function stepsBetween(a, b) {
+        const out = [];
+        let x = a.x, y = a.y;
+        const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
+        const sx = Math.sign(b.x - a.x), sy = Math.sign(b.y - a.y);
+        while (x !== b.x || y !== b.y) {
+            const progressX = dx === 0 ? Infinity : (Math.abs(x - a.x) + 0.5) / dx;
+            const progressY = dy === 0 ? Infinity : (Math.abs(y - a.y) + 0.5) / dy;
+            if (progressX <= progressY) x += sx; else y += sy;
+            out.push({ x, y });
+        }
+        return out;
+    }
+
+    /* ----- Pinch: two fingers slide and zoom together ----- */
+    function twoFingers() {
+        const [a, b] = [...pointers.values()];
+        return { a, b, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
+    }
+
+    function startPinch() {
+        // If the first finger hasn't built yet, cancel that build
+        if (gesture && gesture.type === 'paint' && !gesture.committed) clearTimeout(gesture.timer);
+        const f = twoFingers();
+        gesture = { type: 'pinch', startDist: f.dist, startMid: f.mid, startScale: view.scale, stx: view.tx, sty: view.ty };
+        hideGhost();
+    }
+
+    function updatePinch() {
+        if (pointers.size < 2) return;
+        const g = gesture, f = twoFingers(), r = viewportRect();
+        // The map point that was under the fingers at the start...
+        const worldX = (g.startMid.x - r.left - g.stx) / g.startScale;
+        const worldY = (g.startMid.y - r.top - g.sty) / g.startScale;
+        // ...stays under the fingers as they move and spread.
+        view.scale = clamp(g.startScale * f.dist / g.startDist, view.minScale, view.maxScale);
+        view.tx = (f.mid.x - r.left) - worldX * view.scale;
+        view.ty = (f.mid.y - r.top) - worldY * view.scale;
+        applyView();
+    }
+
+    /* ----- Build preview outline ----- */
+    function showGhost(tile) {
+        const g = $('ghost');
+        if (!tile) { g.classList.remove('show'); return; }
+        g.style.transform = `translate(${tile.x * TILE}px, ${tile.y * TILE}px)`;
+        g.classList.add('show');
+        g.classList.toggle('bad', costOfTool(state.selectedTool) > state.money || state.grid[tile.y][tile.x].type === 'entrance');
+    }
+
+    function hideGhost() { $('ghost').classList.remove('show'); }
+
+    function setInputMode(mode) {
+        state.inputMode = mode;
+        $('mode-build').classList.toggle('active', mode === 'build');
+        $('mode-move').classList.toggle('active', mode === 'move');
+        $('viewport').classList.toggle('mode-move', mode === 'move');
+        if (mode === 'move') hideGhost();
+    }
+
+    /* =========================================================================
+       CONTROLS & UTILITIES
+       ========================================================================= */
+    function toggleSpeed() {
+        state.gameSpeed = (state.gameSpeed + 1) % 3;
+        const labels = [['⏸️', 'Paused'], ['▶️', '1x'], ['⏩', '2x']];
+        $('speed-icon').textContent = labels[state.gameSpeed][0];
+        $('speed-label').textContent = labels[state.gameSpeed][1];
+    }
+
+    function toggleSound() {
+        state.soundEnabled = !state.soundEnabled;
+        $('btn-sound').textContent = state.soundEnabled ? '🔊' : '🔇';
+    }
+
+    function toggleHelpModal(show) {
+        $('help-modal').classList.toggle('show', show);
+        if (!show) {
+            try { localStorage.setItem('mm-seen-help', '1'); } catch (e) {}
+        }
+    }
+
+    function getNeighbors(x, y) {
+        const res = [];
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (const [dx, dy] of dirs) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx >= 0 && nx < GRID_SIZE.w && ny >= 0 && ny < GRID_SIZE.h) {
+                res.push({ x: nx, y: ny });
+            }
+        }
+        return res;
+    }
+
+    function dist(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+</script>
 </body>
 </html>
