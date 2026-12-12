@@ -368,8 +368,7 @@
             position: absolute;
             left: 0; top: 0;
             width: var(--tile); height: var(--tile);
-            transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
-            will-change: transform;
+            will-change: transform;          /* moved every frame by renderEntities() */
         }
         .entity .shadow {
             position: absolute;
@@ -409,7 +408,6 @@
             animation: pulse 1s infinite ease-out;
         }
 
-        .guest { transition: transform 0.9s linear; }
         .guest .sprite { font-size: 18px; animation: walk 0.5s infinite ease-in-out; }
         .guest .shadow { left: 13px; right: 13px; height: 5px; bottom: 7px; }
 
@@ -707,7 +705,7 @@
             </div>
             <div class="stat" title="Day (ring fills as the day passes)">
                 <div class="day-ring" id="day-ring"><b id="day">1</b></div>
-                <div><b style="font-size:13px">Day</b><small>-$<span id="daily-upkeep">0</span>/day</small></div>
+                <div><b style="font-size:13px" id="clock">6:00 AM</b><small>-$<span id="daily-upkeep">0</span>/day</small></div>
             </div>
         </div>
 
@@ -801,12 +799,15 @@
     // Tools you can drag your finger to "paint" with. Everything else is tap-to-place.
     const PAINT_TOOLS = ['fence', 'path', 'clear'];
 
+    // upkeep = dollars charged once per in-game day (at dawn).
+    // Days used to last 20 seconds and now last 15 minutes (45x longer),
+    // so these are the old upkeep values multiplied by 45.
     const CREATURES = [
-        { name: 'Gnome',     cost: 100,  emoji: '🧙', appeal: 12,  upkeep: 5 },
-        { name: 'Jackalope', cost: 150,  emoji: '🐇', appeal: 18,  upkeep: 8 },
-        { name: 'Fairy',     cost: 250,  emoji: '🧚', appeal: 30,  upkeep: 12 },
-        { name: 'Unicorn',   cost: 600,  emoji: '🦄', appeal: 65,  upkeep: 25 },
-        { name: 'Dragon',    cost: 1200, emoji: '🐉', appeal: 130, upkeep: 45 }
+        { name: 'Gnome',     cost: 100,  emoji: '🧙', appeal: 12,  upkeep: 225 },
+        { name: 'Jackalope', cost: 150,  emoji: '🐇', appeal: 18,  upkeep: 360 },
+        { name: 'Fairy',     cost: 250,  emoji: '🧚', appeal: 30,  upkeep: 540 },
+        { name: 'Unicorn',   cost: 600,  emoji: '🦄', appeal: 65,  upkeep: 1125 },
+        { name: 'Dragon',    cost: 1200, emoji: '🐉', appeal: 130, upkeep: 2025 }
     ];
 
     // Core Game State
@@ -814,7 +815,7 @@
         money: 1000,
         day: 1,
         dayTimer: 0,
-        dayDuration: 20,   // seconds per in-game day
+        dayDuration: 15 * 60, // seconds per in-game day (15 real minutes)
         selectedTool: 'fence',
         inputMode: 'build', // 'build' = one finger builds, 'move' = one finger slides the map
         gameSpeed: 1,      // 0 = paused, 1 = normal, 2 = fast
@@ -955,8 +956,8 @@
         try { seenHelp = localStorage.getItem('mm-seen-help') === '1'; } catch (e) {}
         if (!seenHelp) toggleHelpModal(true);
 
-        // Main simulation loop (10 ticks per second)
-        setInterval(gameTick, 100);
+        // Start the game loop. The browser calls gameFrame about 60 times a second.
+        requestAnimationFrame(gameFrame);
     }
 
     /* Builds every button in the bottom dock from the TOOLS and CREATURES lists.
@@ -1319,32 +1320,77 @@
     }
 
     /* =========================================================================
-       SIMULATION TICK (Runs every 100ms, scaled by gameSpeed)
+       GAME LOOP
+       The browser calls gameFrame() right before it draws each frame
+       (usually 60 times a second). Each frame we:
+         1. work out how much time passed,
+         2. run a "simulation step" once per game second (creatures pick their
+            next square, guests walk, money comes in),
+         3. draw everyone partway between their old and new square.
+       Step 3 is called "interpolation" and is what makes movement smooth:
+       the rules still think in whole squares, but the eye sees a glide.
        ========================================================================= */
-    let subTick = 0;
+    const STEP_SECONDS = 1;          // how often creatures/guests decide their next move
+    let lastFrameTime = null;
+    let stepClock = 0;               // time since the last simulation step
 
-    function gameTick() {
-        if (state.gameSpeed === 0) return;
+    function gameFrame(now) {
+        if (lastFrameTime === null) lastFrameTime = now;
+        // Seconds since the last frame. Capped, so coming back to a hidden tab
+        // doesn't make the whole park teleport.
+        const realDt = Math.min(0.25, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
 
-        for (let step = 0; step < state.gameSpeed; step++) {
-            subTick++;
-            state.dayTimer += 0.1;
+        const gameDt = realDt * state.gameSpeed;   // 0 when paused, double at 2x
+        state.dayTimer += gameDt;
+        stepClock += gameDt;
 
-            // Every 1 second (10 ticks): move everyone, hunger, guests, robots
-            if (subTick % 10 === 0) {
-                updateCreatures();
-                updateWorkers();
-                updateGuests();
-                maybeSpawnGuest();
-                calculateParkRating();
-                updateUI();
-            }
-
-            if (state.dayTimer >= state.dayDuration) {
-                advanceDay();
-            }
+        while (stepClock >= STEP_SECONDS) {
+            stepClock -= STEP_SECONDS;
+            simulationStep();
         }
+        if (state.dayTimer >= state.dayDuration) {
+            advanceDay();
+        }
+
+        renderEntities(stepClock / STEP_SECONDS);
         updateDayVisuals();
+        requestAnimationFrame(gameFrame);
+    }
+
+    function simulationStep() {
+        // Remember where everyone starts this step, so we can glide them from here
+        [...state.creatures, ...state.guests, ...state.workers].forEach(e => {
+            e.fromX = e.x;
+            e.fromY = e.y;
+        });
+        updateCreatures();
+        updateWorkers();
+        updateGuests();
+        maybeSpawnGuest();
+        calculateParkRating();
+        updateUI();
+    }
+
+    /* Smoothstep: starts slow, speeds up, slows down. Feels like an animal
+       taking a step. Guests use straight-line (linear) motion instead,
+       so they stroll at a steady pace. */
+    function easeInOut(t) { return t * t * (3 - 2 * t); }
+
+    function renderEntities(t) {
+        const draw = (list, prefix, ease) => list.forEach(e => {
+            const el = document.getElementById(`${prefix}-${e.id}`);
+            if (!el) return;
+            const k = ease(t);
+            const fx = e.fromX ?? e.x, fy = e.fromY ?? e.y;
+            const x = fx + (e.x - fx) * k;
+            const y = fy + (e.y - fy) * k;
+            el.style.transform = `translate(${(x * TILE).toFixed(1)}px, ${(y * TILE).toFixed(1)}px)`;
+            el.style.zIndex = 10 + Math.round(y);   // lower on the map = drawn in front
+        });
+        draw(state.creatures, 'creature', easeInOut);
+        draw(state.workers, 'worker', easeInOut);
+        draw(state.guests, 'guest', t => t);
     }
 
     function advanceDay() {
@@ -1354,11 +1400,11 @@
         const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0);
         if (totalUpkeep > 0) {
             state.money = Math.max(0, state.money - totalUpkeep);
-            spawnFloatingText(ENTRANCE_POS.x + 1, ENTRANCE_POS.y, `-$${totalUpkeep} Upkeep`, '#f43f5e');
+            spawnFloatingText(ENTRANCE_POS.x + 1, ENTRANCE_POS.y, `-$${totalUpkeep.toLocaleString()} Upkeep`, '#f43f5e');
         }
 
         playSound('coin');
-        logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep}.`);
+        logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep.toLocaleString()}.`);
         updateUI();
     }
 
@@ -1366,6 +1412,14 @@
     function updateDayVisuals() {
         const p = Math.min(1, state.dayTimer / state.dayDuration);
         $('day-ring').style.setProperty('--p', (p * 100).toFixed(1));
+
+        // In-game clock: the day runs from 6:00 AM to midnight, shown in 15-minute steps
+        const minutes = Math.floor((6 * 60 + p * 18 * 60) / 15) * 15;
+        const hour24 = Math.floor(minutes / 60) % 24;
+        const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+        const clockText = `${hour12}:${String(minutes % 60).padStart(2, '0')} ${hour24 < 12 ? 'AM' : 'PM'}`;
+        const clockEl = $('clock');
+        if (clockEl.textContent !== clockText) clockEl.textContent = clockText;
 
         let color = 'rgba(0,0,0,0)';
         if (p > 0.6 && p <= 0.8) {
@@ -1730,9 +1784,8 @@
         return el;
     }
 
+    // Position is handled every frame by renderEntities(); this just turns the sprite to face its way.
     function placeEntity(el, x, y, facing) {
-        el.style.transform = `translate(${x * TILE}px, ${y * TILE}px)`;
-        el.style.zIndex = 10 + y;                     // things lower on the map are drawn in front
         el.querySelector('.face').classList.toggle('flip', facing === 'right');
     }
 
