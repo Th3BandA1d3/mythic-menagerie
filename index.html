@@ -761,6 +761,8 @@
         }
         .chip.done { background: #d6f2df; filter: none; opacity: 1; box-shadow: inset 0 0 0 1.5px var(--ok); }
         .unlock.ready { color: var(--magic); }
+        #unlock-earned { margin-left: 3px; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+        #unlock-earned.ok { color: var(--ok); }
 
         /* "Robots" button: appears in place of the unlock chips once robots are unlocked */
         .robots-btn {
@@ -1731,9 +1733,10 @@
     <nav id="dock">
         <div class="dock-info">
             <div id="tool-hint"></div>
-            <div class="unlock" id="unlock" title="Enclose one of every creature to unlock Robot Workers">
+            <div class="unlock" id="unlock" title="Fence in the 4 starter species and earn $30,000 in total to unlock Robot Workers">
                 <span id="unlock-label">🤖</span>
                 <span id="species-checklist" style="display:flex;gap:3px"></span>
+                <span id="unlock-earned"></span>
             </div>
             <button class="robots-btn" id="robots-btn" onclick="toggleRobotModal(true)"><svg class="art"><use href="#art-robot"/></svg> Robots · <span id="robots-btn-count">0</span></button>
         </div>
@@ -1815,7 +1818,7 @@
 
         <div class="help-page" id="help-robots">
             <ul>
-                <li><span class="e">🔓</span><div>Fence in the 4 starter species (Gnome, Jackalope, Fairy, Unicorn) to unlock <b>Robot Workers ($10,000)</b>.</div></li>
+                <li><span class="e">🔓</span><div>Fence in the 4 starter species (Gnome, Jackalope, Fairy, Unicorn) <b>and</b> earn <b>$30,000 in total</b> to unlock <b>Robot Workers ($10,000)</b>. Money you've already spent still counts. The robot tracker at the bottom shows your progress.</div></li>
                 <li><span class="e">🤖</span><div>Tap <b>🤖 Robots</b> at the bottom to give each robot a job:</div></li>
                 <li><span class="e">🍎</span><div><b>Feed</b> robots feed hungry creatures and top up troughs that drop below 40%.</div></li>
                 <li><span class="e">🧽</span><div><b>Clean</b> robots scrub dirty restrooms.</div></li>
@@ -2011,6 +2014,9 @@
     const BIG_MAP = { w: 32, h: 22 };
     let GRID_SIZE = { ...SMALL_MAP };    // "let" because it changes when the map grows
     const LAND_GOAL = { stars: 3.5, money: 20000 };
+    // Robots unlock when all 4 starter species are fenced in AND you've earned this much
+    // in total (every dollar ever earned counts, even if you've spent it since).
+    const ROBOT_UNLOCK_EARNINGS = 30000;
     const ENTRANCE_POS = { x: 0, y: 7 };     // Left-center park gate
 
     const TOOLS = {
@@ -2094,7 +2100,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v1.9.1';
+    const GAME_VERSION = 'v1.9.2';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -2212,6 +2218,7 @@
         workers: [],
         enclosedSpeciesEver: new Set(),
         workerUnlocked: false,
+        totalEarned: 0,    // every dollar ever earned (tickets, tips...), spending doesn't lower it
         recentIncomeLog: [],
         rating: 1.0,
         recentMoods: [],   // moods of the last guests who went home (feeds the park rating)
@@ -2314,7 +2321,9 @@
     function earnMoney(amount) {
         if (amount <= 0) return;
         state.money += amount;
+        state.totalEarned += amount;
         state.recentIncomeLog.push({ time: Date.now(), amount });
+        if (!state.workerUnlocked) checkWorkerUnlock();     // did that push us past the robot goal?
     }
 
     /* =========================================================================
@@ -2463,8 +2472,7 @@
         }
         if (tool === 'worker') checkWorkerUnlock();     // in case the rule is already met (see init)
         if (tool === 'worker' && !state.workerUnlocked) {
-            const remaining = STARTER_CREATURES.filter(c => !state.enclosedSpeciesEver.has(c.name)).map(c => c.name);
-            logMessage(`🔒 Locked! Enclose all ${STARTER_CREATURES.length} starter species first (missing: ${remaining.join(', ')})`);
+            logMessage(`🔒 Robots: ${robotGoalsMissing(true).join(' & ')}`);
             playSound('error');
             return;
         }
@@ -2783,14 +2791,37 @@
 
     function checkWorkerUnlock() {
         if (state.workerUnlocked) return;
-        const allEnclosed = STARTER_CREATURES.every(c => state.enclosedSpeciesEver.has(c.name));
-        if (allEnclosed) {
+        if (robotGoalsMissing().length === 0) {
             state.workerUnlocked = true;
             playSound('unlock');
             logMessage("🎉 UNLOCKED: 🤖 Robot Worker ($10,000)! It can feed creatures or clean restrooms!");
             updateUnlockTrackerUI();
             updateRobotUI();
         }
+    }
+
+    // What's still stopping the robot unlock, as a list of short phrases (empty list = ready)
+    // short = true gives a compact version that fits the little message bar
+    function robotGoalsMissing(short = false) {
+        const missing = [];
+        const notFenced = STARTER_CREATURES.filter(c => !state.enclosedSpeciesEver.has(c.name)).map(c => c.name);
+        if (notFenced.length) missing.push(`fence in ${notFenced.join(', ')}`);
+        if (state.totalEarned < ROBOT_UNLOCK_EARNINGS) {
+            const left = Math.ceil(ROBOT_UNLOCK_EARNINGS - state.totalEarned);
+            missing.push(short ? `earn $${left.toLocaleString()} more`
+                : `earn $${ROBOT_UNLOCK_EARNINGS.toLocaleString()} in total (now $${Math.floor(state.totalEarned).toLocaleString()})`);
+        }
+        return missing;
+    }
+
+    // "$12.3k/$30k" next to the robot tracker in the dock
+    function updateEarnedLabel() {
+        const el = $('unlock-earned');
+        if (!el || state.workerUnlocked) return;
+        const k = n => `$${(n / 1000).toFixed(1).replace('.0', '')}k`;
+        const text = `${k(Math.min(state.totalEarned, ROBOT_UNLOCK_EARNINGS))}/${k(ROBOT_UNLOCK_EARNINGS)}`;
+        if (el.textContent !== text) el.textContent = text;
+        el.classList.toggle('ok', state.totalEarned >= ROBOT_UNLOCK_EARNINGS);
     }
 
     function updateUnlockTrackerUI() {
@@ -2809,6 +2840,7 @@
             const done = STARTER_CREATURES.filter(c => state.enclosedSpeciesEver.has(c.name)).length;
             $('unlock-label').innerHTML = `${art('robot')} ${done}/${STARTER_CREATURES.length}`;
             workerBtn.classList.add('locked');
+            updateEarnedLabel();
         }
     }
 
@@ -2928,6 +2960,9 @@
                 <span class="${p.money ? 'ok' : ''}">$${state.money.toLocaleString()} / $${LAND_GOAL.money.toLocaleString()}</span></div></div>`);
         } else {
             rows.push(`<div class="goal done"><span class="e">🗺️</span><div><b>New land unlocked</b>❄️ Frostpeak · 🔥 Cinder Flats · 🌾 Wild Meadow</div></div>`);
+        }
+        if (!state.workerUnlocked) {
+            rows.push(`<div class="goal"><span class="e">${art('robot')}</span><div><b>Unlock Robot Workers</b>Still need to ${robotGoalsMissing().join(' and ')}</div></div>`);
         }
         CREATURES.forEach(def => {
             if (state.unlockedCreatures.has(def.name) || !def.unlock || (def.unlock.land && !def.unlock.stars)) return;
@@ -4442,6 +4477,7 @@
         $('guest-mood').textContent = avgMood === null ? '👥' : moodFace(avgMood);
         $('rating').textContent = state.rating.toFixed(1);
         $('day').textContent = state.day;
+        updateEarnedLabel();
 
         const wc = $('worker-count');
         wc.textContent = state.workers.length;
@@ -4802,6 +4838,7 @@
             gameSpeed: state.gameSpeed,
             soundEnabled: state.soundEnabled,
             workerUnlocked: state.workerUnlocked,
+            totalEarned: Math.floor(state.totalEarned),
             enclosedSpeciesEver: [...state.enclosedSpeciesEver],   // a Set can't be saved directly, so make it a list
             recentMoods: state.recentMoods,
             unlockedCreatures: [...state.unlockedCreatures],
@@ -4859,6 +4896,9 @@
         // Older saves had one job for all robots (data.robotJob); use it as each robot's starting job
         const oldSharedJob = data.robotJob === 'clean' ? 'clean' : 'feed';
         state.workerUnlocked = !!data.workerUnlocked;
+        /* totalEarned is new. Older saves didn't count it, so the money you have
+           right now is used as a fair starting guess. */
+        state.totalEarned = data.totalEarned ?? Math.max(0, data.money || 0);
         state.enclosedSpeciesEver = new Set(data.enclosedSpeciesEver || []);
         state.recentMoods = data.recentMoods || [];
         lastSaveTime = data.savedAt || null;
@@ -4891,6 +4931,13 @@
             state.workers.push(worker);
             createWorkerDOM(worker);
         });
+
+        /* Robots now also need $30,000 earned in total. A park that unlocked them under
+           the old rule but never bought one goes back to locked until it meets the new
+           goal. Anyone who already owns a robot keeps it, and keeps the unlock. */
+        if (state.workerUnlocked && state.workers.length === 0 && robotGoalsMissing().length > 0) {
+            state.workerUnlocked = false;
+        }
 
         /* Which creatures can you buy? Older saves didn't track this, so we unlock
            every species you already own or have ever fenced in. Nobody loses a creature. */
@@ -5232,6 +5279,7 @@
 
     function devUnlockRobots() {
         STARTER_CREATURES.forEach(c => state.enclosedSpeciesEver.add(c.name));
+        state.totalEarned = Math.max(state.totalEarned, ROBOT_UNLOCK_EARNINGS);
         checkWorkerUnlock();
         updateUnlockTrackerUI();
         devDone('Robots unlocked');
