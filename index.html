@@ -829,6 +829,22 @@
             background: var(--cream);
             font-size: 16px;
         }
+        /* Upgrade buttons under each robot */
+        .robot-row .upgrades { flex-basis: 100%; order: 5; display: flex; gap: 6px; flex-wrap: wrap; }
+        .robot-row .upgrades button, .robot-row .upgrades .owned {
+            flex: 1; min-height: 30px; padding: 4px 8px; border-radius: 8px;
+            font-size: 12px; font-weight: 700; white-space: nowrap;
+        }
+        .robot-row .upgrades button { border: 2px dashed var(--parchment-edge); background: var(--cream); color: var(--ink); }
+        .robot-row .upgrades .owned { display: inline-flex; align-items: center; justify-content: center; background: #ede4ff; color: #5b3fc4; }
+        .robot-row .status { order: 6; }
+
+        /* Litter on paths: little bits of trash */
+        .litter { position: absolute; z-index: 2; pointer-events: none; }
+        .litter.wrapper { width: 8px; height: 5px; border-radius: 2px; background: #ff7ac8; transform: rotate(-20deg); box-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+        .litter.cup { width: 6px; height: 8px; border-radius: 1px 1px 3px 3px; background: #fff; border-top: 2px solid #e5484d; box-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+        .litter.peel { width: 9px; height: 4px; border-radius: 8px 8px 2px 2px; background: #f2d54b; transform: rotate(25deg); box-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+
         .set-all { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
         .empty-note { margin-top: 12px; padding: 14px; border-radius: 14px; background: #fff; text-align: center; font-size: 14px; color: var(--muted); }
         @media (max-width: 380px) {
@@ -2054,6 +2070,7 @@
                 <li><span class="e">🍎</span><div><b>Food ($25)</b> is a fruit trough. Put it inside a pen. Empty troughs stay put: tap one to refill it.</div></li>
                 <li><span class="e">🍖</span><div><b>Meat ($40)</b> is for the fierce ones: Yeti, Imps and Dragons won't touch fruit.</div></li>
                 <li><span class="e">🚻</span><div><b>Restroom ($150)</b> next to a path keeps guests comfy. Guests make it dirty. <b>Tap it</b> to clean.</div></li>
+                <li><span class="e">🗑️</span><div>Guests sometimes drop <b>litter</b> on paths (grumpy ones more often). It upsets other guests and lowers your rating. <b>Tap it</b> to pick it up.</div></li>
                 <li><span class="e">🧹</span><div><b>Clear</b> removes things for free.</div></li>
             </ul>
         </div>
@@ -2080,10 +2097,11 @@
             <ul>
                 <li><span class="e">🔓</span><div>Fence in the 4 starter species (Gnome, Jackalope, Fairy, Unicorn) <b>and</b> earn <b>$30,000 in total</b> to unlock <b>Robot Workers ($10,000)</b>. Money you've already spent still counts. The robot tracker at the bottom shows your progress.</div></li>
                 <li><span class="e">🤖</span><div>Tap <b>🤖 Robots</b> at the bottom to give each robot a job:</div></li>
-                <li><span class="e">🍎</span><div><b>Feed</b> robots feed hungry creatures and top up troughs that drop below 40%.</div></li>
-                <li><span class="e">🧽</span><div><b>Clean</b> robots scrub dirty restrooms.</div></li>
+                <li><span class="e">🍎</span><div><b>Feed</b> robots refill <b>empty</b> troughs first, then feed hungry creatures, then top up troughs that drop below 40%.</div></li>
+                <li><span class="e">🧽</span><div><b>Clean</b> robots scrub dirty restrooms and pick up litter that guests drop on paths.</div></li>
                 <li><span class="e">🛡️</span><div><b>Ranger</b> robots catch escaped creatures for free and repair broken fences.</div></li>
                 <li><span class="e">🚪</span><div>Robots walk, so every pen needs a <b>Gate</b> for them to get in.</div></li>
+                <li><span class="e">🔧</span><div><b>Upgrades</b> (in the 🤖 Robots panel, one robot at a time): <b>⚡ Turbo Wheels ($3k)</b> makes a robot move twice as fast. <b>🔀 Multitask ($6k)</b> unlocks the <b>Both</b> job, so it feeds <b>and</b> cleans.</div></li>
             </ul>
         </div>
 
@@ -2258,7 +2276,7 @@
 <div id="robot-modal" onclick="if (event.target === this) toggleRobotModal(false)">
     <div class="card">
         <h2>🤖 Your Robots</h2>
-        <div style="font-size:14px;color:var(--muted)">Give each robot its own job. 🍎 <b>Feed</b> robots look after hungry creatures. 🧽 <b>Clean</b> robots scrub dirty restrooms. 🛡️ <b>Ranger</b> robots catch escaped creatures and fix broken fences.</div>
+        <div style="font-size:14px;color:var(--muted)">Give each robot its own job. 🍎 <b>Feed</b> robots look after hungry creatures. 🧽 <b>Clean</b> robots scrub restrooms and pick up litter. 🛡️ <b>Ranger</b> robots catch escaped creatures and fix broken fences. Buy <b>upgrades</b> to make a robot faster or let it do two jobs.</div>
         <div id="robot-list"></div>
         <button class="big-btn secondary" onclick="toggleRobotModal(false)">Done</button>
     </div>
@@ -2331,7 +2349,29 @@
     const ROBOT_JOBS = {
         feed:   { label: '🍎 Feed',   icon: '🍎', color: '#ff6b5a' },   // color = the robot's chest light
         clean:  { label: '🧽 Clean',  icon: '🧽', color: '#3ab7ff' },
-        ranger: { label: '🛡️ Ranger', icon: '🛡️', color: '#f2b84b' }
+        ranger: { label: '🛡️ Ranger', icon: '🛡️', color: '#f2b84b' },
+        // Only robots with the Multitask upgrade get this button (needs = which upgrade)
+        multi:  { label: '🔀 Both',   icon: '🔀', color: '#9b6bff', needs: 'multi' }
+    };
+
+    /* ----- Robot upgrades -----
+       Bought one robot at a time in the 🤖 Robots panel. Each one is a one-time cost. */
+    const ROBOT_UPGRADES = {
+        fast:  { name: '⚡ Turbo Wheels', cost: 3000, what: 'moves 2 squares a second instead of 1' },
+        multi: { name: '🔀 Multitask',    cost: 6000, what: 'unlocks the 🔀 Both job: feeds AND cleans' }
+    };
+
+    /* ----- Litter -----
+       Guests sometimes drop trash on paths. Walking through it makes them grumpy,
+       and it pulls down the Facilities part of the ⭐ rating. Tap it, or let a
+       🧽 Clean robot pick it up. */
+    const LITTER_RULES = {
+        dropChance: 0.015,      // chance each second that a guest drops something
+        grumpyDropChance: 0.04, // ...when their mood is under 40 (grumpy guests care less)
+        maxPerSquare: 3,        // a path square can hold at most this many pieces
+        walkThrough: -2,        // mood change for each second spent on a littered square
+        ratingPerPiece: 0.04,   // how much each piece lowers the Facilities rating...
+        ratingMax: 0.4          // ...up to this much at most
     };
 
     /* ----- Breakouts -----
@@ -2828,6 +2868,12 @@
         const replacingRestroom = state.inputMode === 'remodel' && TOOLS[tool] && tool !== 'restroom' && tool !== 'worker';
         if (tile.type === 'restroom' && tool !== 'clear' && !replacingRestroom) {
             if (!dragging) cleanRestroom(x, y, 'player');
+            return;
+        }
+
+        // TAPPING LITTER on a path picks it up for free (except with Clear, or in Remodel mode).
+        if (tile.type === 'path' && tile.litter > 0 && tool !== 'clear' && state.inputMode !== 'remodel') {
+            if (!dragging) pickUpLitter(x, y, 'player');
             return;
         }
 
@@ -3407,9 +3453,15 @@
             const el = document.getElementById(`${prefix}-${e.id}`);
             if (!el) return;
             const k = ease(t);
-            const fx = e.fromX ?? e.x, fy = e.fromY ?? e.y;
-            const x = fx + (e.x - fx) * k;
-            const y = fy + (e.y - fy) * k;
+            let fx = e.fromX ?? e.x, fy = e.fromY ?? e.y;
+            let tx = e.x, ty = e.y, kk = k;
+            if (e.midX !== undefined) {
+                // Fast robots take two steps a second: first half to the middle square, second half on
+                if (k < 0.5) { tx = e.midX; ty = e.midY; kk = k * 2; }
+                else { fx = e.midX; fy = e.midY; kk = (k - 0.5) * 2; }
+            }
+            const x = fx + (tx - fx) * kk;
+            const y = fy + (ty - fy) * kk;
             el.style.transform = `translate(${(x * TILE).toFixed(1)}px, ${(y * TILE).toFixed(1)}px)`;
             el.style.zIndex = 10 + Math.round(y);   // lower on the map = drawn in front
         });
@@ -3629,12 +3681,25 @@
 
         state.workers.forEach(worker => {
             if (worker.cooldown > 0) worker.cooldown--;
+            worker.midX = worker.midY = undefined;
 
-            // Each robot does whichever job you picked at the bottom of the screen.
+            // Each robot does whichever job you picked in the 🤖 Robots panel.
             // If there's nothing to do for that job, it patrols and earns idle tips.
-            const doJob = { feed: robotFeed, clean: robotClean, ranger: robotRanger }[worker.job] || robotFeed;
+            const doJob = { feed: robotFeed, clean: robotClean, ranger: robotRanger, multi: robotMulti }[worker.job] || robotFeed;
+            if (worker.job === 'multi' && !hasUpgrade(worker, 'multi')) worker.job = 'feed';
             const busy = doJob(worker);
             if (!busy) robotIdle(worker);
+
+            // ⚡ Turbo Wheels: a busy robot gets a second turn every second.
+            // We remember the square in between (midX/midY) so the slide
+            // animation goes around corners instead of cutting through fences.
+            if (busy && hasUpgrade(worker, 'fast')) {
+                const midX = worker.x, midY = worker.y;
+                if (doJob(worker) && (worker.x !== midX || worker.y !== midY)) {
+                    worker.midX = midX;
+                    worker.midY = midY;
+                }
+            }
 
             updateWorkerDOM(worker);
         });
@@ -3715,20 +3780,37 @@
         openGates = now;
     }
 
-    /* FEED job: fly to the hungriest creature, feed it, and top up its trough.
+    /* FEED job, in order of importance:
+         1. refill EMPTY troughs (an empty trough means a whole pen goes hungry)
+         2. feed the hungriest creature
+         3. top up troughs that are running low
+       Each helper returns true if it found something to do, and "||" means
+       "try the next one only if that one had nothing to do".
        Returns true if the robot had something to do. */
     function robotFeed(worker) {
+        worker.blockedBy = null;
+        return refillTrough(worker, true) || feedHungryCreature(worker) || refillTrough(worker, false);
+    }
+
+    /* 🔀 BOTH job (Multitask upgrade): the urgent feeding jobs first, then cleaning,
+       then the "nice to have" trough top-ups. */
+    function robotMulti(worker) {
+        worker.blockedBy = null;
+        return refillTrough(worker, true) || feedHungryCreature(worker) || robotClean(worker) || refillTrough(worker, false);
+    }
+
+    // Walk to the hungriest creature and feed it, then stock its pen
+    function feedHungryCreature(worker) {
         // Hungriest first, skipping any the robot can't walk to (a pen with no gate)
         const hungry = state.creatures.filter(c => c.hunger > 30 && !(c.hatchIn > 0)).sort((a, b) => b.hunger - a.hunger);
         let targetCreature = null, step = null;
-        worker.blockedBy = null;
         for (const c of hungry) {
             step = robotRoute(worker, nextToCreature(c));
             if (step) { targetCreature = c; break; }
             warnNeedsGate(c);
             if (!worker.blockedBy) worker.blockedBy = c.name;
         }
-        if (!targetCreature) return refillLowTrough(worker);
+        if (!targetCreature) return false;
 
         worker.task = 'Feeding';
         worker.target = null;
@@ -3767,10 +3849,12 @@
         spawnFloatingText(spot.x, spot.y, `🤖${FOODS[kind].icon} New trough`, '#d97706');
     }
 
-    /* When nobody is hungry, Feed robots walk to troughs that are running low
-       (under TROUGH_LOW %) and top them up. They only refill food that a creature
-       in that pen actually eats, and two robots won't chase the same trough. */
-    function refillLowTrough(worker) {
+    /* Feed robots walk to troughs and fill them back up.
+       emptyOnly = true:  only troughs that are completely EMPTY (done first)
+       emptyOnly = false: any trough under TROUGH_LOW %
+       They only refill food that a creature in that pen actually eats,
+       pick the closest trough, and two robots won't chase the same one. */
+    function refillTrough(worker, emptyOnly) {
         const claimed = new Set(state.workers.filter(w => w !== worker && w.target).map(w => w.target));
         const wanted = new Map();   // "x,y" -> set of diets of the creatures in that pen
         state.creatures.forEach(c => {
@@ -3784,7 +3868,8 @@
         const low = [];
         forEachTile((tile, x, y) => {
             const key = `${x},${y}`;
-            if (tile.type !== 'food' || tile.foodLevel >= TROUGH_LOW || claimed.has(key)) return;
+            if (tile.type !== 'food' || claimed.has(key)) return;
+            if (emptyOnly ? tile.foodLevel > 0 : tile.foodLevel >= TROUGH_LOW) return;
             if (!wanted.has(key) || !wanted.get(key).has(troughKind(tile))) return;
             if (state.money < refillPrice(tile, troughKind(tile))) return;
             low.push({ x, y });
@@ -3795,7 +3880,7 @@
             const step = robotRoute(worker, onTrough);
             if (!step) continue;               // trough is in a pen with no gate
             worker.target = `${t.x},${t.y}`;
-            worker.task = 'Refilling';
+            worker.task = emptyOnly ? 'RefillingEmpty' : 'Refilling';
             if (robotMove(worker, step) || onTrough(worker.x, worker.y)) {
                 const tile = state.grid[t.y][t.x];
                 fillTrough(t.x, t.y, troughKind(tile), 'robot');
@@ -3808,13 +3893,20 @@
         return false;
     }
 
-    /* CLEAN job: fly to the dirtiest restroom (if any is at least 25% dirty) and scrub it.
-       Two robots won't chase the same restroom. */
+    /* CLEAN job, in order of importance:
+         1. restrooms that are getting gross (50%+ dirty), dirtiest first
+         2. litter on the paths, closest first
+         3. restrooms that are a bit dirty (25%+)
+       Two robots won't chase the same restroom or piece of litter. */
     function robotClean(worker) {
         const claimed = new Set(state.workers.filter(w => w !== worker && w.target).map(w => w.target));
+        return cleanDirtiestRestroom(worker, claimed, 50) || pickUpNearestLitter(worker, claimed) || cleanDirtiestRestroom(worker, claimed, 25);
+    }
+
+    function cleanDirtiestRestroom(worker, claimed, minDirt) {
         let best = null;
         forEachTile((tile, x, y) => {
-            if (tile.type !== 'restroom' || tile.dirt < 25 || claimed.has(`${x},${y}`)) return;
+            if (tile.type !== 'restroom' || tile.dirt < minDirt || claimed.has(`${x},${y}`)) return;
             if (!best || tile.dirt > best.dirt) best = { x, y, dirt: tile.dirt };
         });
         worker.target = best ? `${best.x},${best.y}` : null;
@@ -3829,6 +3921,28 @@
             worker.cooldown = 2;
         }
         return true;
+    }
+
+    function pickUpNearestLitter(worker, claimed) {
+        const spots = [];
+        forEachTile((tile, x, y) => {
+            if (tile.type === 'path' && tile.litter > 0 && !claimed.has(`${x},${y}`)) spots.push({ x, y });
+        });
+        spots.sort((a, b) => dist(worker, a) - dist(worker, b));
+        for (const spot of spots.slice(0, 5)) {        // only try the 5 closest, to keep things quick
+            const onSpot = (x, y) => x === spot.x && y === spot.y;
+            const step = robotRoute(worker, onSpot);
+            if (!step) continue;
+            worker.target = `${spot.x},${spot.y}`;
+            worker.task = 'Litter';
+            if (robotMove(worker, step) || onSpot(worker.x, worker.y)) {
+                pickUpLitter(spot.x, spot.y, 'robot');
+                worker.target = null;
+            }
+            return true;
+        }
+        worker.target = null;
+        return false;
     }
 
     /* RANGER job: first catch any escaped creature, then repair broken fences ($10 each). */
@@ -3890,6 +4004,31 @@
         }
     }
 
+    /* ----- Robot upgrades ----- */
+    function hasUpgrade(worker, key) {
+        return !!(worker.upgrades && worker.upgrades[key]);
+    }
+
+    function buyRobotUpgrade(workerId, key) {
+        const worker = state.workers.find(w => w.id === workerId);
+        const up = ROBOT_UPGRADES[key];
+        if (!worker || !up || hasUpgrade(worker, key)) return;
+        if (state.money < up.cost) {
+            logMessage(`💸 ${up.name} costs $${up.cost.toLocaleString()}.`);
+            return;
+        }
+        state.money -= up.cost;
+        worker.upgrades = { ...(worker.upgrades || {}), [key]: true };
+        logMessage(`🔧 ${worker.name} got ${up.name}! It ${up.what}.`);
+        spawnFloatingText(worker.x, worker.y, up.name, '#9b6bff');
+        playSound('build');
+        // Multitask is only useful with the Both job, so switch to it right away
+        if (key === 'multi') { worker.job = 'multi'; worker.target = null; }
+        updateWorkerDOM(worker);
+        renderRobotPanel();
+        updateUI();
+    }
+
     function pickRobotName() {
         const used = new Set(state.workers.map(w => w.name));
         const free = ROBOT_NAMES.find(n => !used.has(n));
@@ -3900,17 +4039,22 @@
     function setRobotJob(workerId, job) {
         const worker = state.workers.find(w => w.id === workerId);
         if (!worker || worker.job === job) return;
+        const needs = ROBOT_JOBS[job] && ROBOT_JOBS[job].needs;
+        if (needs && !hasUpgrade(worker, needs)) return;
         worker.job = job;
         worker.target = null;
+        worker.task = 'Patrolling';     // forget the old job's task, so the status line is right
         updateWorkerDOM(worker);
         renderRobotPanel();
         playSound('build');
-        const what = { feed: '🍎 feed hungry creatures', clean: '🧽 scrub dirty restrooms', ranger: '🛡️ catch escaped creatures and fix fences' }[job];
+        const what = { feed: '🍎 refill troughs and feed hungry creatures', clean: '🧽 scrub restrooms and pick up litter', ranger: '🛡️ catch escaped creatures and fix fences', multi: '🔀 feed creatures AND keep the park clean' }[job];
         logMessage(`🤖 ${worker.name} will now ${what}.`);
     }
 
     function setAllRobotJobs(job) {
-        state.workers.forEach(w => { w.job = job; w.target = null; updateWorkerDOM(w); });
+        const needs = ROBOT_JOBS[job].needs;
+        // Robots without the upgrade a job needs just keep their old job
+        state.workers.forEach(w => { if (needs && !hasUpgrade(w, needs)) return; w.job = job; w.target = null; updateWorkerDOM(w); });
         renderRobotPanel();
         playSound('build');
     }
@@ -3931,11 +4075,14 @@
     // What a robot is up to, in words
     function robotStatus(w) {
         if (w.task === 'Feeding') return '🍎 Feeding a hungry creature';
-        if (w.task === 'Refilling') return '🍽️ Refilling a trough';
+        if (w.task === 'RefillingEmpty') return '🍽️ Rushing to an EMPTY trough';
+        if (w.task === 'Refilling') return '🍽️ Topping up a trough';
         if (w.task === 'Cleaning') return '🧽 Heading to a dirty restroom';
+        if (w.task === 'Litter') return '🗑️ Picking up litter';
         if (w.task === 'Catching') return '🛡️ Chasing an escaped creature!';
         if (w.task === 'Repairing') return '🔨 Fixing a broken fence';
-        if (w.job === 'clean') return '⚡ All restrooms clean, earning tips';
+        if (w.job === 'clean') return '⚡ Restrooms and paths clean, earning tips';
+        if (w.job === 'multi') return w.blockedBy ? `🚪 Can't reach the ${w.blockedBy} pen. Add a Gate!` : '⚡ All fed and clean, earning tips';
         if (w.job === 'ranger') return '⚡ Park is safe, earning tips';
         if (w.blockedBy) return `🚪 Can't reach the ${w.blockedBy} pen. Add a Gate!`;
         return '⚡ Everyone is fed, earning tips';
@@ -3955,15 +4102,21 @@
                 <span class="face" style="--bot:${(ROBOT_JOBS[w.job] || ROBOT_JOBS.feed).color}">${art('robot')}</span>
                 <div class="who"><b>${w.name}</b></div>
                 <div class="seg" role="group" aria-label="${w.name}'s job">
-                    ${Object.entries(ROBOT_JOBS).map(([job, j]) =>
+                    ${Object.entries(ROBOT_JOBS).filter(([, j]) => !j.needs || hasUpgrade(w, j.needs)).map(([job, j]) =>
                         `<button class="${w.job === job ? 'active' : ''}" onclick="setRobotJob(${w.id}, '${job}')">${j.label}</button>`).join('')}
                 </div>
                 <button class="find-btn" onclick="findRobot(${w.id})" title="Show me this robot">📍</button>
+                <div class="upgrades">
+                    ${Object.entries(ROBOT_UPGRADES).map(([key, u]) => hasUpgrade(w, key)
+                        ? `<span class="owned" title="${u.what}">${u.name} ✓</span>`
+                        : `<button onclick="buyRobotUpgrade(${w.id}, '${key}')" title="${u.what}">${u.name} · $${u.cost / 1000}k</button>`).join('')}
+                </div>
                 <small class="status" id="robot-status-${w.id}">${robotStatus(w)}</small>
             </div>`).join('') + (state.workers.length > 1 ? `
             <div class="set-all">Set all:
                 <div class="seg">
-                    ${Object.entries(ROBOT_JOBS).map(([job, j]) => `<button onclick="setAllRobotJobs('${job}')">${j.label}</button>`).join('')}
+                    ${Object.entries(ROBOT_JOBS).filter(([, j]) => !j.needs || state.workers.some(w => hasUpgrade(w, j.needs)))
+                        .map(([job, j]) => `<button onclick="setAllRobotJobs('${job}')">${j.label}</button>`).join('')}
                 </div>
             </div>` : '');
     }
@@ -4173,8 +4326,38 @@
             if (next.x !== guest.x) guest.facing = next.x > guest.x ? 'right' : 'left';
             guest.x = next.x;
             guest.y = next.y;
+            guestLitter(guest);
             updateGuestDOM(guest);
         }
+    }
+
+    /* LITTER: a guest might drop trash where they stand (grumpy guests are messier),
+       and nobody likes walking through it. */
+    function guestLitter(guest) {
+        const tile = state.grid[guest.y][guest.x];
+        if (tile.type !== 'path') return;
+        if (tile.litter > 0) changeMood(guest, LITTER_RULES.walkThrough, '🗑️');
+        const chance = guest.mood < 40 ? LITTER_RULES.grumpyDropChance : LITTER_RULES.dropChance;
+        if (Math.random() < chance && (tile.litter || 0) < LITTER_RULES.maxPerSquare) {
+            tile.litter = (tile.litter || 0) + 1;
+            renderTile(guest.x, guest.y);
+        }
+    }
+
+    function countLitter() {
+        let n = 0;
+        forEachTile(t => { if (t.type === 'path') n += t.litter || 0; });
+        return n;
+    }
+
+    // Pick up all the litter on one square (who = 'player' or 'robot')
+    function pickUpLitter(x, y, who) {
+        const tile = state.grid[y][x];
+        if (!(tile.litter > 0)) return;
+        tile.litter = 0;
+        renderTile(x, y);
+        spawnFloatingText(x, y, who === 'robot' ? '🤖🗑️ Tidied!' : '🗑️ Tidied!', '#0ea5e9');
+        if (who === 'player') playSound('build');
     }
 
     /* =========================================================================
@@ -4419,6 +4602,8 @@
                 const avg = dirts.reduce((a, b) => a + b, 0) / dirts.length;
                 parts.facilities = avg < 35 ? 0.3 : avg < 70 ? 0 : -0.3;
             }
+            // Litter on the paths drags it down too
+            parts.facilities -= Math.min(LITTER_RULES.ratingMax, countLitter() * LITTER_RULES.ratingPerPiece);
         }
 
         state.ratingParts = parts;
@@ -4439,7 +4624,7 @@
         const rows = [
             ['🐉', 'Creatures', 'Fed, comfy creatures in good pens', p.creatures],
             ['😄', 'Guests', 'How happy your visitors are', p.guests],
-            ['🚻', 'Facilities', 'Clean restrooms for guests', p.facilities],
+            ['🚻', 'Facilities', 'Clean restrooms and litter-free paths', p.facilities],
             ['🛡️', 'Safety', 'No loose creatures or broken fences', p.safety]
         ];
         $('rating-rows').innerHTML = rows.map(([e, name, desc, v]) => {
@@ -4469,7 +4654,9 @@
         const stressed = hatched.filter(c => (c.stress || 0) >= STRESS_RULES.showAt);
         if (stressed.length) tips.push(['😤', `${stressed.map(c => c.name).join(', ')} ${stressed.length > 1 ? 'are' : 'is'} stressed and might break out!`]);
         const p = state.ratingParts || {};
-        if (p.facilities < 0) tips.push(['🚻', 'Build a restroom next to a path, and keep it clean.']);
+        const litter = countLitter();
+        if (litter >= 3) tips.push(['🗑️', `There ${litter === 1 ? 'is' : 'are'} ${litter} pieces of litter on your paths. Tap them to pick them up, or send a 🧽 Clean robot.`]);
+        if (p.facilities < 0 && litter < 3) tips.push(['🚻', 'Build a restroom next to a path, and keep it clean.']);
         const hidden = [...new Set(hiddenCreatures().map(c => c.name))];
         if (hidden.length) tips.push(['🙈', `Guests can't see your ${hidden.join(', ')} from any path. Run a path within ${GUEST_RULES.viewRange} squares of the pen. Tap 👁️ on the map to check.`]);
         if (p.guests < 0) tips.push(['😕', 'Guests are grumpy. Put pens right next to paths so they can see creatures.']);
@@ -4563,6 +4750,7 @@
         if (!el) return;
         const h = tileHash(x, y);
 
+        if (tile.type !== 'path' && tile.litter) tile.litter = 0;   // building over a path clears its litter
         const terrain = tile.terrain || 'meadow';
         let cls = `tile g${h % 4} ${tile.type}`;
         if (terrain !== 'meadow') cls += ` t-${terrain}`;
@@ -4609,6 +4797,15 @@
                 const spot = { n: 'left:3px;top:-8px', s: 'left:31px;top:24px', w: 'left:-2px;top:10px', e: 'left:36px;top:10px' }[side];
                 if (spot) html += `<i class="lamp" style="${spot}"></i>`;
             }
+            // Litter: up to 3 little bits of trash, in spots that stay put for this square
+            const bits = ['wrapper', 'cup', 'peel'];
+            for (let i = 0; i < (tile.litter || 0); i++) {
+                const spot = (h >>> (i * 5)) % 16;
+                const left = 8 + (spot % 4) * 6, top = 8 + Math.floor(spot / 4) * 6;
+                html += `<i class="litter ${bits[(h + i) % 3]}" style="left:${left}px;top:${top}px"></i>`;
+            }
+            if (tile.litter > 0) el.title = 'Litter! Tap to pick it up, or send a 🧽 Clean robot.';
+            else el.removeAttribute('title');
         } else if (tile.type === 'food') {
             const level = Math.max(0, Math.min(100, tile.foodLevel));
             const count = level > 60 ? 3 : level > 30 ? 2 : level > 0 ? 1 : 0;
@@ -5138,12 +5335,12 @@
             totalGuests: state.totalGuests,
             mapExpanded: state.mapExpanded,
             nextEntityId,
-            grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, terrain: t.terrain || 'meadow' }))),
+            grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow' }))),
             creatures: state.creatures.map(c => ({
                 id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger,
                 hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0
             })),
-            workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing }))
+            workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing, upgrades: w.upgrades || {} }))
         };
         try {
             localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -5198,7 +5395,7 @@
 
         data.grid.forEach((row, y) => row.forEach((t, x) => {
             // foodKind is new: troughs in older saves were all fruit
-            state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : 'fruit', dirt: t.dirt || 0, terrain: t.terrain || terrainFor(x, y) };
+            state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : 'fruit', dirt: t.dirt || 0, litter: t.litter || 0, terrain: t.terrain || terrainFor(x, y) };
         }));
 
         (data.creatures || []).forEach(saved => {
@@ -5219,7 +5416,8 @@
             const worker = {
                 id: saved.id, x: saved.x, y: saved.y, facing: saved.facing || 'left', task: 'Patrolling', cooldown: 0,
                 job: ROBOT_JOBS[saved.job] ? saved.job : oldSharedJob,
-                name: saved.name || pickRobotName()
+                name: saved.name || pickRobotName(),
+                upgrades: saved.upgrades || {}      // older saves had no upgrades
             };
             state.workers.push(worker);
             createWorkerDOM(worker);
@@ -5626,8 +5824,11 @@
     }
 
     function devCleanAll() {
-        forEachTileXY((t, x, y) => { if (t.type === 'restroom' && t.dirt > 0) { t.dirt = 0; renderTile(x, y); } });
-        devDone('All restrooms sparkling');
+        forEachTileXY((t, x, y) => {
+            if (t.type === 'restroom' && t.dirt > 0) { t.dirt = 0; renderTile(x, y); }
+            if (t.litter > 0) { t.litter = 0; renderTile(x, y); }
+        });
+        devDone('All restrooms sparkling, litter gone');
     }
 
     function devRefillAll() {
