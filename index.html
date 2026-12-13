@@ -1053,6 +1053,13 @@
         .hut .art { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.2)); }
         .hut .grime { inset: auto; left: 18%; right: 18%; top: 48%; bottom: 3%; border-radius: 3px; }
 
+        /* Pen gate: the door swings open (squashes toward its hinge) when a robot walks through */
+        .pen-gate { position: absolute; inset: 0; z-index: 2; }
+        .pen-gate.v { transform: rotate(90deg); }
+        .pen-gate .art { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .pen-gate .door { transform-origin: 20% 50%; transition: transform 0.25s ease-out; }
+        .tile.open .pen-gate .door { transform: scaleX(0.18); }
+
         /* ----- Visual refresh: map edges, paths, fences ----- */
         /* The dark area around the park is now a forest of round trees (one small drawing, repeated) */
         #viewport {
@@ -1384,14 +1391,42 @@
     <path d="M13 20 V54 M30 20 V54 M47 20 V54" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
 </symbol>
 
-<!-- Path tool icon: a winding cobblestone trail -->
-<symbol id="art-path" viewBox="0 0 64 64">
-    <path d="M14 55 C16 42 46 44 46 32 C46 20 20 22 22 9" stroke="#2b2140" stroke-width="18" fill="none" stroke-linecap="round"/>
-    <path d="M14 55 C16 42 46 44 46 32 C46 20 20 22 22 9" stroke="#e6cb98" stroke-width="13" fill="none" stroke-linecap="round"/>
-    <g fill="#c9a26a">
-        <ellipse cx="15" cy="52" rx="3.5" ry="2.5"/><ellipse cx="25" cy="44" rx="4" ry="2.5"/><ellipse cx="38" cy="40" rx="3.5" ry="2.5"/>
-        <ellipse cx="46" cy="31" rx="3" ry="3.5"/><ellipse cx="36" cy="22" rx="4" ry="2.5"/><ellipse cx="25" cy="17" rx="3" ry="2.5"/><ellipse cx="22" cy="10" rx="3" ry="2"/>
+<!-- Pen gate: two posts and a swinging door. Drawn on a 40 x 40 grid (one map square).
+     The door is separate so it can swing open when a robot walks through. -->
+<symbol id="art-gateposts" viewBox="0 0 40 40">
+    <g stroke="#2b2140" stroke-width="1.6" stroke-linejoin="round">
+        <rect x="1" y="9" width="7" height="21" rx="2" fill="#b47443"/>
+        <rect x="32" y="9" width="7" height="21" rx="2" fill="#b47443"/>
+        <rect x="0" y="6.5" width="9" height="4" rx="1.5" fill="#d99a5e"/>
+        <rect x="31" y="6.5" width="9" height="4" rx="1.5" fill="#d99a5e"/>
     </g>
+    <circle cx="4.5" cy="4.5" r="2.2" fill="#ffd34d" stroke="#2b2140" stroke-width="1.2"/>
+    <circle cx="35.5" cy="4.5" r="2.2" fill="#ffd34d" stroke="#2b2140" stroke-width="1.2"/>
+</symbol>
+<symbol id="art-gatedoor" viewBox="0 0 40 40">
+    <path d="M8 13 Q20 9 32 13 V28 H8 Z" fill="#f0bf55" stroke="#2b2140" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M14 11.8 V28 M20 11 V28 M26 11.8 V28" stroke="#c48a2c" stroke-width="1.4"/>
+    <path d="M9.5 26.5 L30.5 14" stroke="#c48a2c" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="7" y="15" width="4" height="2.5" rx="1" fill="#2b2140"/><rect x="7" y="23" width="4" height="2.5" rx="1" fill="#2b2140"/>
+</symbol>
+<!-- Gate tool icon = the posts + the door together -->
+<symbol id="art-pengate" viewBox="0 0 40 40">
+    <use href="#art-gateposts"/><use href="#art-gatedoor"/>
+</symbol>
+
+<!-- Path tool icon: a grass square with a "+" crossing, like the path tiles on the map
+     (paths join straight, in elbows, T's and + crossings) -->
+<symbol id="art-path" viewBox="0 0 64 64">
+    <rect x="3" y="3" width="58" height="58" rx="10" fill="#7dd06b" stroke="#2b2140" stroke-width="2.5"/>
+    <path d="M24 4 H40 V24 H60 V40 H40 V60 H24 V40 H4 V24 H24 Z" fill="#e6cb98" stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round"/>
+    <g fill="#c9a26a">
+        <ellipse cx="29" cy="10" rx="3" ry="2.2"/><ellipse cx="35" cy="17" rx="3" ry="2.2"/>
+        <ellipse cx="10" cy="29" rx="2.2" ry="3"/><ellipse cx="17" cy="35" rx="2.2" ry="3"/>
+        <ellipse cx="32" cy="32" rx="4" ry="3"/>
+        <ellipse cx="47" cy="29" rx="2.2" ry="3"/><ellipse cx="54" cy="35" rx="2.2" ry="3"/>
+        <ellipse cx="29" cy="47" rx="3" ry="2.2"/><ellipse cx="35" cy="54" rx="3" ry="2.2"/>
+    </g>
+    <path d="M9 13 l2 -4 M13 14 l1 -4 M51 52 l2 -4 M55 53 l1 -4" stroke="#57a347" stroke-width="2" stroke-linecap="round"/>
 </symbol>
 
 <!-- Food tool icon: a wooden trough of apples -->
@@ -1573,6 +1608,7 @@
         <ul>
             <li><span class="e">🛤️</span><div><b>Paths ($5)</b> from the ⛩️ gate let guests walk in and see your creatures.</div></li>
             <li><span class="e">🧱</span><div><b>Fences ($10)</b> must fully surround a creature. A closed pen turns dark green.</div></li>
+            <li><span class="e">🚪</span><div><b>Gates ($40)</b> go into a fence. Robots walk now, so they need a gate to get into a pen. Creatures can't use gates.</div></li>
             <li><span class="e">🍎</span><div><b>Food ($25)</b> inside a pen keeps creatures ❤️ happy.</div></li>
             <li><span class="e">🥚</span><div>New creatures arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
             <li><span class="e">🚨</span><div>Big creatures that stay starving or unhappy get <b>stressed</b> (😤) and can <b>smash a fence</b>! Tap an escaped creature to recapture it, then fix the fence with the Fence tool.</div></li>
@@ -1660,6 +1696,7 @@
 
     const TOOLS = {
         fence:  { name: 'Fence',        cost: 10,    icon: '🧱', art: 'fence' },
+        pengate: { name: 'Gate',         cost: 40,    icon: '🚪', art: 'pengate' },   // a door in a fence that only robots use
         path:   { name: 'Path',         cost: 5,     icon: '🛤️', art: 'path' },
         food:   { name: 'Food',         cost: 25,    icon: '🍎', art: 'food' },
         restroom: { name: 'Restroom',   cost: 150,   icon: '🚻', art: 'restroom' },
@@ -1671,7 +1708,7 @@
     const PAINT_TOOLS = ['fence', 'path', 'clear'];
 
     // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
-    const WALL_TYPES = ['fence', 'path', 'entrance', 'restroom'];
+    const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom'];
 
     /* ----- Guest & restroom balance -----
        Tweak these numbers to make the park easier or harder. */
@@ -2003,7 +2040,7 @@
             bar.appendChild(s);
         };
 
-        ['fence', 'path', 'food', 'restroom'].forEach(id => {
+        ['fence', 'pengate', 'path', 'food', 'restroom'].forEach(id => {
             const t = TOOLS[id];
             addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
         });
@@ -2050,7 +2087,7 @@
         const info = creature
             ? { icon: art(creature.art), name: creature.name, cost: creature.cost }
             : { icon: art(TOOLS[tool].art), name: TOOLS[tool].name, cost: TOOLS[tool].cost };
-        let how = PAINT_TOOLS.includes(tool) ? 'drag to paint' : 'tap to place';
+        let how = PAINT_TOOLS.includes(tool) ? 'drag to paint' : tool === 'pengate' ? 'tap a fence so robots can get in' : 'tap to place';
         if (creature) {
             const hab = HABITATS[creature.habitat];
             how = `pen ${creature.minPen}+ squares${creature.habitat === 'any' ? '' : ` of ${hab.icon} ${hab.name}`}`;
@@ -2166,6 +2203,11 @@
                 playSound('error');
                 return;
             }
+            if (!robotCanEnter(x, y)) {
+                logMessage('⚠️ Put the robot on open ground, not on a fence or building.');
+                playSound('error');
+                return;
+            }
             state.money -= cost;
             // A new robot takes whichever job fewer robots are doing, so a 2nd robot starts as a cleaner
             const feeders = state.workers.filter(w => w.job === 'feed').length;
@@ -2201,7 +2243,8 @@
             /* PROTECTION: in normal Build mode you can only build on empty ground
                (or repair a broken fence with the Fence tool). Replacing something
                needs Remodel mode, so dragging a path can't wipe out a fence by accident. */
-            const repairing = tile.type === 'broken' && tool === 'fence';
+            const repairing = (tile.type === 'broken' && tool === 'fence')
+                || (tool === 'pengate' && (tile.type === 'fence' || tile.type === 'broken'));   // gates go INTO fences
             const occupied = tile.type !== 'grass' && !repairing;
             if (occupied && state.inputMode !== 'remodel') {
                 if (!dragging) {
@@ -2212,7 +2255,7 @@
                 return;
             }
 
-            if ((tool === 'fence' || tool === 'path' || tool === 'restroom') && state.creatures.some(c => c.x === x && c.y === y)) {
+            if ((tool === 'fence' || tool === 'pengate' || tool === 'path' || tool === 'restroom') && state.creatures.some(c => c.x === x && c.y === y)) {
                 if (!dragging) {
                     logMessage("⚠️ Can't build directly on top of a creature!");
                     playSound('error');
@@ -2241,6 +2284,7 @@
             renderAround(x, y);
             popTile(x, y);
             recheckAllEnclosures();
+            if (tool === 'pengate') logMessage('🚪 Gate built! Robots can now walk in and out of this pen. Creatures stay inside.');
             if (tool === 'restroom') {
                 const nextToPath = getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'path');
                 logMessage(nextToPath
@@ -2255,8 +2299,8 @@
         const creatureDef = CREATURES.find(c => c.name === tool);
         if (creatureDef) {
             if (!state.unlockedCreatures.has(creatureDef.name)) { playSound('error'); return; }
-            if (tile.type === 'fence') {
-                logMessage(`⚠️ Can't place ${creatureDef.name} on a Fence!`);
+            if (tile.type === 'fence' || tile.type === 'pengate') {
+                logMessage(`⚠️ Can't place ${creatureDef.name} on a ${buildingName(tile.type)}!`);
                 spawnFloatingText(x, y, 'Blocked!', '#ef4444');
                 playSound('error');
                 return;
@@ -2716,7 +2760,7 @@
             const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
                 const t = state.grid[pos.y][pos.x].type;
                 if (creature.isEnclosed) return t === 'grass' || t === 'food';
-                return t !== 'fence' && t !== 'entrance' && t !== 'restroom';   // a broken fence is a gap they CAN walk through
+                return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom';   // a broken fence is a gap they CAN walk through
             });
 
             if (neighbors.length > 0) {
@@ -2858,37 +2902,100 @@
 
             updateWorkerDOM(worker);
         });
+        updateGateDoors();
     }
 
-    // Step one square toward a target. Robots float, so fences don't stop them.
-    function robotStepToward(worker, target) {
-        const dx = Math.sign(target.x - worker.x);
-        const dy = Math.sign(target.y - worker.y);
-        if (dx !== 0 && (dy === 0 || Math.random() < 0.5)) {
-            worker.x += dx;
-            worker.facing = dx > 0 ? 'right' : 'left';
-        } else if (dy !== 0) {
-            worker.y += dy;
+    /* ----- How robots get around -----
+       Robots WALK now: fences and buildings block them, so to reach a creature
+       inside a pen, the pen needs a Gate. They find the shortest route with the
+       same "breadth-first search" idea guests use (see stepToward). */
+    function robotCanEnter(x, y) {
+        const t = state.grid[y][x].type;
+        return t !== 'fence' && t !== 'restroom';      // gates, paths, grass, food and broken fences are fine
+    }
+
+    // Returns 'here' if the robot is already at a goal square, the next {x, y} step, or null if no route.
+    function robotRoute(start, isGoal) {
+        if (isGoal(start.x, start.y)) return 'here';
+        const startKey = `${start.x},${start.y}`;
+        const cameFrom = new Map([[startKey, null]]);
+        const queue = [{ x: start.x, y: start.y }];
+        while (queue.length > 0) {
+            const curr = queue.shift();
+            if (isGoal(curr.x, curr.y)) {
+                let step = curr;
+                while (cameFrom.get(`${step.x},${step.y}`) !== startKey) {
+                    const [px, py] = cameFrom.get(`${step.x},${step.y}`).split(',').map(Number);
+                    step = { x: px, y: py };
+                }
+                return step;
+            }
+            for (const n of getNeighbors(curr.x, curr.y)) {
+                const key = `${n.x},${n.y}`;
+                if (cameFrom.has(key) || !robotCanEnter(n.x, n.y)) continue;
+                cameFrom.set(key, `${curr.x},${curr.y}`);
+                queue.push(n);
+            }
         }
+        return null;
+    }
+
+    // Squares where a robot counts as "next to" a creature. For a penned creature
+    // that means inside its pen (or on its gate), so robots can't feed through a fence.
+    function nextToCreature(creature) {
+        const inside = creature.isEnclosed ? new Set(creature.enclosureTiles.map(p => `${p.x},${p.y}`)) : null;
+        return (x, y) => dist({ x, y }, creature) <= 1.5
+            && (!inside || inside.has(`${x},${y}`) || state.grid[y][x].type === 'pengate');
+    }
+    const nextToSquare = target => (x, y) => dist({ x, y }, target) <= 1.5;
+
+    // Take one step along the route. Returns true once the robot has arrived.
+    function robotMove(worker, step) {
+        if (step === 'here' || !step) return step === 'here';
+        if (step.x !== worker.x) worker.facing = step.x > worker.x ? 'right' : 'left';
+        worker.x = step.x;
+        worker.y = step.y;
+        return false;
+    }
+
+    // Robots say (once per creature) when a pen has no gate for them
+    const gateWarnings = new Set();
+    function warnNeedsGate(creature) {
+        if (gateWarnings.has(creature.id)) return;
+        gateWarnings.add(creature.id);
+        logMessage(`🚪 Robots can't get into the ${creature.name} pen. Add a Gate to its fence!`);
+        spawnFloatingText(creature.x, creature.y, '🚪 Needs a gate', '#c2410c');
+    }
+
+    // Gates swing open while a robot stands in them
+    let openGates = new Set();
+    function updateGateDoors() {
+        const now = new Set(state.workers.filter(w => state.grid[w.y][w.x].type === 'pengate').map(w => `${w.x},${w.y}`));
+        new Set([...openGates, ...now]).forEach(key => {
+            const [x, y] = key.split(',').map(Number);
+            const el = tileElements[y] && tileElements[y][x];
+            if (el) el.classList.toggle('open', now.has(key));
+        });
+        openGates = now;
     }
 
     /* FEED job: fly to the hungriest creature, feed it, and top up its trough.
        Returns true if the robot had something to do. */
     function robotFeed(worker) {
-        let targetCreature = null;
-        let highestHunger = 30;
-        state.creatures.forEach(c => {
-            if (c.hunger > highestHunger) {
-                highestHunger = c.hunger;
-                targetCreature = c;
-            }
-        });
+        // Hungriest first, skipping any the robot can't walk to (a pen with no gate)
+        const hungry = state.creatures.filter(c => c.hunger > 30 && !(c.hatchIn > 0)).sort((a, b) => b.hunger - a.hunger);
+        let targetCreature = null, step = null;
+        worker.blockedBy = null;
+        for (const c of hungry) {
+            step = robotRoute(worker, nextToCreature(c));
+            if (step) { targetCreature = c; break; }
+            warnNeedsGate(c);
+            if (!worker.blockedBy) worker.blockedBy = c.name;
+        }
         if (!targetCreature) return false;
 
         worker.task = 'Feeding';
-        robotStepToward(worker, targetCreature);
-
-        if (dist(worker, targetCreature) <= 1.5) {
+        if (robotMove(worker, step) || nextToCreature(targetCreature)(worker.x, worker.y)) {
             targetCreature.hunger = 0;
             updateCreatureDOM(targetCreature);
             spawnFloatingText(targetCreature.x, targetCreature.y, '🤖⚡ Fed!', '#3b82f6');
@@ -2932,9 +3039,10 @@
         worker.target = best ? `${best.x},${best.y}` : null;
         if (!best) return false;
 
+        const step = robotRoute(worker, nextToSquare(best));
+        if (!step) { worker.target = null; return false; }
         worker.task = 'Cleaning';
-        if (dist(worker, best) > 1.5) robotStepToward(worker, best);
-        if (dist(worker, best) <= 1.5) {
+        if (robotMove(worker, step) || nextToSquare(best)(worker.x, worker.y)) {
             cleanRestroom(best.x, best.y, 'robot');
             worker.target = null;
             worker.cooldown = 2;
@@ -2947,11 +3055,13 @@
         const runaways = state.creatures.filter(c => c.escaped && !c.sedatedFor);
         if (runaways.length > 0) {
             runaways.sort((a, b) => dist(worker, a) - dist(worker, b));
-            const target = runaways[0];
-            worker.task = 'Catching';
-            robotStepToward(worker, target);
-            if (dist(worker, target) <= 1.5) captureCreature(target, 'robot');
-            return true;
+            for (const target of runaways) {
+                const step = robotRoute(worker, nextToSquare(target));
+                if (!step) continue;
+                worker.task = 'Catching';
+                if (robotMove(worker, step) || nextToSquare(target)(worker.x, worker.y)) captureCreature(target, 'robot');
+                return true;
+            }
         }
 
         let broken = null;
@@ -2961,9 +3071,10 @@
         });
         if (!broken || state.money < TOOLS.fence.cost) return false;
 
+        const fixStep = robotRoute(worker, nextToSquare(broken));
+        if (!fixStep) return false;
         worker.task = 'Repairing';
-        if (dist(worker, broken) > 1.5) robotStepToward(worker, broken);
-        if (dist(worker, broken) <= 1.5) {
+        if (robotMove(worker, fixStep) || nextToSquare(broken)(worker.x, worker.y)) {
             state.money -= TOOLS.fence.cost;
             state.grid[broken.y][broken.x].type = 'fence';
             renderAround(broken.x, broken.y);
@@ -2980,7 +3091,7 @@
     function robotIdle(worker) {
         worker.task = 'Idle Boost';
         worker.target = null;
-        const validMoves = getNeighbors(worker.x, worker.y).filter(p => p.x >= 1);
+        const validMoves = getNeighbors(worker.x, worker.y).filter(p => p.x >= 1 && robotCanEnter(p.x, p.y));
 
         if (validMoves.length > 0 && Math.random() < 0.75) {
             const next = validMoves[Math.floor(Math.random() * validMoves.length)];
@@ -3044,6 +3155,7 @@
         if (w.task === 'Repairing') return '🔨 Fixing a broken fence';
         if (w.job === 'clean') return '⚡ All restrooms clean, earning tips';
         if (w.job === 'ranger') return '⚡ Park is safe, earning tips';
+        if (w.blockedBy) return `🚪 Can't reach the ${w.blockedBy} pen. Add a Gate!`;
         return '⚡ Everyone is fed, earning tips';
     }
 
@@ -3599,8 +3711,14 @@
             html = '<i class="post snapped"></i><i class="splinter s1"></i><i class="splinter s2"></i>';
             el.title = 'Broken fence! Use the Fence tool to repair it.';
         } else if (tile.type === 'fence') {
-            const c = connections(x, y, ['fence']);
+            const c = connections(x, y, ['fence', 'pengate']);
             html = '<i class="post"></i>' + ['n', 'e', 's', 'w'].filter(d => c[d]).map(d => `<i class="rail ${d}"></i>`).join('');
+        } else if (tile.type === 'pengate') {
+            // Turn the gate sideways if the fence runs up and down
+            const c = connections(x, y, ['fence', 'pengate', 'broken']);
+            const vertical = (c.n || c.s) && !(c.e || c.w);
+            html = `<span class="pen-gate ${vertical ? 'v' : ''}">${art('gateposts')}${art('gatedoor', 'door')}</span>`;
+            el.title = 'Gate: robots walk through it, creatures stay in.';
         } else if (tile.type === 'path') {
             // Paving reaches the edge where it joins another path, and has a grass border elsewhere
             const c = connections(x, y, ['path', 'entrance']);
@@ -4078,7 +4196,8 @@
         const type = state.grid[tile.y][tile.x].type;
         const tool = state.selectedTool;
         const protectedSquare = TOOLS[tool] && tool !== 'clear' && tool !== 'worker' && type !== 'grass' && type !== tool
-            && !(type === 'broken' && tool === 'fence') && state.inputMode !== 'remodel';
+            && !(type === 'broken' && tool === 'fence') && !(tool === 'pengate' && (type === 'fence' || type === 'broken'))
+            && state.inputMode !== 'remodel';
         g.classList.toggle('bad', costOfTool(tool) > state.money || type === 'entrance' || protectedSquare);
     }
 
