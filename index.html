@@ -982,6 +982,115 @@
         .big-btn.danger-btn { background: #fff; color: var(--danger); border: 2px solid #f3c2c3; box-shadow: inset 0 -3px 0 #f3c2c3; }
         .big-btn.danger-btn.confirm { background: var(--danger); color: #fff; border-color: var(--danger); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.25); }
         .hud-btn.saved { background: rgba(47, 168, 102, 0.55); transition: background 0.3s; }
+
+        /* =====================================================================
+           MAIN MENU (the title screen you see when the game opens)
+           It sits under the pop-up windows (z-index 95 < 100), so Help can
+           open on top of it.
+           ===================================================================== */
+        #main-menu {
+            position: fixed; inset: 0;
+            z-index: 95;
+            display: none;
+            flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 20px 16px 52px;
+            background:
+                radial-gradient(ellipse at 50% 115%, #3f8f5a 0 38%, transparent 39%),
+                radial-gradient(ellipse at 15% 120%, #2f7a4a 0 34%, transparent 35%),
+                radial-gradient(ellipse at 90% 125%, #2a6b42 0 36%, transparent 37%),
+                linear-gradient(180deg, #1d3a5c 0%, #3b6f8f 45%, #f2c48a 100%);
+            overflow: hidden;
+        }
+        #main-menu.show { display: flex; }
+        .menu-float { position: absolute; width: 64px; height: 64px; opacity: 0.9; animation: menuBob 4s ease-in-out infinite; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.25)); }
+        .menu-float .art { width: 100%; height: 100%; }
+        @keyframes menuBob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-12px) rotate(3deg); } }
+        .menu-card {
+            position: relative;
+            width: 100%; max-width: 360px;
+            text-align: center;
+            background: var(--cream);
+            border-radius: 26px;
+            border: 3px solid var(--parchment-edge);
+            box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+            padding: 20px 20px 18px;
+            animation: fadeUp 0.5s ease-out;
+        }
+        .menu-logo { width: 84px; height: 84px; margin: -62px auto 4px; border-radius: 50%; background: var(--forest-700); border: 4px solid var(--gold); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px rgba(0,0,0,0.3); }
+        .menu-logo .art { width: 62px; height: 62px; }
+        .menu-card h1 { margin: 4px 0 2px; font-family: var(--font-fun); font-size: 32px; line-height: 1.1; color: var(--forest-700); }
+        .menu-card h1 span { color: var(--gold-dark); }
+        .menu-card .tagline { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+        .menu-card .big-btn { height: auto; min-height: 52px; padding: 8px 12px; }
+        .menu-card .big-btn small { display: block; font-family: system-ui, sans-serif; font-size: 12px; font-weight: 500; opacity: 0.8; }
+        #version-label {
+            position: absolute; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+            border: none; background: rgba(0,0,0,0.25); color: rgba(255,255,255,0.85);
+            font-size: 12px; padding: 6px 12px; border-radius: 999px;
+            -webkit-tap-highlight-color: transparent; user-select: none;
+        }
+        #version-hint { position: absolute; bottom: calc(44px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); color: #fff; font-size: 12px; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap; }
+        #version-hint.show { opacity: 0.9; }
+        .brand { cursor: pointer; }
+
+        /* ----- Help tabs ----- */
+        .help-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+        .help-tabs button {
+            flex: 1 1 auto;
+            border: 2px solid var(--parchment-edge); background: #fff; color: var(--ink);
+            border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 600;
+        }
+        .help-tabs button.active { background: var(--forest-700); border-color: var(--forest-700); color: var(--cream); }
+        .help-page { display: none; }
+        .help-page.active { display: block; animation: fadeUp 0.25s ease-out; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .creature-card {
+            display: grid; grid-template-columns: 48px 1fr; gap: 10px; align-items: center;
+            margin-top: 8px; padding: 8px 10px; border-radius: 14px;
+            background: #fff; border: 2px solid var(--parchment-edge);
+            font-size: 12px; color: var(--muted);
+        }
+        .creature-card .pic { width: 48px; height: 48px; }
+        .creature-card .pic .art { width: 100%; height: 100%; }
+        .creature-card b { color: var(--ink); font-size: 15px; }
+        .creature-card .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+        .creature-card .tags span { background: var(--cream); border-radius: 8px; padding: 1px 6px; }
+        .creature-card.locked .pic { filter: grayscale(1) brightness(0.4); }
+        .creature-card .status { margin-top: 3px; }
+        .creature-card .status.ok { color: var(--ok); font-weight: 700; }
+        .help-version { margin-top: 10px; text-align: center; font-size: 11px; color: var(--muted); }
+
+        /* ----- Passcode + Dev menu ----- */
+        #passcode-modal, #dev-modal {
+            position: fixed; inset: 0; z-index: 110;
+            display: none; align-items: center; justify-content: center;
+            padding: 16px; background: rgba(10, 20, 14, 0.7); backdrop-filter: blur(3px);
+        }
+        #passcode-modal.show, #dev-modal.show { display: flex; }
+        #passcode-input {
+            width: 100%; margin-top: 12px; height: 50px;
+            border: 2px solid var(--parchment-edge); border-radius: 14px;
+            text-align: center; font-size: 24px; letter-spacing: 6px; background: #fff;
+        }
+        .shake { animation: shake 0.4s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+        #dev-modal .card { background: #1e2530; border-color: #3a4656; color: #d7dee8; }
+        #dev-modal .card h2 { color: #7ee2a8; }
+        #dev-modal .card h3 { color: #8b98aa; }
+        .dev-row { display: flex; flex-wrap: wrap; gap: 6px; }
+        .dev-row button {
+            flex: 1 1 auto; min-width: 64px;
+            border: 1px solid #3a4656; background: #2a3442; color: #e8eef6;
+            border-radius: 10px; padding: 9px 8px; font-size: 13px; font-weight: 600;
+        }
+        .dev-row button:active { transform: translateY(1px); background: #34414f; }
+        .dev-row button.on { background: #2f8a57; border-color: #2f8a57; }
+        .dev-row button.danger { color: #ff8a8a; border-color: #6b3434; }
+        .dev-row button.danger.confirm { background: #c43c3c; color: #fff; }
+        .dev-note { font-size: 12px; color: #8b98aa; margin-top: 6px; }
+        .dev-badge { display: none; position: absolute; top: 4px; left: 4px; font-size: 10px; background: #c43c3c; color: #fff; padding: 1px 5px; border-radius: 6px; z-index: 60; pointer-events: none; }
+        body.dev-on .dev-badge { display: block; }
         .card {
             width: 100%; max-width: 430px;
             max-height: 100%;
@@ -1559,7 +1668,7 @@
 
     <!-- ===== Top bar ===== -->
     <header id="hud">
-        <div class="brand">
+        <div class="brand" onclick="openMainMenu()" title="Main menu">
             <div class="logo"><svg class="art"><use href="#art-unicorn"/></svg></div>
             <div class="title">Mythic <span>Menagerie</span></div>
         </div>
@@ -1600,6 +1709,7 @@
             <div id="sky"></div>
         </div>
 
+        <div class="dev-badge">DEV</div>
         <div id="toast" class="map-ui"></div>
         <button id="goal-pill" class="map-ui" onclick="toggleParkModal(true)" title="Your next big goal"></button>
 
@@ -1631,42 +1741,207 @@
     </nav>
 </div>
 
-<!-- ===== How to play ===== -->
+<!-- ===== How to play (Help) =====
+     Each tab button shows one "help-page". The Creatures page is filled in by
+     renderHelpCreatures() from the CREATURES list, so it never goes out of date. -->
 <div id="help-modal" onclick="if (event.target === this) toggleHelpModal(false)">
     <div class="card">
         <h2>🦄 Welcome, Keeper!</h2>
         <div style="font-size:14px;color:var(--muted)">Build a park full of magical creatures and keep your guests amazed.</div>
 
-        <h3>Controls</h3>
-        <ul>
-            <li><span class="e">☝️</span><div><b>One finger</b> builds. Drag it to paint fences and paths.</div></li>
-            <li><span class="e">✌️</span><div><b>Two fingers</b> move the map. Pinch to zoom.</div></li>
-            <li><span class="e">✋</span><div>Switch to <b>Move</b> mode (bottom left) to slide the map with one finger.</div></li>
-            <li><span class="e">🖱️</span><div>On a computer: <b>scroll wheel</b> zooms, <b>right-drag</b> or <b>Space + drag</b> moves.</div></li>
-        </ul>
+        <div class="help-tabs" id="help-tabs">
+            <button data-page="basics" class="active" onclick="showHelpPage('basics')">👋 Basics</button>
+            <button data-page="build" onclick="showHelpPage('build')">🔨 Build</button>
+            <button data-page="creatures" onclick="showHelpPage('creatures')">🐾 Creatures</button>
+            <button data-page="guests" onclick="showHelpPage('guests')">😄 Guests</button>
+            <button data-page="robots" onclick="showHelpPage('robots')">🤖 Robots</button>
+            <button data-page="goals" onclick="showHelpPage('goals')">🏆 Goals</button>
+        </div>
 
-        <h3>How to play</h3>
-        <ul>
-            <li><span class="e">🛤️</span><div><b>Paths ($5)</b> from the ⛩️ gate let guests walk in and see your creatures.</div></li>
-            <li><span class="e">🧱</span><div><b>Fences ($10)</b> must fully surround a creature. A closed pen turns dark green.</div></li>
-            <li><span class="e">🚪</span><div><b>Gates ($40)</b> go into a fence. Robots walk now, so they need a gate to get into a pen. Creatures can't use gates.</div></li>
-            <li><span class="e">🍎</span><div><b>Food ($25)</b> inside a pen keeps creatures ❤️ happy. Empty troughs stay put: tap one to refill it.</div></li>
-            <li><span class="e">🍖</span><div><b>Meat ($40)</b> is for the fierce ones: Yeti, Imps and Dragons won't touch fruit.</div></li>
-            <li><span class="e">👁️</span><div>Guests only see <b>3 squares</b> from a path (2 at night), and not through restrooms. Tap 👁️ to see what's hidden.</div></li>
-            <li><span class="e">🥚</span><div>New creatures arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
-            <li><span class="e">🚨</span><div>Big creatures that stay starving or unhappy get <b>stressed</b> (😤) and can <b>smash a fence</b>! Tap an escaped creature to recapture it, then fix the fence with the Fence tool.</div></li>
-            <li><span class="e">⭐</span><div>Tap the <b>⭐ rating</b> to see what's helping or hurting your park.</div></li>
-            <li><span class="e">🔒</span><div>New creatures <b>unlock</b> as your ⭐ rating and guest count grow. Bigger creatures need <b>bigger pens</b> (😣 means "too cramped").</div></li>
-            <li><span class="e">🗺️</span><div>Reach <b>⭐ 3.5 and $20,000</b> to unlock new land with ❄️ snow, 🔥 embers, and new creatures!</div></li>
-            <li><span class="e">🐉</span><div>The <b>Dragon</b> is the last and rarest creature. It unlocks after the new land, at <b>⭐ 4.0 and 600 guests</b>.</div></li>
-            <li><span class="e">🚻</span><div><b>Restrooms ($150)</b> next to a path keep guests comfy. Guests make them dirty. <b>Tap a restroom</b> to clean it.</div></li>
-            <li><span class="e">😄</span><div>Happy guests tip more and raise your ⭐ rating. Hungry or loose creatures and 🤢 dirty restrooms make them grumpy.</div></li>
-            <li><span class="e">🤖</span><div>Enclose the 4 starter species (Gnome, Jackalope, Fairy, Unicorn) to unlock <b>Robot Workers</b>. Tap <b>🤖 Robots</b> at the bottom of the screen to set each one to <b>🍎 Feed</b>, <b>🧽 Clean</b> or <b>🛡️ Ranger</b> (catches escaped creatures and repairs fences).</div></li>
-            <li><span class="e">💾</span><div>Your park <b>saves by itself</b>. Tap 💾 to save now or start a new park.</div></li>
-        </ul>
+        <div class="help-page active" id="help-basics">
+            <h3>Your job</h3>
+            <ul>
+                <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
+                <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
+            </ul>
+            <h3>Controls</h3>
+            <ul>
+                <li><span class="e">☝️</span><div><b>One finger</b> builds. Drag it to paint fences and paths.</div></li>
+                <li><span class="e">✌️</span><div><b>Two fingers</b> move the map. Pinch to zoom.</div></li>
+                <li><span class="e">🖱️</span><div>On a computer: <b>scroll wheel</b> zooms, <b>right-drag</b> or <b>Space + drag</b> moves.</div></li>
+            </ul>
+            <h3>The three modes (bottom left)</h3>
+            <ul>
+                <li><span class="e">🔨</span><div><b>Build</b> only builds on empty ground, so you can't wreck things by accident.</div></li>
+                <li><span class="e">✋</span><div><b>Move</b> slides the map with one finger.</div></li>
+                <li><span class="e">🔁</span><div><b>Remodel</b> builds over fences, paths and buildings, and gives back half of what the old thing cost.</div></li>
+            </ul>
+            <h3>Top buttons</h3>
+            <ul>
+                <li><span class="e">▶️</span><div>Pause, normal or 2x speed.</div></li>
+                <li><span class="e">💾</span><div>Your park <b>saves by itself</b>. Tap 💾 to save now, see your goals, or go back to the main menu.</div></li>
+            </ul>
+        </div>
+
+        <div class="help-page" id="help-build">
+            <ul>
+                <li><span class="e">🛤️</span><div><b>Path ($5)</b> from the ⛩️ gate lets guests walk in. Paths stay straight, with corners and crossings.</div></li>
+                <li><span class="e">🧱</span><div><b>Fence ($10)</b> must fully surround a creature. A closed pen turns dark green.</div></li>
+                <li><span class="e">🚪</span><div><b>Gate ($40)</b> goes into a fence. Robots need one to get into a pen. Creatures can't use gates.</div></li>
+                <li><span class="e">🍎</span><div><b>Food ($25)</b> is a fruit trough. Put it inside a pen. Empty troughs stay put: tap one to refill it.</div></li>
+                <li><span class="e">🍖</span><div><b>Meat ($40)</b> is for the fierce ones: Yeti, Imps and Dragons won't touch fruit.</div></li>
+                <li><span class="e">🚻</span><div><b>Restroom ($150)</b> next to a path keeps guests comfy. Guests make it dirty. <b>Tap it</b> to clean.</div></li>
+                <li><span class="e">🧹</span><div><b>Clear</b> removes things for free.</div></li>
+            </ul>
+        </div>
+
+        <div class="help-page" id="help-creatures">
+            <ul>
+                <li><span class="e">🥚</span><div>New creatures arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
+                <li><span class="e">😣</span><div>Each creature needs a <b>big enough pen</b> on the <b>right ground</b>. Cramped or wrong ground makes them miserable (and guests won't tip).</div></li>
+                <li><span class="e">🚨</span><div>Big creatures that stay starving or unhappy get <b>stressed</b> (😤) and can <b>smash a fence</b>! Tap an escaped creature to recapture it, then fix the fence with the Fence tool.</div></li>
+            </ul>
+            <div id="help-creature-list"></div>
+        </div>
+
+        <div class="help-page" id="help-guests">
+            <ul>
+                <li><span class="e">👁️</span><div>Guests only see <b>3 squares</b> from a path (2 at night), and not through restrooms. Tap 👁️ to see what's hidden.</div></li>
+                <li><span class="e">😄</span><div>Happy guests tip more and raise your ⭐ rating. The face at the top shows how they feel.</div></li>
+                <li><span class="e">😠</span><div>Hungry or loose creatures, 🤢 dirty restrooms and having nothing to look at make them grumpy. Very grumpy guests go home early.</div></li>
+                <li><span class="e">⭐</span><div>Tap the <b>⭐ rating</b> to see what's helping or hurting your park.</div></li>
+            </ul>
+        </div>
+
+        <div class="help-page" id="help-robots">
+            <ul>
+                <li><span class="e">🔓</span><div>Fence in the 4 starter species (Gnome, Jackalope, Fairy, Unicorn) to unlock <b>Robot Workers ($10,000)</b>.</div></li>
+                <li><span class="e">🤖</span><div>Tap <b>🤖 Robots</b> at the bottom to give each robot a job:</div></li>
+                <li><span class="e">🍎</span><div><b>Feed</b> robots feed hungry creatures and top up troughs that drop below 40%.</div></li>
+                <li><span class="e">🧽</span><div><b>Clean</b> robots scrub dirty restrooms.</div></li>
+                <li><span class="e">🛡️</span><div><b>Ranger</b> robots catch escaped creatures for free and repair broken fences.</div></li>
+                <li><span class="e">🚪</span><div>Robots walk, so every pen needs a <b>Gate</b> for them to get in.</div></li>
+            </ul>
+        </div>
+
+        <div class="help-page" id="help-goals">
+            <ul>
+                <li><span class="e">🔒</span><div>New creatures <b>unlock</b> as your ⭐ rating and total guests grow. Once unlocked, they stay unlocked.</div></li>
+                <li><span class="e">🗺️</span><div>Reach <b>⭐ 3.5 and $20,000</b> at the same time to unlock new land with ❄️ snow, 🔥 embers, and new creatures!</div></li>
+                <li><span class="e">🐉</span><div>The <b>Dragon</b> is the last and rarest creature. It unlocks after the new land, at <b>⭐ 4.0 and 600 guests</b>.</div></li>
+                <li><span class="e">📋</span><div>Tap 💾 any time to see your goals and how close you are.</div></li>
+            </ul>
+        </div>
 
         <button class="big-btn" onclick="toggleHelpModal(false)">Let's build! ✨</button>
+        <div class="help-version">Mythic Menagerie <span class="game-version"></span></div>
     </div>
+</div>
+
+<!-- ===== Passcode (the dev menu is behind this) ===== -->
+<div id="passcode-modal" onclick="if (event.target === this) closePasscode()">
+    <div class="card" style="max-width:320px;text-align:center">
+        <h2>🔐 Developer</h2>
+        <div style="font-size:14px;color:var(--muted)">Enter the passcode</div>
+        <input id="passcode-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+               onkeydown="if (event.key === 'Enter') submitPasscode()">
+        <div id="passcode-error" style="min-height:18px;margin-top:6px;font-size:13px;color:var(--danger)"></div>
+        <button class="big-btn" onclick="submitPasscode()">Unlock</button>
+        <button class="big-btn secondary" onclick="closePasscode()">Cancel</button>
+    </div>
+</div>
+
+<!-- ===== Dev menu (cheats for testing). Buttons call dev functions in the script. ===== -->
+<div id="dev-modal" onclick="if (event.target === this) toggleDevMenu(false)">
+    <div class="card">
+        <h2>🛠️ Dev Menu</h2>
+        <div class="dev-note">Testing tools. Changes save like normal play.</div>
+
+        <h3>💰 Money</h3>
+        <div class="dev-row">
+            <button onclick="devMoney(1000)">+$1k</button>
+            <button onclick="devMoney(10000)">+$10k</button>
+            <button onclick="devMoney(100000)">+$100k</button>
+            <button onclick="devMoney(-state.money)">$0</button>
+        </div>
+
+        <h3>⭐ Star rating</h3>
+        <div class="dev-row" id="dev-stars">
+            <button data-stars="auto" onclick="devStars(null)">Auto</button>
+            <button data-stars="1" onclick="devStars(1)">1</button>
+            <button data-stars="2" onclick="devStars(2)">2</button>
+            <button data-stars="3" onclick="devStars(3)">3</button>
+            <button data-stars="3.5" onclick="devStars(3.5)">3.5</button>
+            <button data-stars="4" onclick="devStars(4)">4</button>
+            <button data-stars="5" onclick="devStars(5)">5</button>
+        </div>
+        <div class="dev-note">A set rating holds until you pick Auto or reload the page.</div>
+
+        <h3>🔓 Unlocks</h3>
+        <div class="dev-row">
+            <button onclick="devUnlockCreatures()">All creatures</button>
+            <button onclick="devUnlockRobots()">Robots</button>
+            <button onclick="devUnlockLand()">New land</button>
+            <button onclick="devGuests(100)">+100 guests</button>
+        </div>
+
+        <h3>⏩ Time</h3>
+        <div class="dev-row" id="dev-speed">
+            <button data-speed="0" onclick="devSpeed(0)">⏸</button>
+            <button data-speed="1" onclick="devSpeed(1)">1x</button>
+            <button data-speed="2" onclick="devSpeed(2)">2x</button>
+            <button data-speed="5" onclick="devSpeed(5)">5x</button>
+            <button data-speed="10" onclick="devSpeed(10)">10x</button>
+        </div>
+        <div class="dev-row" style="margin-top:6px">
+            <button onclick="devSkipDay()">🌅 Next morning</button>
+            <button onclick="devNight()">🌙 Jump to night</button>
+        </div>
+
+        <h3>🐾 Creatures</h3>
+        <div class="dev-row">
+            <button onclick="devFeedAll()">❤️ Feed &amp; calm all</button>
+            <button onclick="devStarveAll()">😫 Make all hungry</button>
+            <button onclick="devHatchAll()">🐣 Hatch eggs</button>
+            <button onclick="devRecaptureAll()">💤 Recapture all</button>
+        </div>
+
+        <h3>🧹 Park</h3>
+        <div class="dev-row">
+            <button onclick="devCleanAll()">🧽 Clean restrooms</button>
+            <button onclick="devRefillAll()">🍎 Refill troughs</button>
+            <button onclick="devFixFences()">🧱 Fix fences</button>
+        </div>
+
+        <h3>⚠️ Danger zone</h3>
+        <div class="dev-row">
+            <button class="danger" id="dev-reset" onclick="devResetSave()">🗑️ Erase save</button>
+            <button onclick="devLock()">🔒 Lock dev menu</button>
+        </div>
+
+        <button class="big-btn" style="background:#2f8a57" onclick="toggleDevMenu(false)">Done</button>
+    </div>
+</div>
+
+<!-- ===== Main menu (title screen) ===== -->
+<div id="main-menu">
+    <div class="menu-float" style="top:9%;left:8%"><svg class="art"><use href="#art-fairy"/></svg></div>
+    <div class="menu-float" style="top:14%;right:9%;animation-delay:-1.3s"><svg class="art"><use href="#art-dragon"/></svg></div>
+    <div class="menu-float" style="bottom:12%;left:10%;animation-delay:-2.1s"><svg class="art"><use href="#art-gnome"/></svg></div>
+    <div class="menu-float" style="bottom:15%;right:11%;animation-delay:-0.7s"><svg class="art"><use href="#art-jackalope"/></svg></div>
+
+    <div class="menu-card">
+        <div class="menu-logo"><svg class="art"><use href="#art-unicorn"/></svg></div>
+        <h1>Mythic <span>Menagerie</span></h1>
+        <p class="tagline">Build a park for magical creatures</p>
+        <button class="big-btn" id="menu-continue" onclick="menuContinue()">▶ Continue<small id="menu-continue-info"></small></button>
+        <button class="big-btn secondary" id="menu-new" onclick="menuNewPark()">🌱 New Park</button>
+        <button class="big-btn secondary" onclick="toggleHelpModal(true)">❓ How to Play</button>
+        <button class="big-btn secondary" id="menu-sound" onclick="toggleSound()">🔊 Sound: On</button>
+    </div>
+
+    <div id="version-hint"></div>
+    <button id="version-label" onclick="tapVersion()"><span class="game-version"></span></button>
 </div>
 
 <!-- ===== Park menu: save / new park ===== -->
@@ -1684,6 +1959,7 @@
         <div class="save-note" id="save-note">Not saved yet</div>
         <button class="big-btn" onclick="saveGame(true)">💾 Save now</button>
         <button class="big-btn danger-btn" id="btn-new-park" onclick="startNewPark()">🌱 Start a new park</button>
+        <button class="big-btn secondary" onclick="openMainMenu()">🏠 Main menu</button>
         <button class="big-btn secondary" onclick="toggleParkModal(false)">Back to my park</button>
     </div>
 </div>
@@ -1807,6 +2083,21 @@
     // Each robot gets a name so you can tell them apart in the Robots panel
     const ROBOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Widget', 'Rivet', 'Pixel', 'Cog', 'Zap', 'Dynamo', 'Beep'];
     const SAVE_KEY = 'mythic-menagerie-save-v1';
+
+    /* ----- Version & dev menu -----
+       GAME_VERSION shows at the bottom of the main menu. Bump it when you release.
+       The dev menu opens when you tap the version 7 times and type the passcode.
+       The passcode itself is NOT in this file (anyone can read a website's code).
+       We keep a SHA-256 "fingerprint" of SALT + passcode instead: the game
+       fingerprints what you type and checks that the two match.
+       To change the passcode, run this in a terminal and paste the result below:
+           printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
+       (A short code could still be guessed by a determined person, so this is
+       a lock for curious players, not real security.) */
+    const GAME_VERSION = 'v1.9.0';
+    const DEV_TAPS_NEEDED = 7;
+    const DEV_PASSCODE_SALT = 'mythic-menagerie:';
+    const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
 
     /* Every creature in the game.
        upkeep  = dollars charged once per in-game day (at dawn)
@@ -2061,10 +2352,17 @@
             logMessage('Welcome! Build paths from the ⛩️ gate and fence in your creatures.');
         }
 
-        // Show the help window the first time someone plays
-        let seenHelp = false;
-        try { seenHelp = localStorage.getItem('mm-seen-help') === '1'; } catch (e) {}
-        if (!seenHelp) toggleHelpModal(true);
+        // Show the version everywhere it appears
+        document.querySelectorAll('.game-version').forEach(el => el.textContent = GAME_VERSION);
+        try { if (sessionStorage.getItem('mm-dev-ok') === '1') document.body.classList.add('dev-on'); } catch (e) {}
+
+        /* Open on the main menu. The one exception: right after "New Park"
+           reloaded the page, go straight into the fresh park. */
+        hasSave = loaded;
+        let skipMenu = false;
+        try { skipMenu = sessionStorage.getItem('mm-skip-menu') === '1'; sessionStorage.removeItem('mm-skip-menu'); } catch (e) {}
+        if (skipMenu) showHelpFirstTime();
+        else openMainMenu(true);
 
         // Start the game loop. The browser calls gameFrame about 60 times a second.
         requestAnimationFrame(gameFrame);
@@ -2751,7 +3049,7 @@
         const realDt = Math.min(0.25, (now - lastFrameTime) / 1000);
         lastFrameTime = now;
 
-        const gameDt = realDt * state.gameSpeed;   // 0 when paused, double at 2x
+        const gameDt = menuOpen ? 0 : realDt * state.gameSpeed;   // 0 when paused or in the menu, double at 2x
         state.dayTimer += gameDt;
         stepClock += gameDt;
 
@@ -3808,6 +4106,7 @@
         state.ratingParts = parts;
         const score = 1 + parts.creatures + parts.guests + parts.facilities + parts.safety;
         state.rating = Math.max(0.5, Math.min(5.0, Number(score.toFixed(1))));
+        if (devStarsOverride !== null) state.rating = devStarsOverride;   // the dev menu is holding the rating
         if ($('rating-modal').classList.contains('show')) renderRatingPanel();
     }
 
@@ -4670,26 +4969,375 @@
     }
 
     /* =========================================================================
+       MAIN MENU
+       The menu covers the park when the game opens. While it's open the park
+       is on hold (gameFrame sees menuOpen and stops the clock).
+       ========================================================================= */
+    let menuOpen = false;
+    let hasSave = false;            // set in init(): did we load a saved park?
+
+    function openMainMenu(atStartup = false) {
+        // Close any pop-up windows first so the menu is on top
+        ['park-modal', 'robot-modal', 'rating-modal'].forEach(id => $(id).classList.remove('show'));
+        menuOpen = true;
+        if (!atStartup) {
+            // Coming back from the park: save it, so "Continue" brings you right back
+            saveGame(false);
+            try { hasSave = !!localStorage.getItem(SAVE_KEY); } catch (e) {}
+        }
+        renderMainMenu();
+        $('main-menu').classList.add('show');
+    }
+
+    function closeMainMenu() {
+        menuOpen = false;
+        $('main-menu').classList.remove('show');
+        lastFrameTime = null;      // so the clock doesn't jump forward by the time spent in the menu
+    }
+
+    function renderMainMenu() {
+        const cont = $('menu-continue');
+        cont.style.display = hasSave ? '' : 'none';
+        if (hasSave) {
+            const money = state.money >= 10000 ? `$${Math.round(state.money / 1000)}k` : `$${state.money.toLocaleString()}`;
+            const n = state.creatures.length;
+            $('menu-continue-info').textContent = `Day ${state.day} · ${money} · ${n} creature${n === 1 ? '' : 's'} · ⭐ ${state.rating.toFixed(1)}`;
+        }
+        // No save yet? Then "New Park" is the big main button.
+        const btn = $('menu-new');
+        btn.classList.toggle('secondary', hasSave);
+        resetMenuNewButton();
+        updateMenuSound();
+    }
+
+    function updateMenuSound() {
+        $('menu-sound').textContent = state.soundEnabled ? '🔊 Sound: On' : '🔇 Sound: Off';
+    }
+
+    function menuContinue() {
+        playSound('build');
+        closeMainMenu();
+    }
+
+    /* New Park: if there's a saved park, it asks twice (it erases the save).
+       After erasing we reload the page, and a note in sessionStorage tells
+       the reloaded page to skip the menu and go straight into the new park. */
+    let menuNewTimer = null;
+    function menuNewPark() {
+        if (!hasSave) {                       // the fresh park is already waiting under the menu
+            playSound('build');
+            closeMainMenu();
+            showHelpFirstTime();
+            return;
+        }
+        const btn = $('menu-new');
+        if (!btn.classList.contains('confirm')) {
+            btn.classList.add('confirm', 'danger-btn');
+            btn.textContent = '⚠️ Tap again to erase your park';
+            clearTimeout(menuNewTimer);
+            menuNewTimer = setTimeout(resetMenuNewButton, 4000);
+            return;
+        }
+        resettingPark = true;
+        try {
+            localStorage.removeItem(SAVE_KEY);
+            sessionStorage.setItem('mm-skip-menu', '1');
+        } catch (e) {}
+        location.reload();
+    }
+
+    function resetMenuNewButton() {
+        clearTimeout(menuNewTimer);
+        const btn = $('menu-new');
+        btn.classList.remove('confirm', 'danger-btn');
+        btn.textContent = hasSave ? '🌱 New Park' : '🌱 Start your park';
+    }
+
+    function showHelpFirstTime() {
+        let seenHelp = false;
+        try { seenHelp = localStorage.getItem('mm-seen-help') === '1'; } catch (e) {}
+        if (!seenHelp) toggleHelpModal(true);
+    }
+
+    /* =========================================================================
+       HELP TABS
+       ========================================================================= */
+    function showHelpPage(page) {
+        document.querySelectorAll('#help-tabs button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+        document.querySelectorAll('.help-page').forEach(p => p.classList.toggle('active', p.id === `help-${page}`));
+        if (page === 'creatures') renderHelpCreatures();
+    }
+
+    const GROUND_NAMES = { any: '🌿 Any ground', meadow: '🌾 Meadow', snow: '❄️ Snow', ember: '🔥 Embers' };
+
+    // One card per creature, built from the CREATURES list
+    function renderHelpCreatures() {
+        $('help-creature-list').innerHTML = CREATURES.map(def => {
+            const unlocked = state.unlockedCreatures.has(def.name);
+            const tags = [
+                `$${def.cost.toLocaleString()}`,
+                `${def.minPen}+ squares`,
+                GROUND_NAMES[def.habitat] || def.habitat,
+                def.diet === 'meat' ? '🍖 Meat' : '🍎 Fruit',
+                `🥚 ${def.hatch}s`,
+                `-$${def.upkeep.toLocaleString()}/day`
+            ];
+            if (def.strong) tags.push('💪 Can break out');
+            const status = unlocked ? '<div class="status ok">✅ Unlocked</div>'
+                : `<div class="status">🔒 Needs ${requirementText(def)}</div>`;
+            return `<div class="creature-card ${unlocked ? '' : 'locked'}">
+                <div class="pic">${art(def.art)}</div>
+                <div><b>${def.name}</b>
+                    <div class="tags">${tags.map(t => `<span>${t}</span>`).join('')}</div>
+                    ${status}
+                </div></div>`;
+        }).join('');
+    }
+
+    /* =========================================================================
+       DEV MENU
+       Tap the version on the main menu 7 times, then type the passcode.
+       Once unlocked it stays unlocked until you close the browser tab
+       (sessionStorage forgets when the tab closes; localStorage never does).
+       ========================================================================= */
+    let versionTaps = 0;
+    let versionTapTimer = null;
+    let devStarsOverride = null;    // a number while the dev menu is holding the rating, else null
+
+    function tapVersion() {
+        versionTaps++;
+        clearTimeout(versionTapTimer);
+        versionTapTimer = setTimeout(() => { versionTaps = 0; $('version-hint').classList.remove('show'); }, 1500);
+        const left = DEV_TAPS_NEEDED - versionTaps;
+        const hint = $('version-hint');
+        if (left > 0 && versionTaps >= 3) {
+            hint.textContent = `${left} more tap${left === 1 ? '' : 's'}...`;
+            hint.classList.add('show');
+        }
+        if (left <= 0) {
+            versionTaps = 0;
+            hint.classList.remove('show');
+            let ok = false;
+            try { ok = sessionStorage.getItem('mm-dev-ok') === '1'; } catch (e) {}
+            if (ok) toggleDevMenu(true);
+            else openPasscode();
+        }
+    }
+
+    function openPasscode() {
+        $('passcode-input').value = '';
+        $('passcode-error').textContent = '';
+        $('passcode-modal').classList.add('show');
+        setTimeout(() => $('passcode-input').focus(), 50);
+    }
+
+    function closePasscode() {
+        $('passcode-modal').classList.remove('show');
+    }
+
+    // Turns text into its SHA-256 fingerprint (64 hex characters)
+    async function sha256(text) {
+        const bytes = new TextEncoder().encode(text);
+        const hash = await crypto.subtle.digest('SHA-256', bytes);
+        return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function submitPasscode() {
+        const typed = $('passcode-input').value;
+        if (!window.crypto || !crypto.subtle) {
+            // Browsers only allow this on https:// or localhost (not a file opened from disk)
+            $('passcode-error').textContent = 'Open the online version to use the dev menu.';
+            return;
+        }
+        const match = (await sha256(DEV_PASSCODE_SALT + typed)) === DEV_PASSCODE_HASH;
+        if (!match) {
+            const card = $('passcode-modal').querySelector('.card');
+            card.classList.remove('shake');
+            void card.offsetWidth;            // restarts the shake animation
+            card.classList.add('shake');
+            $('passcode-error').textContent = 'Nope! Try again.';
+            $('passcode-input').value = '';
+            playSound('error');
+            return;
+        }
+        try { sessionStorage.setItem('mm-dev-ok', '1'); } catch (e) {}
+        closePasscode();
+        playSound('unlock');
+        toggleDevMenu(true);
+    }
+
+    function toggleDevMenu(show) {
+        $('dev-modal').classList.toggle('show', show);
+        if (show) {
+            document.body.classList.add('dev-on');
+            updateDevButtons();
+        }
+    }
+
+    function devLock() {
+        try { sessionStorage.removeItem('mm-dev-ok'); } catch (e) {}
+        devStars(null);
+        document.body.classList.remove('dev-on');
+        toggleDevMenu(false);
+        logMessage('🔒 Dev menu locked.');
+    }
+
+    // Light up the buttons that match the current speed and star setting
+    function updateDevButtons() {
+        document.querySelectorAll('#dev-speed button').forEach(b => b.classList.toggle('on', Number(b.dataset.speed) === state.gameSpeed));
+        const want = devStarsOverride === null ? 'auto' : String(devStarsOverride);
+        document.querySelectorAll('#dev-stars button').forEach(b => b.classList.toggle('on', b.dataset.stars === want));
+    }
+
+    // Every dev action ends with this: redraw, save, and say what happened
+    function devDone(msg) {
+        updateUI();
+        updateGoalPill();
+        updateDevButtons();
+        if (msg) logMessage(`🛠️ ${msg}`);
+        playSound('coin');
+        saveGame(false);
+        hasSave = true;
+    }
+
+    function devMoney(amount) {
+        state.money = Math.max(0, state.money + amount);
+        devDone(amount >= 0 ? `+$${amount.toLocaleString()}` : 'Money set to $0');
+    }
+
+    function devStars(stars) {
+        devStarsOverride = stars;
+        calculateParkRating();
+        checkCreatureUnlocks();
+        devDone(stars === null ? 'Rating back to normal' : `Rating held at ⭐ ${stars}`);
+    }
+
+    function devGuests(n) {
+        state.totalGuests += n;
+        checkCreatureUnlocks();
+        devDone(`+${n} guests counted (${state.totalGuests} total)`);
+    }
+
+    function devUnlockCreatures() {
+        CREATURES.forEach(def => state.unlockedCreatures.add(def.name));
+        updateCreatureButtons();
+        devDone(state.mapExpanded ? 'All creatures unlocked' : 'All creatures unlocked (unlock the new land for snow and embers)');
+    }
+
+    function devUnlockRobots() {
+        STARTER_CREATURES.forEach(c => state.enclosedSpeciesEver.add(c.name));
+        checkWorkerUnlock();
+        updateUnlockTrackerUI();
+        devDone('Robots unlocked');
+    }
+
+    function devUnlockLand() {
+        if (state.mapExpanded) { devDone('The new land is already open'); return; }
+        toggleDevMenu(false);
+        expandMap();      // shows the "New land discovered!" window
+        devDone();
+    }
+
+    function devSpeed(speed) {
+        state.gameSpeed = speed;
+        applySpeedUI();
+        devDone(speed === 0 ? 'Paused' : `Speed ${speed}x`);
+    }
+
+    function devSkipDay() {
+        advanceDay();
+        devDone();
+    }
+
+    function devNight() {
+        state.dayTimer = Math.max(state.dayTimer, state.dayDuration * 0.82);
+        devDone('Jumped to night');
+    }
+
+    function devFeedAll() {
+        state.creatures.forEach(c => { c.hunger = 0; c.stress = 0; });
+        devDone('Every creature is fed and calm');
+    }
+
+    function devStarveAll() {
+        state.creatures.forEach(c => { if (!(c.hatchIn > 0)) c.hunger = 95; });
+        devDone('Every creature is starving');
+    }
+
+    function devHatchAll() {
+        let n = 0;
+        state.creatures.forEach(c => {
+            if (c.hatchIn > 0) { c.hatchIn = 0; hatchCreature(c); n++; }
+        });
+        devDone(`Hatched ${n} egg${n === 1 ? '' : 's'}`);
+    }
+
+    function devRecaptureAll() {
+        const loose = state.creatures.filter(c => c.escaped);
+        loose.forEach(c => captureCreature(c, 'robot'));     // 'robot' = free, no fee
+        devDone(`Recaptured ${loose.length}`);
+    }
+
+    function devCleanAll() {
+        forEachTileXY((t, x, y) => { if (t.type === 'restroom' && t.dirt > 0) { t.dirt = 0; renderTile(x, y); } });
+        devDone('All restrooms sparkling');
+    }
+
+    function devRefillAll() {
+        forEachTileXY((t, x, y) => { if (t.type === 'food') { t.foodLevel = 100; renderTile(x, y); } });
+        devDone('All troughs full');
+    }
+
+    function devFixFences() {
+        forEachTileXY((t, x, y) => { if (t.type === 'broken') t.type = 'fence'; });
+        renderGrid();
+        recheckAllEnclosures();
+        devDone('All fences repaired');
+    }
+
+    function forEachTileXY(fn) {
+        state.grid.forEach((row, y) => row.forEach((t, x) => fn(t, x, y)));
+    }
+
+    let devResetTimer = null;
+    function devResetSave() {
+        const btn = $('dev-reset');
+        if (!btn.classList.contains('confirm')) {
+            btn.classList.add('confirm');
+            btn.textContent = '⚠️ Tap again';
+            clearTimeout(devResetTimer);
+            devResetTimer = setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = '🗑️ Erase save'; }, 4000);
+            return;
+        }
+        resettingPark = true;
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+        location.reload();      // comes back to the main menu with a fresh park
+    }
+
+    /* =========================================================================
        CONTROLS & UTILITIES
        ========================================================================= */
     function toggleSpeed() {
-        state.gameSpeed = (state.gameSpeed + 1) % 3;
+        state.gameSpeed = state.gameSpeed >= 2 ? 0 : state.gameSpeed + 1;   // 5x/10x (dev menu) go back to paused
         applySpeedUI();
     }
 
     function applySpeedUI() {
         const labels = [['pause', 'Paused'], ['play', '1x'], ['fast', '2x']];
-        $('speed-icon').innerHTML = uiIcon(labels[state.gameSpeed][0]);
-        $('speed-label').textContent = labels[state.gameSpeed][1];
+        const [icon, label] = labels[state.gameSpeed] || ['fast', `${state.gameSpeed}x`];   // dev speeds: 5x, 10x
+        $('speed-icon').innerHTML = uiIcon(icon);
+        $('speed-label').textContent = label;
     }
 
     function toggleSound() {
         state.soundEnabled = !state.soundEnabled;
         $('btn-sound').innerHTML = uiIcon(state.soundEnabled ? 'sound' : 'mute');
+        updateMenuSound();
     }
 
     function toggleHelpModal(show) {
         $('help-modal').classList.toggle('show', show);
+        if (show) renderHelpCreatures();
         if (!show) {
             try { localStorage.setItem('mm-seen-help', '1'); } catch (e) {}
         }
