@@ -392,6 +392,24 @@
             overflow: hidden;
         }
         .food-level i { display: block; height: 100%; background: #ffd34d; }
+        .tile.meat-trough .food-level i { background: #e5484d; }
+        .tile.meat-trough .trough { background: linear-gradient(180deg, #8f8a94, #5d5866); }   /* a grey stone tray for meat */
+        /* An empty trough stays put, with a little "refill me" sign that bobs */
+        .refill-sign {
+            position: absolute; left: 50%; top: 2px;
+            transform: translateX(-50%);
+            font: 800 9px/1 system-ui, sans-serif; color: #fff;
+            background: #e5484d; border: 1.5px solid #2b2140; border-radius: 6px;
+            padding: 2px 3px;
+            animation: refill-bob 1.4s ease-in-out infinite;
+        }
+        @keyframes refill-bob { 50% { transform: translate(-50%, -2px); } }
+
+        /* ----- Guest view overlay (the 👁️ button) -----
+           Squares guests can see from a path stay bright; everything else is shaded. */
+        #grid.show-view .tile.out-of-view { filter: brightness(0.55) saturate(0.6); }
+        #grid.show-view .tile.out-of-view.habitat { filter: brightness(0.45) saturate(0.4) sepia(0.3); }
+        .round-btn.on { background: #ffd34d; color: #2b2140; }
 
         /* ----- Restroom: a little hut with a blue roof and a clean/dirty meter ----- */
         .hut {
@@ -1443,6 +1461,22 @@
     <ellipse cx="17" cy="27" rx="2.5" ry="1.8" fill="#fff" opacity=".5"/>
 </symbol>
 
+<!-- Meat tool icon: a stone tray of drumsticks (for Yeti, Imp and Dragon) -->
+<symbol id="art-meat" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M20 26 L12 12" stroke-width="7"/><path d="M20 26 L12 12" stroke="#fff6e8" stroke-width="2.5"/>
+        <circle cx="9" cy="11" r="3.6" fill="#fff6e8"/><circle cx="13" cy="7.5" r="3.6" fill="#fff6e8"/>
+        <path d="M44 26 L52 12" stroke-width="7"/><path d="M44 26 L52 12" stroke="#fff6e8" stroke-width="2.5"/>
+        <circle cx="55" cy="11" r="3.6" fill="#fff6e8"/><circle cx="51" cy="7.5" r="3.6" fill="#fff6e8"/>
+        <ellipse cx="22" cy="30" rx="11" ry="9" fill="#c8553d" transform="rotate(-30 22 30)"/>
+        <ellipse cx="42" cy="30" rx="11" ry="9" fill="#e0703f" transform="rotate(30 42 30)"/>
+        <path d="M5 34 H59 L54 55 Q53 58 50 58 H14 Q11 58 10 55 Z" fill="#8f8a94"/>
+        <path d="M8 44 H56" fill="none" stroke-width="2"/>
+    </g>
+    <ellipse cx="18" cy="26" rx="3" ry="2" fill="#fff" opacity=".45"/>
+    <ellipse cx="40" cy="25" rx="2.5" ry="1.8" fill="#fff" opacity=".45"/>
+</symbol>
+
 <!-- Restroom: a cozy cottage with a round door -->
 <symbol id="art-restroom" viewBox="0 0 64 64">
     <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
@@ -1478,6 +1512,12 @@
     <path d="M12 7 Q12.5 3.5 14.5 2" stroke="#2b2140" stroke-width="1.6" fill="none" stroke-linecap="round"/>
     <path d="M14 4 Q18 2.5 19 5 Q16 6.5 14 4 Z" fill="#4fae4f"/>
     <ellipse cx="7.5" cy="10.5" rx="1.6" ry="2.2" fill="#fff" opacity=".6"/>
+</symbol>
+<symbol id="art-drumstick" viewBox="0 0 24 24">
+    <path d="M4 13 C1 8 6 2 11.5 4.5 C14.5 6 15.5 9 14 12 L17 15 L13.5 16.5 L11 14 C8.5 15.5 5.5 15 4 13 Z" fill="#c8553d" stroke="#2b2140" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="18.5" cy="16" r="2.3" fill="#fff6e8" stroke="#2b2140" stroke-width="1.4"/>
+    <circle cx="15.5" cy="19" r="2.3" fill="#fff6e8" stroke="#2b2140" stroke-width="1.4"/>
+    <ellipse cx="7" cy="7.5" rx="1.8" ry="1.3" fill="#fff" opacity=".55"/>
 </symbol>
 <symbol id="art-shield" viewBox="0 0 24 24">
     <path d="M12 2 L20.5 5 V11 C20.5 16 17 20 12 22 C7 20 3.5 16 3.5 11 V5 Z" fill="#f2b84b" stroke="#2b2140" stroke-width="1.6" stroke-linejoin="round"/>
@@ -1573,6 +1613,7 @@
             <button class="round-btn" onclick="zoomBy(1.25)" title="Zoom in">＋</button>
             <button class="round-btn" onclick="zoomBy(0.8)" title="Zoom out">－</button>
             <button class="round-btn" onclick="fitView()" title="Show whole park">⤢</button>
+            <button class="round-btn" id="btn-view" onclick="toggleViewOverlay()" title="Guest view: what guests can see from the paths">👁️</button>
         </div>
     </main>
 
@@ -1609,7 +1650,9 @@
             <li><span class="e">🛤️</span><div><b>Paths ($5)</b> from the ⛩️ gate let guests walk in and see your creatures.</div></li>
             <li><span class="e">🧱</span><div><b>Fences ($10)</b> must fully surround a creature. A closed pen turns dark green.</div></li>
             <li><span class="e">🚪</span><div><b>Gates ($40)</b> go into a fence. Robots walk now, so they need a gate to get into a pen. Creatures can't use gates.</div></li>
-            <li><span class="e">🍎</span><div><b>Food ($25)</b> inside a pen keeps creatures ❤️ happy.</div></li>
+            <li><span class="e">🍎</span><div><b>Food ($25)</b> inside a pen keeps creatures ❤️ happy. Empty troughs stay put: tap one to refill it.</div></li>
+            <li><span class="e">🍖</span><div><b>Meat ($40)</b> is for the fierce ones: Yeti, Imps and Dragons won't touch fruit.</div></li>
+            <li><span class="e">👁️</span><div>Guests only see <b>3 squares</b> from a path (2 at night), and not through restrooms. Tap 👁️ to see what's hidden.</div></li>
             <li><span class="e">🥚</span><div>New creatures arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
             <li><span class="e">🚨</span><div>Big creatures that stay starving or unhappy get <b>stressed</b> (😤) and can <b>smash a fence</b>! Tap an escaped creature to recapture it, then fix the fence with the Fence tool.</div></li>
             <li><span class="e">⭐</span><div>Tap the <b>⭐ rating</b> to see what's helping or hurting your park.</div></li>
@@ -1699,6 +1742,7 @@
         pengate: { name: 'Gate',         cost: 40,    icon: '🚪', art: 'pengate' },   // a door in a fence that only robots use
         path:   { name: 'Path',         cost: 5,     icon: '🛤️', art: 'path' },
         food:   { name: 'Food',         cost: 25,    icon: '🍎', art: 'food' },
+        meat:   { name: 'Meat',         cost: 40,    icon: '🍖', art: 'meat' },     // also a trough, but full of meat
         restroom: { name: 'Restroom',   cost: 150,   icon: '🚻', art: 'restroom' },
         clear:  { name: 'Clear',        cost: 0,     icon: '🧹', art: 'clear' },
         worker: { name: 'Robot',        cost: 10000, icon: '🤖', art: 'robot' }
@@ -1725,7 +1769,19 @@
         noRestroom: -1.5,       // each second a guest is desperate with nowhere to go
         bored: -0.5,            // each second after 15 seconds without seeing a creature
         leaveWhenMoodBelow: 15, // guests this grumpy storm out early
+        viewRange: 3,           // how many squares away a guest can see a creature in daylight
+        viewRangeNight: 2,      // ...and after dark, when it's harder to see
     };
+
+    /* ----- Food -----
+       Every trough holds one kind of food. Plant-eaters want fruit, and the fierce
+       creatures (Yeti, Imp, Dragon) only eat meat. An empty trough stays where it is
+       until you (or a Feed robot) refill it. */
+    const FOODS = {
+        fruit: { tool: 'food', name: 'fruit', icon: '🍎', art: 'apple' },
+        meat:  { tool: 'meat', name: 'meat',  icon: '🍖', art: 'drumstick' }
+    };
+    const TROUGH_LOW = 40;      // Feed robots top up troughs below this % when they're not busy
     const RESTROOM_DIRT_PER_USE = 2;     // 35 visits takes a restroom from spotless to filthy (70%)
     const AUTOSAVE_SECONDS = 20;
 
@@ -1762,22 +1818,59 @@
        strong  = true if it's big enough to smash a fence when stressed
        art     = which drawing to use (see the <symbol id="art-..."> list near the top of <body>)
        egg     = [shell color, spot color] for its egg
-       emoji   = still used in little text messages */
+       emoji   = still used in little text messages
+       diet    = 'meat' for meat-eaters (everyone else eats fruit) */
     const CREATURES = [
         { name: 'Gnome',     cost: 100,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: null, hatch: 8, strong: false },
         { name: 'Jackalope', cost: 150,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { stars: 1.5 }, hatch: 10, strong: false },
         { name: 'Fairy',     cost: 250,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { stars: 2.0, guests: 40 }, hatch: 15, strong: false },
         { name: 'Unicorn',   cost: 600,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 1125, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
         // New-land creatures
-        { name: 'Imp',       cost: 2000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1800, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true },
-        { name: 'Yeti',      cost: 3000, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2700, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true },
+        { name: 'Imp',       cost: 2000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1800, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true, diet: 'meat' },
+        { name: 'Yeti',      cost: 3000, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2700, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true, diet: 'meat' },
         { name: 'Centaur',   cost: 4500, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 3600, minPen: 20, habitat: 'meadow', unlock: { land: true }, hatch: 50, strong: true },
         // The grand finale: the Dragon is the LAST creature you unlock.
         // It needs the new land AND a 4-star park that 600 guests have visited.
-        { name: 'Dragon',    cost: 8000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 5400, minPen: 20, habitat: 'any', unlock: { land: true, stars: 4.0, guests: 600 }, hatch: 60, strong: true }
+        { name: 'Dragon',    cost: 8000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 5400, minPen: 20, habitat: 'any', unlock: { land: true, stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat' }
     ];
     // The starter species (everything before the new land) must all be enclosed to unlock Robot Workers
     const STARTER_CREATURES = CREATURES.filter(c => !c.unlock || !c.unlock.land);
+
+    /* ----- Trough helpers ----- */
+    // What a creature eats: 'meat' or 'fruit'
+    function dietOf(creature) {
+        const def = CREATURES.find(c => c.name === creature.name);
+        return (def && def.diet) || 'fruit';
+    }
+    // What's in a trough (old saves only had fruit)
+    function troughKind(tile) {
+        return tile.foodKind === 'meat' ? 'meat' : 'fruit';
+    }
+    // Is there food this creature can eat on this square?
+    function hasFoodFor(tile, kind) {
+        return tile.type === 'food' && tile.foodLevel > 0 && troughKind(tile) === kind;
+    }
+    /* What it costs to fill a trough back to 100%. Topping up a half-full trough
+       costs half price. Switching to the other food throws the old food out, so full price. */
+    function refillPrice(tile, kind) {
+        const full = TOOLS[FOODS[kind].tool].cost;
+        if (troughKind(tile) !== kind) return full;
+        return Math.max(5, Math.ceil(full * (100 - tile.foodLevel) / 100));
+    }
+    // Fill a trough with food (who = 'player' or 'robot'). Returns false if you can't afford it.
+    function fillTrough(x, y, kind, who) {
+        const tile = state.grid[y][x];
+        const price = refillPrice(tile, kind);
+        if (state.money < price) return false;
+        state.money -= price;
+        tile.foodLevel = 100;
+        tile.foodKind = kind;
+        renderTile(x, y);
+        popTile(x, y);
+        const icon = FOODS[kind].icon;
+        spawnFloatingText(x, y, who === 'robot' ? `🤖${icon} Refilled` : `${icon} -$${price}`, '#d97706');
+        return true;
+    }
 
     /* ----- Drawing helpers -----
        art('gnome') gives back a little <svg> that "stamps" the gnome drawing.
@@ -1789,7 +1882,7 @@
         return `<svg class="ui"><use href="#ui-${key}"/></svg>`;
     }
     // Status bubbles that have a hand-drawn version (others stay as emoji)
-    const BUBBLE_ART = { '❤️': 'heart', '🍎': 'apple', '🛡️': 'shield', '🧽': 'sponge' };
+    const BUBBLE_ART = { '❤️': 'heart', '🍎': 'apple', '🍖': 'drumstick', '🛡️': 'shield', '🧽': 'sponge' };
     // Guests are drawn from 3 body shapes and these color lists, so every visitor looks a bit different
     const GUEST_LOOKS = {
         kinds: ['a', 'b', 'c'],
@@ -2040,7 +2133,7 @@
             bar.appendChild(s);
         };
 
-        ['fence', 'pengate', 'path', 'food', 'restroom'].forEach(id => {
+        ['fence', 'pengate', 'path', 'food', 'meat', 'restroom'].forEach(id => {
             const t = TOOLS[id];
             addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
         });
@@ -2088,13 +2181,38 @@
             ? { icon: art(creature.art), name: creature.name, cost: creature.cost }
             : { icon: art(TOOLS[tool].art), name: TOOLS[tool].name, cost: TOOLS[tool].cost };
         let how = PAINT_TOOLS.includes(tool) ? 'drag to paint' : tool === 'pengate' ? 'tap a fence so robots can get in' : 'tap to place';
+        if (tool === 'food') how = 'for plant-eaters · tap a trough to refill';
+        if (tool === 'meat') how = 'for Yeti, Imp & Dragon · tap a trough to refill';
         if (creature) {
             const hab = HABITATS[creature.habitat];
             how = `pen ${creature.minPen}+ squares${creature.habitat === 'any' ? '' : ` of ${hab.icon} ${hab.name}`}`;
+            if (creature.diet === 'meat') how += ' · eats 🍖 meat';
         }
         const price = tool === 'clear' ? '50% refund' : `$${info.cost.toLocaleString()}`;
         $('tool-hint').innerHTML = `${info.icon} ${info.name} · ${price} <em>· ${how}</em>`;
         $('ghost').innerHTML = `<span>${info.icon}</span>`;
+    }
+
+    /* Tapping a trough: refill it, or (with the other food tool) swap its food.
+       Empty troughs don't vanish any more, so this is how you keep creatures fed. */
+    function tapTrough(x, y, tool) {
+        const tile = state.grid[y][x];
+        const kind = tool === 'meat' ? 'meat' : tool === 'food' ? 'fruit' : troughKind(tile);
+        const swapping = kind !== troughKind(tile);
+        if (!swapping && tile.foodLevel >= 100) {
+            spawnFloatingText(x, y, `${FOODS[kind].icon} Full!`, '#16a34a');
+            return;
+        }
+        const price = refillPrice(tile, kind);
+        if (!fillTrough(x, y, kind, 'player')) {
+            logMessage(`💸 Need $${price} to fill this trough!`);
+            spawnFloatingText(x, y, `Need $${price}`, '#ef4444');
+            playSound('error');
+            return;
+        }
+        if (swapping) logMessage(`${FOODS[kind].icon} This trough now holds ${FOODS[kind].name}.`);
+        playSound('build');
+        updateUI();
     }
 
     // Friendly name for what's on a square, for messages
@@ -2138,6 +2256,15 @@
         const replacingRestroom = state.inputMode === 'remodel' && TOOLS[tool] && tool !== 'restroom' && tool !== 'worker';
         if (tile.type === 'restroom' && tool !== 'clear' && !replacingRestroom) {
             if (!dragging) cleanRestroom(x, y, 'player');
+            return;
+        }
+
+        // TAPPING A TROUGH refills it (with any tool except Clear, a creature or a robot).
+        // With the Food or Meat tool you can also swap what kind of food is in it.
+        const isCreatureTool = CREATURES.some(c => c.name === tool);
+        const replacingTrough = state.inputMode === 'remodel' && TOOLS[tool] && tool !== 'food' && tool !== 'meat';
+        if (tile.type === 'food' && tool !== 'clear' && tool !== 'worker' && !isCreatureTool && !replacingTrough) {
+            if (!dragging) tapTrough(x, y, tool);
             return;
         }
 
@@ -2227,18 +2354,7 @@
         // INFRASTRUCTURE PLACEMENT (Fence, Path, Food, Restroom)
         if (TOOLS[tool]) {
             const cost = TOOLS[tool].cost;
-            if (tile.type === tool) {
-                // Tapping an existing food trough refills it
-                if (tool === 'food' && tile.foodLevel < 100 && state.money >= cost) {
-                    state.money -= cost;
-                    tile.foodLevel = 100;
-                    renderTile(x, y);
-                    spawnFloatingText(x, y, `🍎 Refilled!`, '#d97706');
-                    playSound('build');
-                    updateUI();
-                }
-                return;
-            }
+            if (tile.type === tool) return;
 
             /* PROTECTION: in normal Build mode you can only build on empty ground
                (or repair a broken fence with the Fence tool). Replacing something
@@ -2273,8 +2389,10 @@
             // Remodeling gives back half of what the old thing cost (like Clear does)
             const refund = occupied ? Math.floor((TOOLS[tile.type]?.cost || 10) * 0.5) : 0;
             state.money += refund - cost;
-            tile.type = tool;
-            tile.foodLevel = tool === 'food' ? 100 : 0;
+            const isTrough = tool === 'food' || tool === 'meat';
+            tile.type = isTrough ? 'food' : tool;          // Meat is a trough too, just with different food
+            tile.foodLevel = isTrough ? 100 : 0;
+            tile.foodKind = tool === 'meat' ? 'meat' : 'fruit';
             tile.dirt = 0;
 
             const net = cost - refund;
@@ -2284,6 +2402,7 @@
             renderAround(x, y);
             popTile(x, y);
             recheckAllEnclosures();
+            if (tool === 'meat') logMessage('🍖 Meat trough! Yeti, Imps and Dragons eat meat. Tap it to refill it when it runs out.');
             if (tool === 'pengate') logMessage('🚪 Gate built! Robots can now walk in and out of this pen. Creatures stay inside.');
             if (tool === 'restroom') {
                 const nextToPath = getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'path');
@@ -2751,9 +2870,10 @@
             }
 
             let targetTile = null;
+            const diet = dietOf(creature);      // 'fruit' or 'meat': they ignore the other kind
             if (creature.hunger >= 45) {
                 const searchPool = creature.isEnclosed ? creature.enclosureTiles : getNeighbors(creature.x, creature.y);
-                const foodTiles = searchPool.filter(pos => state.grid[pos.y][pos.x].type === 'food');
+                const foodTiles = searchPool.filter(pos => hasFoodFor(state.grid[pos.y][pos.x], diet));
                 if (foodTiles.length > 0) targetTile = foodTiles[0];
             }
 
@@ -2780,13 +2900,13 @@
             }
 
             const currentTile = state.grid[creature.y][creature.x];
-            if (currentTile.type === 'food' && creature.hunger > 20) {
+            if (hasFoodFor(currentTile, diet) && creature.hunger > 20) {
                 creature.hunger = Math.max(0, creature.hunger - 45);
-                currentTile.foodLevel -= 25;
-                spawnFloatingText(creature.x, creature.y, '😋 Nom!', '#16a34a');
-                if (currentTile.foodLevel <= 0) {
-                    currentTile.type = 'grass';
-                    currentTile.foodLevel = 0;
+                currentTile.foodLevel = Math.max(0, currentTile.foodLevel - 25);
+                spawnFloatingText(creature.x, creature.y, diet === 'meat' ? '😋 Chomp!' : '😋 Nom!', '#16a34a');
+                // The empty trough STAYS. It just needs refilling.
+                if (currentTile.foodLevel === 0) {
+                    logMessage(`🍽️ A ${FOODS[diet].name} trough in the ${creature.name} pen is empty. Tap it to refill!`);
                 }
                 renderTile(creature.x, creature.y);
             }
@@ -2992,39 +3112,84 @@
             warnNeedsGate(c);
             if (!worker.blockedBy) worker.blockedBy = c.name;
         }
-        if (!targetCreature) return false;
+        if (!targetCreature) return refillLowTrough(worker);
 
         worker.task = 'Feeding';
+        worker.target = null;
         if (robotMove(worker, step) || nextToCreature(targetCreature)(worker.x, worker.y)) {
             targetCreature.hunger = 0;
             updateCreatureDOM(targetCreature);
             spawnFloatingText(targetCreature.x, targetCreature.y, '🤖⚡ Fed!', '#3b82f6');
 
-            if (targetCreature.isEnclosed && state.money >= TOOLS.food.cost) {
-                const existingFood = targetCreature.enclosureTiles.find(pos => state.grid[pos.y][pos.x].type === 'food');
-                if (existingFood) {
-                    const fTile = state.grid[existingFood.y][existingFood.x];
-                    if (fTile.foodLevel < 80) {
-                        state.money -= TOOLS.food.cost;
-                        fTile.foodLevel = 100;
-                        renderTile(existingFood.x, existingFood.y);
-                        spawnFloatingText(existingFood.x, existingFood.y, '🍎 Auto-Refill', '#d97706');
-                    }
-                } else {
-                    const grassSpot = targetCreature.enclosureTiles.find(pos => state.grid[pos.y][pos.x].type === 'grass');
-                    if (grassSpot) {
-                        state.money -= TOOLS.food.cost;
-                        state.grid[grassSpot.y][grassSpot.x].type = 'food';
-                        state.grid[grassSpot.y][grassSpot.x].foodLevel = 100;
-                        renderAround(grassSpot.x, grassSpot.y);
-                        popTile(grassSpot.x, grassSpot.y);
-                        spawnFloatingText(grassSpot.x, grassSpot.y, '🍎 Auto-Placed', '#d97706');
-                    }
-                }
-            }
+            if (targetCreature.isEnclosed) stockPen(targetCreature);
             worker.cooldown = 2;
         }
         return true;
+    }
+
+    /* After feeding a creature, a robot makes sure its pen has a trough of the
+       RIGHT food: it tops one up, switches an empty wrong-food trough, or builds one. */
+    function stockPen(creature) {
+        const kind = dietOf(creature);
+        const troughs = creature.enclosureTiles.filter(p => state.grid[p.y][p.x].type === 'food');
+        const right = troughs.find(p => troughKind(state.grid[p.y][p.x]) === kind);
+        if (right) {
+            if (state.grid[right.y][right.x].foodLevel < 80) fillTrough(right.x, right.y, kind, 'robot');
+            return;
+        }
+        const emptyWrong = troughs.find(p => state.grid[p.y][p.x].foodLevel <= 0);
+        if (emptyWrong) { fillTrough(emptyWrong.x, emptyWrong.y, kind, 'robot'); return; }
+
+        const price = TOOLS[FOODS[kind].tool].cost;
+        const spot = creature.enclosureTiles.find(p => state.grid[p.y][p.x].type === 'grass'
+            && !state.creatures.some(c => c.x === p.x && c.y === p.y));
+        if (!spot || state.money < price) return;
+        state.money -= price;
+        Object.assign(state.grid[spot.y][spot.x], { type: 'food', foodLevel: 100, foodKind: kind });
+        renderAround(spot.x, spot.y);
+        popTile(spot.x, spot.y);
+        spawnFloatingText(spot.x, spot.y, `🤖${FOODS[kind].icon} New trough`, '#d97706');
+    }
+
+    /* When nobody is hungry, Feed robots walk to troughs that are running low
+       (under TROUGH_LOW %) and top them up. They only refill food that a creature
+       in that pen actually eats, and two robots won't chase the same trough. */
+    function refillLowTrough(worker) {
+        const claimed = new Set(state.workers.filter(w => w !== worker && w.target).map(w => w.target));
+        const wanted = new Map();   // "x,y" -> set of diets of the creatures in that pen
+        state.creatures.forEach(c => {
+            if (!c.isEnclosed || c.hatchIn > 0) return;
+            c.enclosureTiles.forEach(p => {
+                const key = `${p.x},${p.y}`;
+                if (!wanted.has(key)) wanted.set(key, new Set());
+                wanted.get(key).add(dietOf(c));
+            });
+        });
+        const low = [];
+        forEachTile((tile, x, y) => {
+            const key = `${x},${y}`;
+            if (tile.type !== 'food' || tile.foodLevel >= TROUGH_LOW || claimed.has(key)) return;
+            if (!wanted.has(key) || !wanted.get(key).has(troughKind(tile))) return;
+            if (state.money < refillPrice(tile, troughKind(tile))) return;
+            low.push({ x, y });
+        });
+        low.sort((a, b) => dist(worker, a) - dist(worker, b));
+        for (const t of low) {
+            const onTrough = (x, y) => x === t.x && y === t.y;
+            const step = robotRoute(worker, onTrough);
+            if (!step) continue;               // trough is in a pen with no gate
+            worker.target = `${t.x},${t.y}`;
+            worker.task = 'Refilling';
+            if (robotMove(worker, step) || onTrough(worker.x, worker.y)) {
+                const tile = state.grid[t.y][t.x];
+                fillTrough(t.x, t.y, troughKind(tile), 'robot');
+                worker.target = null;
+                worker.cooldown = 2;
+            }
+            return true;
+        }
+        worker.target = null;
+        return false;
     }
 
     /* CLEAN job: fly to the dirtiest restroom (if any is at least 25% dirty) and scrub it.
@@ -3150,6 +3315,7 @@
     // What a robot is up to, in words
     function robotStatus(w) {
         if (w.task === 'Feeding') return '🍎 Feeding a hungry creature';
+        if (w.task === 'Refilling') return '🍽️ Refilling a trough';
         if (w.task === 'Cleaning') return '🧽 Heading to a dirty restroom';
         if (w.task === 'Catching') return '🛡️ Chasing an escaped creature!';
         if (w.task === 'Repairing') return '🔨 Fixing a broken fence';
@@ -3395,10 +3561,86 @@
         }
     }
 
-    // Guests see every creature within about 2 squares, once per visit
+    /* =========================================================================
+       GUEST VIEW
+       Guests can only see so far: GUEST_RULES.viewRange squares in daylight
+       (viewRangeNight after dark). Restrooms are solid buildings, so they block
+       the view, but guests can look over fences. A pen far from any path is
+       hidden, and hidden creatures earn no tips!
+       ========================================================================= */
+    let showViewOverlay = false;      // is the 👁️ button switched on?
+    let visibleTiles = new Set();     // "x,y" squares guests can see from a path (kept fresh while it's on)
+
+    function isNight() { return state.dayTimer / state.dayDuration > 0.8; }
+    function currentViewRange() { return isNight() ? GUEST_RULES.viewRangeNight : GUEST_RULES.viewRange; }
+
+    /* Is the straight line between two squares blocked by a building?
+       We walk along the line in small steps and check each square we pass over. */
+    function lineOfSightClear(a, b) {
+        const steps = Math.ceil(dist(a, b) * 3);
+        for (let i = 1; i < steps; i++) {
+            const x = Math.round(a.x + (b.x - a.x) * i / steps);
+            const y = Math.round(a.y + (b.y - a.y) * i / steps);
+            if ((x === a.x && y === a.y) || (x === b.x && y === b.y)) continue;
+            if (state.grid[y][x].type === 'restroom') return false;
+        }
+        return true;
+    }
+
+    // Can someone standing at "from" see the square "to"? (+0.3 so the corners of the range count)
+    function canSee(from, to, range = currentViewRange()) {
+        return dist(from, to) <= range + 0.3 && lineOfSightClear(from, to);
+    }
+
+    // Every square a guest could see from SOME path square
+    function computeVisibleTiles(range = currentViewRange()) {
+        const seen = new Set();
+        const r = Math.ceil(range);
+        forEachTile((tile, px, py) => {
+            if (tile.type !== 'path' && tile.type !== 'entrance') return;
+            for (let y = Math.max(0, py - r); y <= Math.min(GRID_SIZE.h - 1, py + r); y++) {
+                for (let x = Math.max(0, px - r); x <= Math.min(GRID_SIZE.w - 1, px + r); x++) {
+                    const key = `${x},${y}`;
+                    if (!seen.has(key) && canSee({ x: px, y: py }, { x, y }, range)) seen.add(key);
+                }
+            }
+        });
+        return seen;
+    }
+
+    // Re-shade the map (only does work while the 👁️ overlay is on)
+    function refreshViewOverlay() {
+        if (!showViewOverlay) return;
+        visibleTiles = computeVisibleTiles();
+        for (let y = 0; y < GRID_SIZE.h; y++) {
+            for (let x = 0; x < GRID_SIZE.w; x++) {
+                tileElements[y][x].classList.toggle('out-of-view', !visibleTiles.has(`${x},${y}`));
+            }
+        }
+    }
+
+    function toggleViewOverlay() {
+        showViewOverlay = !showViewOverlay;
+        $('grid').classList.toggle('show-view', showViewOverlay);
+        $('btn-view').classList.toggle('on', showViewOverlay);
+        if (showViewOverlay) {
+            refreshViewOverlay();
+            logMessage(`👁️ Guests see ${currentViewRange()} squares from a path${isNight() ? ' (less at night)' : ''}. Dark = hidden.`);
+        }
+    }
+
+    // Creatures hidden from every path in daylight (for the ⭐ tips)
+    function hiddenCreatures() {
+        const daylight = computeVisibleTiles(GUEST_RULES.viewRange);
+        return state.creatures.filter(c => c.isEnclosed && !(c.hatchIn > 0)
+            && !c.enclosureTiles.some(p => daylight.has(`${p.x},${p.y}`)));
+    }
+
+    // Guests notice each creature they can SEE (in range, not behind a building) once per visit
     function lookAtCreatures(guest) {
+        const range = currentViewRange();
         state.creatures.forEach(c => {
-            if (guest.viewedCreatures.has(c.id) || dist(guest, c) > 2.3) return;
+            if (guest.viewedCreatures.has(c.id) || !canSee(guest, c, range)) return;
             guest.viewedCreatures.add(c.id);
             guest.sinceLastSight = 0;
 
@@ -3601,12 +3843,18 @@
         const loose = hatched.filter(c => !c.isEnclosed && !c.escaped);
         if (loose.length) tips.push(['❗', `${loose.length} creature${loose.length > 1 ? 's are' : ' is'} not fenced in.`]);
         const hungry = hatched.filter(c => c.isEnclosed && c.hunger >= 70);
-        if (hungry.length) tips.push(['🍎', `${hungry.length} creature${hungry.length > 1 ? 's are' : ' is'} hungry. Add food in their pens, or a 🍎 Feed robot.`]);
+        if (hungry.length) {
+            const meatEaters = [...new Set(hungry.filter(c => dietOf(c) === 'meat').map(c => c.name))];
+            tips.push(['🍎', `${hungry.length} creature${hungry.length > 1 ? 's are' : ' is'} hungry. Refill the troughs in their pens, or add a 🍎 Feed robot.`
+                + (meatEaters.length ? ` ${meatEaters.join(', ')} only eat${meatEaters.length > 1 ? '' : 's'} 🍖 meat!` : '')]);
+        }
         hatched.filter(c => c.isEnclosed && c.comfort !== 'ok').slice(0, 2).forEach(c => tips.push(['😣', comfortAdvice(c).replace(/^\S+\s/, '')]));
         const stressed = hatched.filter(c => (c.stress || 0) >= STRESS_RULES.showAt);
         if (stressed.length) tips.push(['😤', `${stressed.map(c => c.name).join(', ')} ${stressed.length > 1 ? 'are' : 'is'} stressed and might break out!`]);
         const p = state.ratingParts || {};
         if (p.facilities < 0) tips.push(['🚻', 'Build a restroom next to a path, and keep it clean.']);
+        const hidden = [...new Set(hiddenCreatures().map(c => c.name))];
+        if (hidden.length) tips.push(['🙈', `Guests can't see your ${hidden.join(', ')} from any path. Run a path within ${GUEST_RULES.viewRange} squares of the pen. Tap 👁️ on the map to check.`]);
         if (p.guests < 0) tips.push(['😕', 'Guests are grumpy. Put pens right next to paths so they can see creatures.']);
         if (tips.length === 0) {
             tips.push(state.creatures.length === 0
@@ -3732,8 +3980,12 @@
         } else if (tile.type === 'food') {
             const level = Math.max(0, Math.min(100, tile.foodLevel));
             const count = level > 60 ? 3 : level > 30 ? 2 : level > 0 ? 1 : 0;
-            const apples = art('apple').repeat(count);
-            html = `<i class="trough"></i><span class="apples">${apples}</span><span class="food-level"><i style="width:${level}%"></i></span>`;
+            const kind = troughKind(tile);
+            const food = art(FOODS[kind].art).repeat(count);       // 3, 2 or 1 apples (or drumsticks)
+            const sign = level <= 0 ? '<span class="refill-sign">EMPTY</span>' : '';
+            html = `<i class="trough"></i><span class="apples">${food}</span>${sign}<span class="food-level"><i style="width:${level}%"></i></span>`;
+            if (kind === 'meat') cls += ' meat-trough';
+            el.title = level <= 0 ? `Empty ${FOODS[kind].name} trough. Tap to refill.` : `${FOODS[kind].name[0].toUpperCase() + FOODS[kind].name.slice(1)} trough: ${Math.round(level)}% full. Tap to top it up.`;
         } else if (tile.type === 'restroom') {
             // Meter goes green → yellow → red as it gets dirtier. Flies show up when it's filthy.
             const dirt = Math.max(0, Math.min(100, tile.dirt || 0));
@@ -3747,6 +3999,7 @@
             el.title = 'Park Entrance Gate';
         }
 
+        if (showViewOverlay && !visibleTiles.has(`${x},${y}`)) cls += ' out-of-view';
         el.className = cls;
         el.innerHTML = html;
     }
@@ -3822,7 +4075,7 @@
         else if (creature.escaped) statusIcon = '🚨';
         else if (!creature.isEnclosed) statusIcon = '❗';
         else if ((creature.stress || 0) >= STRESS_RULES.showAt) statusIcon = '😤';
-        else if (creature.hunger >= 60) statusIcon = '🍎';
+        else if (creature.hunger >= 60) statusIcon = FOODS[dietOf(creature)].icon;   // 🍎 or 🍖
         else if (creature.comfort === 'cramped') statusIcon = '😣';
         else if (creature.comfort === 'wrongHome') statusIcon = HABITATS[def.habitat].wrongIcon;
         setBubble(el, statusIcon);
@@ -3877,6 +4130,7 @@
     }
 
     function updateUI() {
+        refreshViewOverlay();
         $('money').textContent = state.money.toLocaleString();
         $('guests').textContent = state.guests.length;
         const avgMood = averageGuestMood();
@@ -4197,6 +4451,7 @@
         const tool = state.selectedTool;
         const protectedSquare = TOOLS[tool] && tool !== 'clear' && tool !== 'worker' && type !== 'grass' && type !== tool
             && !(type === 'broken' && tool === 'fence') && !(tool === 'pengate' && (type === 'fence' || type === 'broken'))
+            && !(type === 'food' && tool === 'meat')
             && state.inputMode !== 'remodel';
         g.classList.toggle('bad', costOfTool(tool) > state.money || type === 'entrance' || protectedSquare);
     }
@@ -4248,7 +4503,7 @@
             totalGuests: state.totalGuests,
             mapExpanded: state.mapExpanded,
             nextEntityId,
-            grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, dirt: t.dirt || 0, terrain: t.terrain || 'meadow' }))),
+            grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, terrain: t.terrain || 'meadow' }))),
             creatures: state.creatures.map(c => ({
                 id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger,
                 hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0
@@ -4304,7 +4559,8 @@
         lastSaveTime = data.savedAt || null;
 
         data.grid.forEach((row, y) => row.forEach((t, x) => {
-            state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, dirt: t.dirt || 0, terrain: t.terrain || terrainFor(x, y) };
+            // foodKind is new: troughs in older saves were all fruit
+            state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : 'fruit', dirt: t.dirt || 0, terrain: t.terrain || terrainFor(x, y) };
         }));
 
         (data.creatures || []).forEach(saved => {
@@ -4340,6 +4596,14 @@
         // Make sure new things never reuse an old id
         const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id));
         nextEntityId = Math.max(data.nextEntityId || 1, maxId + 1);
+
+        // Parks saved before meat existed: remind the keeper their fierce creatures changed diet
+        const meatEaters = [...new Set(state.creatures.filter(c => dietOf(c) === 'meat').map(c => c.name))];
+        let hasMeat = false;
+        forEachTile(t => { if (t.type === 'food' && troughKind(t) === 'meat') hasMeat = true; });
+        if (meatEaters.length && !hasMeat) {
+            setTimeout(() => logMessage(`🍖 New: ${meatEaters.join(', ')} now only eat${meatEaters.length > 1 ? '' : 's'} meat! Put a 🍖 Meat trough in their pens.`), 1500);
+        }
         return true;
     }
 
