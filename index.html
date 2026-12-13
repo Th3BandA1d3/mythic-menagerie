@@ -1312,13 +1312,19 @@
         .paving {
             background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' fill='%23a98d68'/%3E%3Cg fill='%23e3cda4' stroke='%23f4e6c6' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M2 2 L24 1 L27 17 L19 25 L2 23 Z'/%3E%3Cpath d='M29 2 L52 3 L50 18 L30 17 Z'/%3E%3Cpath d='M55 2 L78 2 L79 20 L60 22 L54 15 Z'/%3E%3Cpath d='M2 27 L19 28 L23 45 L3 47 Z'/%3E%3Cpath d='M23 22 L31 20 L48 21 L50 38 L27 42 Z'/%3E%3Cpath d='M53 20 L63 25 L79 24 L78 45 L55 43 Z'/%3E%3Cpath d='M3 51 L24 49 L28 63 L22 78 L2 78 Z'/%3E%3Cpath d='M28 45 L50 42 L52 58 L31 62 Z'/%3E%3Cpath d='M55 47 L78 49 L78 66 L58 64 Z'/%3E%3Cpath d='M32 66 L52 62 L56 78 L26 79 Z'/%3E%3Cpath d='M59 68 L79 70 L79 79 L60 79 Z'/%3E%3C/g%3E%3Cg fill='%23d5ba8b'%3E%3Cpath d='M8 18 L22 16 L19 23 L4 22 Z'/%3E%3Cpath d='M34 13 L49 15 L48 17 L31 16 Z'/%3E%3Cpath d='M6 42 L20 40 L22 44 L5 46 Z'/%3E%3Cpath d='M31 37 L48 33 L49 37 L28 41 Z'/%3E%3Cpath d='M58 40 L77 39 L77 44 L56 42 Z'/%3E%3Cpath d='M6 72 L22 70 L22 77 L3 77 Z'/%3E%3Cpath d='M33 57 L50 54 L51 57 L32 61 Z'/%3E%3Cpath d='M60 61 L77 60 L77 65 L59 63 Z'/%3E%3C/g%3E%3Cg fill='%237d6447' opacity='.35'%3E%3Ccircle cx='13' cy='9' r='1'/%3E%3Ccircle cx='42' cy='9' r='.8'/%3E%3Ccircle cx='66' cy='33' r='1'/%3E%3Ccircle cx='38' cy='52' r='.9'/%3E%3Ccircle cx='12' cy='60' r='1'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 80px 80px;
             border: 0 solid #8f7350;
-            box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.35), inset 0 -3px 4px -2px rgba(60, 40, 15, 0.35);
+            background-origin: border-box;     /* stones line up even under a curb */
+            box-shadow: none;
         }
-        .tile.path::before {      /* a soft shadow on the grass around the path */
-            content: ''; position: absolute; inset: 3px;
-            border-radius: 12px;
-            box-shadow: 1px 2px 4px rgba(20, 50, 10, 0.35);
+        /* The curved inside corner where two paths meet: stones, a curved curb,
+           and a round "hole" (the mask) that lets the grass show through */
+        .fillet {
+            position: absolute;
+            z-index: 1;            /* above the next squares' path edges, which it covers */
             pointer-events: none;
+            background-image: radial-gradient(circle at var(--at), transparent 11.5px, #8f7350 12px, #8f7350 13.6px, transparent 14px), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' fill='%23a98d68'/%3E%3Cg fill='%23e3cda4' stroke='%23f4e6c6' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M2 2 L24 1 L27 17 L19 25 L2 23 Z'/%3E%3Cpath d='M29 2 L52 3 L50 18 L30 17 Z'/%3E%3Cpath d='M55 2 L78 2 L79 20 L60 22 L54 15 Z'/%3E%3Cpath d='M2 27 L19 28 L23 45 L3 47 Z'/%3E%3Cpath d='M23 22 L31 20 L48 21 L50 38 L27 42 Z'/%3E%3Cpath d='M53 20 L63 25 L79 24 L78 45 L55 43 Z'/%3E%3Cpath d='M3 51 L24 49 L28 63 L22 78 L2 78 Z'/%3E%3Cpath d='M28 45 L50 42 L52 58 L31 62 Z'/%3E%3Cpath d='M55 47 L78 49 L78 66 L58 64 Z'/%3E%3Cpath d='M32 66 L52 62 L56 78 L26 79 Z'/%3E%3Cpath d='M59 68 L79 70 L79 79 L60 79 Z'/%3E%3C/g%3E%3Cg fill='%23d5ba8b'%3E%3Cpath d='M8 18 L22 16 L19 23 L4 22 Z'/%3E%3Cpath d='M34 13 L49 15 L48 17 L31 16 Z'/%3E%3Cpath d='M6 42 L20 40 L22 44 L5 46 Z'/%3E%3Cpath d='M31 37 L48 33 L49 37 L28 41 Z'/%3E%3Cpath d='M58 40 L77 39 L77 44 L56 42 Z'/%3E%3Cpath d='M6 72 L22 70 L22 77 L3 77 Z'/%3E%3Cpath d='M33 57 L50 54 L51 57 L32 61 Z'/%3E%3Cpath d='M60 61 L77 60 L77 65 L59 63 Z'/%3E%3C/g%3E%3Cg fill='%237d6447' opacity='.35'%3E%3Ccircle cx='13' cy='9' r='1'/%3E%3Ccircle cx='42' cy='9' r='.8'/%3E%3Ccircle cx='66' cy='33' r='1'/%3E%3Ccircle cx='38' cy='52' r='.9'/%3E%3Ccircle cx='12' cy='60' r='1'/%3E%3C/g%3E%3C/svg%3E");
+            background-size: auto, 80px 80px;
+            -webkit-mask-image: radial-gradient(circle at var(--at), transparent 11.6px, #000 12px);
+            mask-image: radial-gradient(circle at var(--at), transparent 11.6px, #000 12px);
         }
         /* Lanterns stand beside some paths. They glow at night. */
         .lamp { position: absolute; width: 6px; height: 16px; z-index: 3; pointer-events: none; }
@@ -2400,7 +2406,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.0.0';
+    const GAME_VERSION = 'v2.0.1';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -4740,8 +4746,13 @@
 
     // Redraw a square AND its neighbours (their fences/paths may need to join up with it)
     function renderAround(x, y) {
-        renderTile(x, y);
-        getNeighbors(x, y).forEach(n => renderTile(n.x, n.y));
+        // Includes the 4 diagonal squares too: a path's curved corners depend on them
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx, ny = y + dy;
+                if (nx >= 0 && ny >= 0 && nx < GRID_SIZE.w && ny < GRID_SIZE.h) renderTile(nx, ny);
+            }
+        }
     }
 
     function renderTile(x, y) {
@@ -4779,18 +4790,7 @@
         } else if (tile.type === 'path') {
             // Paving reaches the edge where it joins another path, and has a grass border elsewhere
             const c = connections(x, y, ['path', 'entrance']);
-            const gap = 5, round = 12;
-            const left = c.w ? 0 : gap, top = c.n ? 0 : gap;
-            const style = [
-                `top:${top}px`, `right:${c.e ? 0 : gap}px`,
-                `bottom:${c.s ? 0 : gap}px`, `left:${left}px`,
-                `border-radius:${!c.n && !c.w ? round : 0}px ${!c.n && !c.e ? round : 0}px ${!c.s && !c.e ? round : 0}px ${!c.s && !c.w ? round : 0}px`,
-                // A stone curb only on the open sides, so joined paths have no seams
-                `border-width:${c.n ? 0 : 2}px ${c.e ? 0 : 2}px ${c.s ? 0 : 2}px ${c.w ? 0 : 2}px`,
-                // Line the stone picture up with the squares around it (it repeats every 2 squares)
-                `background-position:${-((x % 2) * TILE + left)}px ${-((y % 2) * TILE + top)}px`
-            ].join(';');
-            html = `<i class="paving" style="${style}"></i>`;
+            html = pathPieces(x, y, c);
             // A lantern on some squares, standing on an open side (never in the walkway)
             if ((x + y) % 3 === 0) {          // every 3rd square, like a real park
                 const side = ['n', 's', 'w', 'e'].find(d => !c[d]);
@@ -4831,6 +4831,58 @@
         if (showViewOverlay && !visibleTiles.has(`${x},${y}`)) cls += ' out-of-view';
         el.className = cls;
         el.innerHTML = html;
+    }
+
+    /* ----- How a path square is drawn -----
+       A path is a middle block, plus an "arm" reaching to each side that joins
+       another path. Where two arms meet (a corner, T or +), a curved "fillet"
+       fills the inside corner, so paths flow around bends instead of making
+       sharp square notches. The game still treats every path as one square:
+       this is only the picture. */
+    const PATH_GAP = 5;          // grass showing between the path and the square's edge
+    const PATH_ROUND = 12;       // how round the outside corners are
+    const PATH_CURVE = 12;       // how big the curve is where two paths meet
+
+    function pathPieces(x, y, c) {
+        const g = PATH_GAP, T = TILE;
+        // Line the stone picture up with the squares around it (it repeats every 2 squares)
+        const stones = (left, top) => `${-((x % 2) * T + left)}px ${-((y % 2) * T + top)}px`;
+        const piece = (cls, left, top, w, h, extra = '') =>
+            `<i class="${cls}" style="left:${left}px;top:${top}px;width:${w}px;height:${h}px;background-position:${stones(left, top)};${extra}"></i>`;
+        const r = PATH_ROUND, m = T - 2 * g;      // m = width of the walkway
+
+        // Middle block: a stone curb on each open side, rounded where two open sides meet
+        let html = piece('paving', g, g, m, m,
+            `border-width:${c.n ? 0 : 2}px ${c.e ? 0 : 2}px ${c.s ? 0 : 2}px ${c.w ? 0 : 2}px;` +
+            `border-radius:${!c.n && !c.w ? r : 0}px ${!c.n && !c.e ? r : 0}px ${!c.s && !c.e ? r : 0}px ${!c.s && !c.w ? r : 0}px`);
+        // Arms (1px longer than needed so no hairline shows where they join the middle)
+        // Arms keep the curb along their sides, so a straight path has one unbroken edge
+        const sides = 'border-width:0 2px', topBottom = 'border-width:2px 0';
+        if (c.n) html += piece('paving', g, 0, m, g + 1, sides);
+        if (c.s) html += piece('paving', g, T - g - 1, m, g + 1, sides);
+        if (c.w) html += piece('paving', 0, g, g + 1, m, topBottom);
+        if (c.e) html += piece('paving', T - g - 1, g, g + 1, m, topBottom);
+
+        // Curved inside corners. hx: -1 west / +1 east, vy: -1 north / +1 south
+        const R = PATH_CURVE;
+        [[1, -1, 'e', 'n'], [-1, -1, 'w', 'n'], [1, 1, 'e', 's'], [-1, 1, 'w', 's']].forEach(([hx, vy, hs, vs]) => {
+            if (!c[hs] || !c[vs]) return;
+            const diag = tileTypeAt(x + hx, y + vy);
+            const cornerL = hx > 0 ? T - g : 0, cornerT = vy < 0 ? 0 : T - g;
+            if (diag === 'path' || diag === 'entrance') {
+                // Paths on 3 sides of this corner: just pave the little corner (a plaza)
+                html += piece('paving', cornerL, cornerT, g, g);
+                return;
+            }
+            // The curve is part of a circle; grass inside it, stones (and a curb) outside
+            const cx = hx > 0 ? T - g + R : g - R;
+            const cy = vy < 0 ? g - R : T - g + R;
+            // The box reaches 1px past the curb into the stones, so no hairline shows at its edge
+            const left = hx > 0 ? cx - R - 3 : cx, top = vy < 0 ? cy : cy - R - 3;
+            const at = `${hx > 0 ? '100%' : '0'} ${vy < 0 ? '0' : '100%'}`;
+            html += piece('fillet', left, top, R + 3, R + 3, `--at:${at};background-position:0 0, ${stones(left, top)}`);
+        });
+        return html;
     }
 
     function popTile(x, y) {
