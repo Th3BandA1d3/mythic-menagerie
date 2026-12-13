@@ -11,6 +11,7 @@ Open `index.html` in any modern browser. You don't need to install anything.
 | On a phone | On a computer |
 | --- | --- |
 | One finger builds. Drag to paint fences and paths. | Click to build. Drag to paint. |
+| **🔁 Remodel** mode (bottom left) lets you build over existing things. | Same. |
 | Two fingers move the map. Pinch to zoom. | Scroll wheel zooms. |
 | **Move** mode (bottom left) slides the map with one finger. | Right-drag or Space + drag moves the map. |
 
@@ -25,6 +26,13 @@ Open `index.html` in any modern browser. You don't need to install anything.
 - You start with **Gnomes** only. Other creatures **unlock** as your ⭐ rating and total guests grow (tap a locked 🔒 creature to see what it needs, or check **Goals** in the 💾 menu).
 - Every creature needs a **big enough pen** (Gnome 4 squares ... Dragon 20). A cramped creature shows 😣 and guests won't be impressed.
 - Reach **⭐ 3.5 and $20,000** and the map grows into new land: ❄️ **Frostpeak** (Yetis), 🔥 **Cinder Flats** (Imps) and 🌾 **Wild Meadow** (Centaurs need a 20-square pen).
+
+## Running a real park
+
+- **Eggs:** new creatures arrive as 🥚 eggs and hatch after a short wait (8 seconds for a Gnome, up to 50 for a Centaur).
+- **Breakouts:** big creatures (Unicorn, Dragon, Imp, Yeti, Centaur) get 😤 stressed when they're starving or their pen is wrong. If it lasts too long they smash a fence! An alarm sounds, and guests run for the exit. Tap the escaped creature to recapture it (costs 10% of its price), then fix the fence with the Fence tool. Or set a robot to **🛡️ Ranger** and it handles both for free.
+- **Rating breakdown:** tap the ⭐ to see your rating split into Creatures, Guests, Facilities and Safety, with tips.
+- **Remodel:** in normal 🔨 Build mode you can only build on empty ground, so dragging a path can't wipe out a fence. Switch to **🔁 Remodel** (bottom left) to replace things (you get half the old price back).
 
 ## How it's built
 

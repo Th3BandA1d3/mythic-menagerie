@@ -348,6 +348,26 @@
             box-shadow: inset 0 -2px 0 rgba(120, 80, 30, 0.12);
         }
 
+        /* ----- Broken fence: a snapped post with splinters and a red warning glow ----- */
+        .tile.broken::after {
+            content: '';
+            position: absolute; inset: 4px;
+            border-radius: 50%;
+            box-shadow: 0 0 0 2px rgba(229,72,77,0.8), 0 0 12px rgba(229,72,77,0.7);
+            animation: pulse 1.2s infinite ease-out;
+            pointer-events: none;
+        }
+        .post.snapped { top: 18px; height: 10px; transform: rotate(-12deg); }
+        .post.snapped::after { display: none; }
+        .splinter {
+            position: absolute;
+            width: 12px; height: 4px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, #c48650, var(--wood-dark));
+        }
+        .splinter.s1 { left: 4px; top: 26px; transform: rotate(25deg); }
+        .splinter.s2 { left: 24px; top: 24px; transform: rotate(-35deg); }
+
         /* ----- Food trough ----- */
         .trough {
             position: absolute;
@@ -510,6 +530,12 @@
             animation: pulse 1s infinite ease-out;
         }
 
+        /* Eggs wobble while they incubate, then hatch into the creature */
+        .creature.egg .sprite { animation: wobble 1.1s infinite ease-in-out; font-size: 22px; }
+        @keyframes wobble { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+        /* A sedated (recaptured) creature dozes: dimmed and still */
+        .creature.sedated .sprite { animation: none; opacity: 0.7; filter: saturate(0.6); }
+
         .guest .sprite { font-size: 18px; animation: walk 0.5s infinite ease-in-out; }
         .guest .shadow { left: 13px; right: 13px; height: 5px; bottom: 7px; }
         .guest .bubble { top: -2px; right: 0; min-width: 16px; height: 16px; font-size: 10px; }
@@ -563,6 +589,17 @@
         #ghost.show { display: grid; }
         #ghost.bad { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(0,0,0,0.15), inset 0 0 12px rgba(229,72,77,0.5); }
         #ghost span { opacity: 0.55; }
+
+        /* Breakout alarm: the map edges flash red for a few seconds */
+        #viewport.alarm::after {
+            content: '';
+            position: absolute; inset: 0;
+            pointer-events: none;
+            z-index: 45;
+            box-shadow: inset 0 0 0 4px rgba(229,72,77,0.9), inset 0 0 60px rgba(229,72,77,0.6);
+            animation: alarmFlash 0.6s 5 ease-in-out;
+        }
+        @keyframes alarmFlash { 0%,100% { opacity: 0.2; } 50% { opacity: 1; } }
 
         /* Evening / night tint that follows the day timer */
         #sky {
@@ -643,6 +680,13 @@
             box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25);
         }
         .mode-toggle .emo { font-size: 17px; }
+        .mode-toggle button#mode-remodel.active { background: #c2410c; }   /* orange = "careful, this replaces things" */
+        /* Phones: only the chosen mode shows its word, the others are just icons */
+        @media (max-width: 430px) {
+            .mode-toggle button { padding: 0 10px; }
+            .mode-toggle button:not(.active) .lbl { display: none; }
+        }
+        #ghost.remodel { border-color: #fb923c; box-shadow: 0 0 0 2px rgba(0,0,0,0.15), inset 0 0 12px rgba(251,146,60,0.6); }
 
         .zoom-controls {
             right: 10px; bottom: 10px;
@@ -734,7 +778,9 @@
         }
         .robot-row .who { flex: 1; min-width: 0; }
         .robot-row .who b { display: block; font-family: var(--font-fun); font-size: 16px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .robot-row .status { flex-basis: 100%; padding-left: 2px; font-size: 12px; color: var(--muted); }
+        .robot-row .status { flex-basis: 100%; order: 4; padding-left: 2px; font-size: 12px; color: var(--muted); }
+        .robot-row .seg { flex-basis: 100%; order: 3; }       /* job switch gets its own full-width line */
+        .robot-row .seg button { flex: 1; }
         .robot-row .face { font-size: 24px; }
         .seg {
             display: flex;
@@ -847,7 +893,7 @@
         }
         #help-modal.show { display: flex; }
         /* The Park menu (save / new park) uses the same window style as Help */
-        #park-modal, #robot-modal, #land-modal {
+        #park-modal, #robot-modal, #land-modal, #rating-modal {
             position: fixed; inset: 0;
             z-index: 100;
             display: none;
@@ -856,7 +902,32 @@
             background: rgba(10, 20, 14, 0.6);
             backdrop-filter: blur(3px);
         }
-        #park-modal.show, #robot-modal.show, #land-modal.show { display: flex; }
+        #park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show { display: flex; }
+        .stat.tappable { cursor: pointer; }
+        .stat.tappable:active { transform: translateY(1px); }
+        .big-stars { text-align: center; font-family: var(--font-fun); font-size: 40px; font-weight: 700; color: var(--gold-dark); margin: 4px 0 2px; }
+        .big-stars small { font-size: 16px; color: var(--muted); }
+        .rating-row {
+            display: grid;
+            grid-template-columns: 28px 1fr 56px;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            background: #fff;
+            border: 2px solid var(--parchment-edge);
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .rating-row .e { font-size: 20px; text-align: center; }
+        .rating-row b { display: block; color: var(--ink); font-size: 14px; }
+        .rating-row .val { text-align: right; font-family: var(--font-fun); font-size: 17px; font-weight: 700; }
+        .rating-row .val.up { color: var(--ok); }
+        .rating-row .val.down { color: var(--danger); }
+        .rating-row .val.zero { color: var(--muted); }
+        .tips { margin-top: 6px; }
+        .tips li { margin: 6px 0; font-size: 13px; }
         .goal-list { margin-top: 10px; }
         .goal {
             display: flex; align-items: center; gap: 10px;
@@ -954,7 +1025,7 @@
             <div class="stat" title="Guests in the park (the face shows how happy they are)">
                 <span class="ico" id="guest-mood">👥</span><b id="guests">0</b>
             </div>
-            <div class="stat" title="Park rating">
+            <div class="stat tappable" title="Park rating (tap to see why)" onclick="toggleRatingModal(true)">
                 <span class="ico">⭐</span><b id="rating">1.0</b>
             </div>
             <div class="stat" title="Day (ring fills as the day passes)">
@@ -986,8 +1057,9 @@
         <button id="goal-pill" class="map-ui" onclick="toggleParkModal(true)" title="Your next big goal"></button>
 
         <div class="map-ui mode-toggle" role="group" aria-label="Touch mode">
-            <button id="mode-build" class="active" onclick="setInputMode('build')"><span class="emo">🔨</span>Build</button>
-            <button id="mode-move" onclick="setInputMode('move')"><span class="emo">✋</span>Move</button>
+            <button id="mode-build" class="active" onclick="setInputMode('build')"><span class="emo">🔨</span><span class="lbl">Build</span></button>
+            <button id="mode-move" onclick="setInputMode('move')"><span class="emo">✋</span><span class="lbl">Move</span></button>
+            <button id="mode-remodel" onclick="setInputMode('remodel')" title="Remodel: build over fences, paths and buildings"><span class="emo">🔁</span><span class="lbl">Remodel</span></button>
         </div>
 
         <div class="map-ui zoom-controls">
@@ -1030,11 +1102,14 @@
             <li><span class="e">🛤️</span><div><b>Paths ($5)</b> from the ⛩️ gate let guests walk in and see your creatures.</div></li>
             <li><span class="e">🧱</span><div><b>Fences ($10)</b> must fully surround a creature. A closed pen turns dark green.</div></li>
             <li><span class="e">🍎</span><div><b>Food ($25)</b> inside a pen keeps creatures ❤️ happy.</div></li>
+            <li><span class="e">🥚</span><div>New creatures arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
+            <li><span class="e">🚨</span><div>Big creatures that stay starving or unhappy get <b>stressed</b> (😤) and can <b>smash a fence</b>! Tap an escaped creature to recapture it, then fix the fence with the Fence tool.</div></li>
+            <li><span class="e">⭐</span><div>Tap the <b>⭐ rating</b> to see what's helping or hurting your park.</div></li>
             <li><span class="e">🔒</span><div>New creatures <b>unlock</b> as your ⭐ rating and guest count grow. Bigger creatures need <b>bigger pens</b> (😣 means "too cramped").</div></li>
             <li><span class="e">🗺️</span><div>Reach <b>⭐ 3.5 and $20,000</b> to unlock new land with ❄️ snow, 🔥 embers, and new creatures!</div></li>
             <li><span class="e">🚻</span><div><b>Restrooms ($150)</b> next to a path keep guests comfy. Guests make them dirty. <b>Tap a restroom</b> to clean it.</div></li>
             <li><span class="e">😄</span><div>Happy guests tip more and raise your ⭐ rating. Hungry or loose creatures and 🤢 dirty restrooms make them grumpy.</div></li>
-            <li><span class="e">🤖</span><div>Enclose all 5 species to unlock <b>Robot Workers</b>. Tap <b>🤖 Robots</b> at the bottom of the screen to set each one to <b>🍎 Feed</b> or <b>🧽 Clean</b>.</div></li>
+            <li><span class="e">🤖</span><div>Enclose all 5 species to unlock <b>Robot Workers</b>. Tap <b>🤖 Robots</b> at the bottom of the screen to set each one to <b>🍎 Feed</b>, <b>🧽 Clean</b> or <b>🛡️ Ranger</b> (catches escaped creatures and repairs fences).</div></li>
             <li><span class="e">💾</span><div>Your park <b>saves by itself</b>. Tap 💾 to save now or start a new park.</div></li>
         </ul>
 
@@ -1061,6 +1136,19 @@
     </div>
 </div>
 
+<!-- ===== Park rating breakdown ===== -->
+<div id="rating-modal" onclick="if (event.target === this) toggleRatingModal(false)">
+    <div class="card">
+        <h2>⭐ Park Rating</h2>
+        <div style="font-size:14px;color:var(--muted)">Every park starts at 1 star. These four things push it up or down.</div>
+        <div class="big-stars" id="rating-big">1.0 <small>/ 5</small></div>
+        <div id="rating-rows"></div>
+        <h3>How to improve</h3>
+        <ul class="tips" id="rating-tips"></ul>
+        <button class="big-btn secondary" onclick="toggleRatingModal(false)">Got it</button>
+    </div>
+</div>
+
 <!-- ===== New land celebration ===== -->
 <div id="land-modal">
     <div class="card" style="text-align:center">
@@ -1078,7 +1166,7 @@
 <div id="robot-modal" onclick="if (event.target === this) toggleRobotModal(false)">
     <div class="card">
         <h2>🤖 Your Robots</h2>
-        <div style="font-size:14px;color:var(--muted)">Give each robot its own job. 🍎 <b>Feed</b> robots look after hungry creatures. 🧽 <b>Clean</b> robots scrub dirty restrooms.</div>
+        <div style="font-size:14px;color:var(--muted)">Give each robot its own job. 🍎 <b>Feed</b> robots look after hungry creatures. 🧽 <b>Clean</b> robots scrub dirty restrooms. 🛡️ <b>Ranger</b> robots catch escaped creatures and fix broken fences.</div>
         <div id="robot-list"></div>
         <button class="big-btn secondary" onclick="toggleRobotModal(false)">Done</button>
     </div>
@@ -1130,6 +1218,25 @@
     const RESTROOM_DIRT_PER_USE = 2;     // 35 visits takes a restroom from spotless to filthy (70%)
     const AUTOSAVE_SECONDS = 20;
 
+    // The three robot jobs: what the switch says, and the bubble over the robot's head
+    const ROBOT_JOBS = {
+        feed:   { label: '🍎 Feed',   icon: '🍎' },
+        clean:  { label: '🧽 Clean',  icon: '🧽' },
+        ranger: { label: '🛡️ Ranger', icon: '🛡️' }
+    };
+
+    /* ----- Breakouts -----
+       Strong creatures build up "stress" (0-100) when they're starving or uncomfortable.
+       At 100 they smash a fence and escape! */
+    const STRESS_RULES = {
+        starving: 2.5,      // per second while hunger is 90 or more
+        uncomfortable: 1,   // per second while the pen is cramped or the wrong ground
+        calm: -3,           // per second when everything is fine
+        showAt: 60,         // a 😤 bubble warns you from here
+        sedateSeconds: 45,  // how long a recaptured creature dozes (time to fix the fence!)
+        captureFee: 0.1     // recapturing by hand costs 10% of the creature's price
+    };
+
     // Each robot gets a name so you can tell them apart in the Robots panel
     const ROBOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Widget', 'Rivet', 'Pixel', 'Cog', 'Zap', 'Dynamo', 'Beep'];
     const SAVE_KEY = 'mythic-menagerie-save-v1';
@@ -1140,18 +1247,20 @@
        habitat = the ground it needs: 'any', 'snow' or 'ember' (and 'meadow' = normal grass)
        unlock  = what you need before you can buy one (null = available from the start)
                  stars: park rating, guests: total visitors ever, land: the new land
+       hatch   = seconds its egg takes to hatch
+       strong  = true if it's big enough to smash a fence when stressed
        filter  = optional CSS filter to re-color the emoji (makes the gorilla a white Yeti) */
     const CREATURES = [
-        { name: 'Gnome',     cost: 100,  emoji: '🧙', appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: null },
-        { name: 'Jackalope', cost: 150,  emoji: '🐇', appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { stars: 1.5 } },
-        { name: 'Fairy',     cost: 250,  emoji: '🧚', appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { stars: 2.0, guests: 40 } },
-        { name: 'Unicorn',   cost: 600,  emoji: '🦄', appeal: 65,  upkeep: 1125, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 } },
-        { name: 'Dragon',    cost: 1200, emoji: '🐉', appeal: 130, upkeep: 2025, minPen: 20, habitat: 'any', unlock: { stars: 3.0, guests: 250 } },
+        { name: 'Gnome',     cost: 100,  emoji: '🧙', appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: null, hatch: 8, strong: false },
+        { name: 'Jackalope', cost: 150,  emoji: '🐇', appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { stars: 1.5 }, hatch: 10, strong: false },
+        { name: 'Fairy',     cost: 250,  emoji: '🧚', appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { stars: 2.0, guests: 40 }, hatch: 15, strong: false },
+        { name: 'Unicorn',   cost: 600,  emoji: '🦄', appeal: 65,  upkeep: 1125, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
+        { name: 'Dragon',    cost: 1200, emoji: '🐉', appeal: 130, upkeep: 2025, minPen: 20, habitat: 'any', unlock: { stars: 3.0, guests: 250 }, hatch: 40, strong: true },
         // New-land creatures
-        { name: 'Imp',       cost: 2000, emoji: '😈', appeal: 110, upkeep: 1800, minPen: 6,  habitat: 'ember',  unlock: { land: true } },
-        { name: 'Yeti',      cost: 3000, emoji: '🦍', appeal: 160, upkeep: 2700, minPen: 12, habitat: 'snow',   unlock: { land: true },
+        { name: 'Imp',       cost: 2000, emoji: '😈', appeal: 110, upkeep: 1800, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true },
+        { name: 'Yeti',      cost: 3000, emoji: '🦍', appeal: 160, upkeep: 2700, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true,
           filter: 'grayscale(1) brightness(2.1) contrast(0.85) drop-shadow(0 0 2px #9cc9ff)' },
-        { name: 'Centaur',   cost: 4500, emoji: '🏇', appeal: 220, upkeep: 3600, minPen: 20, habitat: 'meadow', unlock: { land: true } }
+        { name: 'Centaur',   cost: 4500, emoji: '🏇', appeal: 220, upkeep: 3600, minPen: 20, habitat: 'meadow', unlock: { land: true }, hatch: 50, strong: true }
     ];
     // The first 5 are the "starter" species you must enclose to unlock Robot Workers
     const STARTER_CREATURES = CREATURES.filter(c => !c.unlock || !c.unlock.land);
@@ -1170,7 +1279,8 @@
         dayTimer: 0,
         dayDuration: 15 * 60, // seconds per in-game day (15 real minutes)
         selectedTool: 'fence',
-        inputMode: 'build', // 'build' = one finger builds, 'move' = one finger slides the map
+        inputMode: 'build', // 'build' = one finger builds, 'move' = one finger slides the map,
+                            // 'remodel' = like build, but allowed to replace what's already there
         gameSpeed: 1,      // 0 = paused, 1 = normal, 2 = fast
         soundEnabled: true,
         grid: [],          // 2D array of { type: 'grass'|'fence'|'path'|'food'|'entrance', foodLevel: number }
@@ -1252,6 +1362,16 @@
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
                 osc.start(now);
                 osc.stop(now + 0.12);
+            } else if (type === 'alarm') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(660, now);
+                osc.frequency.setValueAtTime(440, now + 0.18);
+                osc.frequency.setValueAtTime(660, now + 0.36);
+                osc.frequency.setValueAtTime(440, now + 0.54);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+                osc.start(now);
+                osc.stop(now + 0.75);
             } else if (type === 'unlock') {
                 osc.type = 'triangle';
                 osc.frequency.setValueAtTime(523.25, now);
@@ -1423,7 +1543,7 @@
         }
 
         // Picking a tool means you want to build, so switch out of Move mode.
-        if (state.inputMode !== 'build') setInputMode('build');
+        if (state.inputMode === 'move') setInputMode('build');
 
         const creature = CREATURES.find(c => c.name === tool);
         const info = creature
@@ -1437,6 +1557,12 @@
         const price = tool === 'clear' ? '50% refund' : `$${info.cost.toLocaleString()}`;
         $('tool-hint').innerHTML = `${info.icon} ${info.name} · ${price} <em>· ${how}</em>`;
         $('ghost').innerHTML = `<span>${info.icon}</span>`;
+    }
+
+    // Friendly name for what's on a square, for messages
+    function buildingName(type) {
+        if (type === 'broken') return 'broken fence';
+        return (TOOLS[type]?.name || type).toLowerCase();
     }
 
     function costOfTool(tool) {
@@ -1459,9 +1585,20 @@
 
         const tool = state.selectedTool;
 
+        // TAPPING AN ESCAPED CREATURE (or right next to it) recaptures it.
+        // We check the 8 squares around the tap because moving creatures are hard to hit exactly.
+        if (!dragging && tool !== 'clear') {
+            const runaway = state.creatures.find(c => c.escaped && !c.sedatedFor && Math.abs(c.x - x) <= 1 && Math.abs(c.y - y) <= 1);
+            if (runaway) {
+                captureCreature(runaway, 'player');
+                return;
+            }
+        }
+
         // TAPPING A RESTROOM cleans it (with any tool except Clear, which removes it).
         // Dragging across it does nothing, so painting a fence can't wreck it.
-        if (tile.type === 'restroom' && tool !== 'clear') {
+        const replacingRestroom = state.inputMode === 'remodel' && TOOLS[tool] && tool !== 'restroom' && tool !== 'worker';
+        if (tile.type === 'restroom' && tool !== 'clear' && !replacingRestroom) {
             if (!dragging) cleanRestroom(x, y, 'player');
             return;
         }
@@ -1560,6 +1697,20 @@
                 return;
             }
 
+            /* PROTECTION: in normal Build mode you can only build on empty ground
+               (or repair a broken fence with the Fence tool). Replacing something
+               needs Remodel mode, so dragging a path can't wipe out a fence by accident. */
+            const repairing = tile.type === 'broken' && tool === 'fence';
+            const occupied = tile.type !== 'grass' && !repairing;
+            if (occupied && state.inputMode !== 'remodel') {
+                if (!dragging) {
+                    logMessage(`🔒 There's already a ${buildingName(tile.type)} here. Switch to 🔁 Remodel to replace it.`);
+                    spawnFloatingText(x, y, '🔒', '#c2410c');
+                    playSound('error');
+                }
+                return;
+            }
+
             if ((tool === 'fence' || tool === 'path' || tool === 'restroom') && state.creatures.some(c => c.x === x && c.y === y)) {
                 if (!dragging) {
                     logMessage("⚠️ Can't build directly on top of a creature!");
@@ -1575,12 +1726,16 @@
                 return;
             }
 
-            state.money -= cost;
+            // Remodeling gives back half of what the old thing cost (like Clear does)
+            const refund = occupied ? Math.floor((TOOLS[tile.type]?.cost || 10) * 0.5) : 0;
+            state.money += refund - cost;
             tile.type = tool;
             tile.foodLevel = tool === 'food' ? 100 : 0;
             tile.dirt = 0;
 
-            spawnFloatingText(x, y, `-$${cost}`, '#ef4444');
+            const net = cost - refund;
+            const label = !occupied ? `-$${cost}` : net > 0 ? `🔁 -$${net}` : net < 0 ? `🔁 +$${-net}` : '🔁 Swapped';
+            spawnFloatingText(x, y, label, net < 0 ? '#10b981' : '#ef4444');
             playSound('build');
             renderAround(x, y);
             popTile(x, y);
@@ -1622,6 +1777,8 @@
                 x, y,
                 facing: 'left',
                 hunger: 15, // 0 = full, 100 = starving
+                hatchIn: creatureDef.hatch,   // seconds until the egg hatches (0 = hatched)
+                stress: 0,
                 isEnclosed: false,
                 enclosureTiles: []
             };
@@ -1639,7 +1796,7 @@
             } else if (newCreature.comfort !== 'ok') {
                 logMessage(comfortAdvice(newCreature));
             } else {
-                logMessage(`✨ Welcomed a new ${creatureDef.name} to the menagerie!`);
+                logMessage(`🥚 A ${creatureDef.name} egg! It will hatch in ${creatureDef.hatch} seconds.`);
             }
             updateUI();
         }
@@ -1848,6 +2005,7 @@
         creature.isEnclosed = !touchesEdge && areaTiles.length >= 1;
         creature.enclosureTiles = areaTiles;
         creature.comfort = penComfort(creature);
+        if (creature.isEnclosed) creature.escaped = false;     // back behind a fence = safe again
 
         if (creature.isEnclosed) {
             recordEnclosedSpecies(creature.name);
@@ -2027,7 +2185,23 @@
        ========================================================================= */
     function updateCreatures() {
         state.creatures.forEach(creature => {
+            // Still an egg? Count down, and hatch at zero.
+            if (creature.hatchIn > 0) {
+                creature.hatchIn--;
+                if (creature.hatchIn === 0) hatchCreature(creature);
+                updateCreatureDOM(creature);
+                return;      // eggs don't move or get hungry
+            }
+
             creature.hunger = Math.min(100, creature.hunger + 3);
+            updateStress(creature);
+
+            // Recaptured creatures doze in place for a while
+            if (creature.sedatedFor > 0) {
+                creature.sedatedFor--;
+                updateCreatureDOM(creature);
+                return;
+            }
 
             let targetTile = null;
             if (creature.hunger >= 45) {
@@ -2039,7 +2213,7 @@
             const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
                 const t = state.grid[pos.y][pos.x].type;
                 if (creature.isEnclosed) return t === 'grass' || t === 'food';
-                return t !== 'fence' && t !== 'entrance' && t !== 'restroom';
+                return t !== 'fence' && t !== 'entrance' && t !== 'restroom';   // a broken fence is a gap they CAN walk through
             });
 
             if (neighbors.length > 0) {
@@ -2074,6 +2248,96 @@
         });
     }
 
+    function hatchCreature(creature) {
+        spawnFloatingText(creature.x, creature.y, `🐣 ${creature.name}!`, '#f59e0b');
+        playSound('creature');
+        if (Math.random() < 0.5 || creature.appeal >= 65) logMessage(`🐣 Your ${creature.name} hatched!`);
+    }
+
+    /* Stress goes up when a strong creature is starving or uncomfortable, and down when
+       it's happy. Only creatures marked "strong" can break out. */
+    function updateStress(creature) {
+        const def = CREATURES.find(c => c.name === creature.name);
+        if (!def || !def.strong || !creature.isEnclosed) {
+            creature.stress = 0;
+            return;
+        }
+        let change = STRESS_RULES.calm;
+        if (creature.hunger >= 90) change = STRESS_RULES.starving;
+        else if (creature.comfort !== 'ok') change = STRESS_RULES.uncomfortable;
+        creature.stress = clamp((creature.stress || 0) + change, 0, 100);
+        if (creature.stress >= 100) breakOut(creature);
+    }
+
+    // The creature smashes the fence closest to it and runs!
+    function breakOut(creature) {
+        const pen = new Set(creature.enclosureTiles.map(p => `${p.x},${p.y}`));
+        let best = null;
+        forEachTile((tile, x, y) => {
+            if (tile.type !== 'fence') return;
+            const touchesPen = getNeighbors(x, y).some(n => pen.has(`${n.x},${n.y}`));
+            if (!touchesPen) return;
+            const d = dist(creature, { x, y });
+            if (!best || d < best.d) best = { x, y, d };
+        });
+        creature.stress = 0;
+        if (!best) return;
+
+        const wasPenned = state.creatures.filter(c => c.isEnclosed);
+        state.grid[best.y][best.x].type = 'broken';
+        renderAround(best.x, best.y);
+        popTile(best.x, best.y);
+        recheckAllEnclosures();          // the pen is open now, so its creatures are loose
+        // Everyone who just lost their fence (pen-mates too) counts as escaped
+        wasPenned.filter(c => !c.isEnclosed).forEach(c => {
+            c.escaped = true;
+            c.home = { x: c.x, y: c.y };
+        });
+
+        playSound('alarm');
+        const vp = $('viewport');
+        vp.classList.remove('alarm');
+        void vp.offsetWidth;
+        vp.classList.add('alarm');
+        setTimeout(() => vp.classList.remove('alarm'), 3200);
+        spawnFloatingText(best.x, best.y, '💥 CRASH!', '#e5484d');
+        logMessage(`🚨 BREAKOUT! The ${creature.name} smashed a fence! Tap it to recapture, then fix the fence.`);
+    }
+
+    /* Put an escaped creature back home. By hand it costs a fee; Ranger robots do it free.
+       It dozes for a while so you have time to repair the fence. */
+    function captureCreature(creature, who) {
+        const def = CREATURES.find(c => c.name === creature.name);
+        const fee = who === 'player' ? Math.max(50, Math.round(def.cost * STRESS_RULES.captureFee)) : 0;
+        if (state.money < fee) {
+            logMessage(`💸 Need $${fee.toLocaleString()} to recapture the ${creature.name}!`);
+            playSound('error');
+            return;
+        }
+        state.money -= fee;
+        const home = creature.home || { x: creature.x, y: creature.y };
+        creature.x = creature.fromX = home.x;     // fromX too, so it appears there instead of gliding
+        creature.y = creature.fromY = home.y;
+        creature.sedatedFor = STRESS_RULES.sedateSeconds;
+        creature.stress = 0;
+        creature.hunger = Math.min(creature.hunger, 40);   // a snack in the transport crate
+        evaluateCreatureEnclosure(creature);
+        updateHabitats();
+        playSound('coin');
+        spawnFloatingText(home.x, home.y, who === 'robot' ? '🛡️ Caught!' : `💤 -$${fee}`, '#6366f1');
+        const broken = countBrokenFences();
+        logMessage(broken > 0
+            ? `💤 ${creature.name} is back home, sleeping. Fix the broken fence before it wakes up!`
+            : `💤 ${creature.name} is safely back home.`);
+        updateUI();
+    }
+
+    function countBrokenFences() {
+        let n = 0;
+        forEachTile(t => { if (t.type === 'broken') n++; });
+        return n;
+    }
+
     /* =========================================================================
        ROBOT WORKER AI: PHASES THROUGH FENCES TO AUTO-FEED & BOOST IDLE REVENUE
        ========================================================================= */
@@ -2085,7 +2349,8 @@
 
             // Each robot does whichever job you picked at the bottom of the screen.
             // If there's nothing to do for that job, it patrols and earns idle tips.
-            const busy = worker.job === 'clean' ? robotClean(worker) : robotFeed(worker);
+            const doJob = { feed: robotFeed, clean: robotClean, ranger: robotRanger }[worker.job] || robotFeed;
+            const busy = doJob(worker);
             if (!busy) robotIdle(worker);
 
             updateWorkerDOM(worker);
@@ -2174,6 +2439,40 @@
         return true;
     }
 
+    /* RANGER job: first catch any escaped creature, then repair broken fences ($10 each). */
+    function robotRanger(worker) {
+        const runaways = state.creatures.filter(c => c.escaped && !c.sedatedFor);
+        if (runaways.length > 0) {
+            runaways.sort((a, b) => dist(worker, a) - dist(worker, b));
+            const target = runaways[0];
+            worker.task = 'Catching';
+            robotStepToward(worker, target);
+            if (dist(worker, target) <= 1.5) captureCreature(target, 'robot');
+            return true;
+        }
+
+        let broken = null;
+        forEachTile((tile, x, y) => {
+            if (tile.type !== 'broken') return;
+            if (!broken || dist(worker, { x, y }) < dist(worker, broken)) broken = { x, y };
+        });
+        if (!broken || state.money < TOOLS.fence.cost) return false;
+
+        worker.task = 'Repairing';
+        if (dist(worker, broken) > 1.5) robotStepToward(worker, broken);
+        if (dist(worker, broken) <= 1.5) {
+            state.money -= TOOLS.fence.cost;
+            state.grid[broken.y][broken.x].type = 'fence';
+            renderAround(broken.x, broken.y);
+            popTile(broken.x, broken.y);
+            recheckAllEnclosures();
+            spawnFloatingText(broken.x, broken.y, '🛡️🔨 Fixed!', '#6366f1');
+            playSound('build');
+            worker.cooldown = 2;
+        }
+        return true;
+    }
+
     // Nothing to do: wander and earn a small bonus from enclosed creatures.
     function robotIdle(worker) {
         worker.task = 'Idle Boost';
@@ -2211,9 +2510,8 @@
         updateWorkerDOM(worker);
         renderRobotPanel();
         playSound('build');
-        logMessage(job === 'clean'
-            ? `🤖🧽 ${worker.name} will now scrub dirty restrooms.`
-            : `🤖🍎 ${worker.name} will now feed hungry creatures.`);
+        const what = { feed: '🍎 feed hungry creatures', clean: '🧽 scrub dirty restrooms', ranger: '🛡️ catch escaped creatures and fix fences' }[job];
+        logMessage(`🤖 ${worker.name} will now ${what}.`);
     }
 
     function setAllRobotJobs(job) {
@@ -2239,7 +2537,11 @@
     function robotStatus(w) {
         if (w.task === 'Feeding') return '🍎 Feeding a hungry creature';
         if (w.task === 'Cleaning') return '🧽 Heading to a dirty restroom';
-        return w.job === 'clean' ? '⚡ All restrooms clean, earning tips' : '⚡ Everyone is fed, earning tips';
+        if (w.task === 'Catching') return '🛡️ Chasing an escaped creature!';
+        if (w.task === 'Repairing') return '🔨 Fixing a broken fence';
+        if (w.job === 'clean') return '⚡ All restrooms clean, earning tips';
+        if (w.job === 'ranger') return '⚡ Park is safe, earning tips';
+        return '⚡ Everyone is fed, earning tips';
     }
 
     /* Builds one row per robot. We only rebuild when something changes
@@ -2256,16 +2558,15 @@
                 <span class="face">🤖</span>
                 <div class="who"><b>${w.name}</b></div>
                 <div class="seg" role="group" aria-label="${w.name}'s job">
-                    <button class="${w.job === 'feed' ? 'active' : ''}" onclick="setRobotJob(${w.id}, 'feed')">🍎 Feed</button>
-                    <button class="${w.job === 'clean' ? 'active' : ''}" onclick="setRobotJob(${w.id}, 'clean')">🧽 Clean</button>
+                    ${Object.entries(ROBOT_JOBS).map(([job, j]) =>
+                        `<button class="${w.job === job ? 'active' : ''}" onclick="setRobotJob(${w.id}, '${job}')">${j.label}</button>`).join('')}
                 </div>
                 <button class="find-btn" onclick="findRobot(${w.id})" title="Show me this robot">📍</button>
                 <small class="status" id="robot-status-${w.id}">${robotStatus(w)}</small>
             </div>`).join('') + (state.workers.length > 1 ? `
             <div class="set-all">Set all:
                 <div class="seg">
-                    <button onclick="setAllRobotJobs('feed')">🍎 Feed</button>
-                    <button onclick="setAllRobotJobs('clean')">🧽 Clean</button>
+                    ${Object.entries(ROBOT_JOBS).map(([job, j]) => `<button onclick="setAllRobotJobs('${job}')">${j.label}</button>`).join('')}
                 </div>
             </div>` : '');
     }
@@ -2487,6 +2788,16 @@
             guest.viewedCreatures.add(c.id);
             guest.sinceLastSight = 0;
 
+            if (c.hatchIn > 0) {             // an egg is a fun little preview
+                changeMood(guest, 3, '🥚');
+                return;
+            }
+            if (c.escaped) {                 // a creature on the loose: run for the exit!
+                changeMood(guest, GUEST_RULES.looseCreature, '😱');
+                guest.leaving = true;
+                return;
+            }
+
             if (c.isEnclosed && c.hunger < 75 && c.comfort === 'ok') {
                 changeMood(guest, GUEST_RULES.happyCreature, '😍');
                 // Happier guests tip more (from 0.7x when grumpy up to 1.3x when delighted)
@@ -2606,23 +2917,89 @@
         return moods.reduce((a, b) => a + b, 0) / moods.length;
     }
 
+    /* The park rating is 1 star plus four "categories". Each one is worked out
+       separately so the ⭐ panel can show you exactly what's helping or hurting. */
     function calculateParkRating() {
-        let score = 1.0;
+        const parts = { creatures: 0, guests: 0, facilities: 0, safety: 0 };
+
         state.creatures.forEach(c => {
-            if (c.isEnclosed) {
+            if (c.hatchIn > 0) return;                       // eggs don't count yet
+            if (c.escaped) parts.safety -= 1.0;              // a breakout is scary!
+            else if (!c.isEnclosed) parts.safety -= 0.5;     // never fenced in
+            else {
                 const cared = c.hunger < 70 && c.comfort === 'ok';
-                score += (c.appeal / 45) * (cared ? 1.0 : 0.4);
-            } else {
-                score -= 0.5;
+                parts.creatures += (c.appeal / 45) * (cared ? 1.0 : 0.4);
             }
         });
+        parts.safety -= countBrokenFences() * 0.1;
 
-        // Guest happiness nudges the rating up to +0.8 stars (delighted) or down to -0.8 (furious)
+        const hasCreatures = state.creatures.length > 0;
+        // Guests: happiness nudges the rating up to +0.8 (delighted) or down to -0.8 (furious)
         const mood = averageGuestMood();
-        if (mood !== null && state.creatures.length > 0) {
-            score += clamp((mood - 55) / 45, -1, 1) * 0.8;
+        if (mood !== null && hasCreatures) parts.guests = clamp((mood - 55) / 45, -1, 1) * 0.8;
+
+        // Facilities: clean restrooms help, filthy ones (or none at all) hurt
+        if (hasCreatures && state.totalGuests > 0) {
+            const dirts = [];
+            forEachTile(t => { if (t.type === 'restroom') dirts.push(t.dirt || 0); });
+            if (dirts.length === 0) parts.facilities = -0.3;
+            else {
+                const avg = dirts.reduce((a, b) => a + b, 0) / dirts.length;
+                parts.facilities = avg < 35 ? 0.3 : avg < 70 ? 0 : -0.3;
+            }
         }
+
+        state.ratingParts = parts;
+        const score = 1 + parts.creatures + parts.guests + parts.facilities + parts.safety;
         state.rating = Math.max(0.5, Math.min(5.0, Number(score.toFixed(1))));
+        if ($('rating-modal').classList.contains('show')) renderRatingPanel();
+    }
+
+    function toggleRatingModal(show) {
+        $('rating-modal').classList.toggle('show', show);
+        if (show) renderRatingPanel();
+    }
+
+    function renderRatingPanel() {
+        const p = state.ratingParts || { creatures: 0, guests: 0, facilities: 0, safety: 0 };
+        $('rating-big').innerHTML = `${state.rating.toFixed(1)} <small>/ 5</small>`;
+        const rows = [
+            ['🐉', 'Creatures', 'Fed, comfy creatures in good pens', p.creatures],
+            ['😄', 'Guests', 'How happy your visitors are', p.guests],
+            ['🚻', 'Facilities', 'Clean restrooms for guests', p.facilities],
+            ['🛡️', 'Safety', 'No loose creatures or broken fences', p.safety]
+        ];
+        $('rating-rows').innerHTML = rows.map(([e, name, desc, v]) => {
+            const cls = v > 0.05 ? 'up' : v < -0.05 ? 'down' : 'zero';
+            const txt = `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`;
+            return `<div class="rating-row"><span class="e">${e}</span><div><b>${name}</b>${desc}</div><span class="val ${cls}">${txt}</span></div>`;
+        }).join('');
+        $('rating-tips').innerHTML = ratingTips().map(t => `<li><span class="e">${t[0]}</span><div>${t[1]}</div></li>`).join('');
+    }
+
+    // Up to 4 friendly suggestions, most urgent first
+    function ratingTips() {
+        const tips = [];
+        const hatched = state.creatures.filter(c => !(c.hatchIn > 0));
+        hatched.filter(c => c.escaped).forEach(c => tips.push(['🚨', `The <b>${c.name}</b> escaped! Tap it to recapture it, or send a 🛡️ Ranger robot.`]));
+        const broken = countBrokenFences();
+        if (broken) tips.push(['🔨', `Fix ${broken} broken fence${broken > 1 ? 's' : ''} with the Fence tool.`]);
+        const loose = hatched.filter(c => !c.isEnclosed && !c.escaped);
+        if (loose.length) tips.push(['❗', `${loose.length} creature${loose.length > 1 ? 's are' : ' is'} not fenced in.`]);
+        const hungry = hatched.filter(c => c.isEnclosed && c.hunger >= 70);
+        if (hungry.length) tips.push(['🍎', `${hungry.length} creature${hungry.length > 1 ? 's are' : ' is'} hungry. Add food in their pens, or a 🍎 Feed robot.`]);
+        hatched.filter(c => c.isEnclosed && c.comfort !== 'ok').slice(0, 2).forEach(c => tips.push(['😣', comfortAdvice(c).replace(/^\S+\s/, '')]));
+        const stressed = hatched.filter(c => (c.stress || 0) >= STRESS_RULES.showAt);
+        if (stressed.length) tips.push(['😤', `${stressed.map(c => c.name).join(', ')} ${stressed.length > 1 ? 'are' : 'is'} stressed and might break out!`]);
+        const p = state.ratingParts || {};
+        if (p.facilities < 0) tips.push(['🚻', 'Build a restroom next to a path, and keep it clean.']);
+        if (p.guests < 0) tips.push(['😕', 'Guests are grumpy. Put pens right next to paths so they can see creatures.']);
+        if (tips.length === 0) {
+            tips.push(state.creatures.length === 0
+                ? ['🧙', 'Fence in a Gnome next to a path to get your first star points.']
+                : ['✨', 'Your park is running smoothly! Add more creatures to climb higher.']);
+        }
+        return tips.slice(0, 4);
     }
 
     /* =========================================================================
@@ -2716,6 +3093,9 @@
 
         if (tile.type === 'grass') {
             html = grassDecoration(h, wild ? 'wild' : terrain);
+        } else if (tile.type === 'broken') {
+            html = '<i class="post snapped"></i><i class="splinter s1"></i><i class="splinter s2"></i>';
+            el.title = 'Broken fence! Use the Fence tool to repair it.';
         } else if (tile.type === 'fence') {
             const c = connections(x, y, ['fence']);
             html = '<i class="post"></i>' + ['n', 'e', 's', 'w'].filter(d => c[d]).map(d => `<i class="rail ${d}"></i>`).join('');
@@ -2788,26 +3168,33 @@
     }
 
     function createCreatureDOM(creature) {
-        const el = makeEntityEl(`creature-${creature.id}`, 'creature', creature.emoji);
-        const def = CREATURES.find(c => c.name === creature.name);
-        if (def && def.filter) el.querySelector('.face').style.filter = def.filter;
-        updateCreatureDOM(creature);
+        makeEntityEl(`creature-${creature.id}`, 'creature', creature.emoji);
+        updateCreatureDOM(creature);      // also sets the egg look and the Yeti's color filter
     }
 
     function updateCreatureDOM(creature) {
         const el = $(`creature-${creature.id}`);
         if (!el) return;
         placeEntity(el, creature.x, creature.y, creature.facing);
-        el.classList.toggle('loose', !creature.isEnclosed);
+        const isEgg = creature.hatchIn > 0;
+        const def = CREATURES.find(c => c.name === creature.name);
+        const face = el.querySelector('.face');
+        const wantFace = isEgg ? '🥚' : creature.emoji;
+        if (face.textContent !== wantFace) face.textContent = wantFace;
+        face.style.filter = !isEgg && def && def.filter ? def.filter : '';
+        el.classList.toggle('egg', isEgg);
+        el.classList.toggle('sedated', creature.sedatedFor > 0);
+        el.classList.toggle('loose', !creature.isEnclosed && !isEgg);
 
         let statusIcon = '❤️';
-        if (!creature.isEnclosed) statusIcon = '❗';
+        if (isEgg) statusIcon = `${creature.hatchIn}s`;
+        else if (creature.sedatedFor > 0) statusIcon = '💤';
+        else if (creature.escaped) statusIcon = '🚨';
+        else if (!creature.isEnclosed) statusIcon = '❗';
+        else if ((creature.stress || 0) >= STRESS_RULES.showAt) statusIcon = '😤';
         else if (creature.hunger >= 60) statusIcon = '🍎';
         else if (creature.comfort === 'cramped') statusIcon = '😣';
-        else if (creature.comfort === 'wrongHome') {
-            const def = CREATURES.find(c => c.name === creature.name);
-            statusIcon = HABITATS[def.habitat].wrongIcon;
-        }
+        else if (creature.comfort === 'wrongHome') statusIcon = HABITATS[def.habitat].wrongIcon;
         setBubble(el, statusIcon);
     }
 
@@ -2836,7 +3223,7 @@
         const el = $(`worker-${worker.id}`);
         if (!el) return;
         placeEntity(el, worker.x, worker.y, worker.facing);
-        setBubble(el, worker.job === 'clean' ? '🧽' : '🍎');
+        setBubble(el, (ROBOT_JOBS[worker.job] || ROBOT_JOBS.feed).icon);
     }
 
     function removeEntityDOM(domId) {
@@ -3029,7 +3416,7 @@
     function onPointerMove(e) {
         if (!pointers.has(e.pointerId)) {
             // Mouse just hovering: show where you'd build
-            if (e.pointerType === 'mouse' && state.inputMode === 'build') showGhost(screenToTile(e.clientX, e.clientY));
+            if (e.pointerType === 'mouse' && state.inputMode !== 'move') showGhost(screenToTile(e.clientX, e.clientY));
             return;
         }
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3171,17 +3558,30 @@
         if (!tile) { g.classList.remove('show'); return; }
         g.style.transform = `translate(${tile.x * TILE}px, ${tile.y * TILE}px)`;
         g.classList.add('show');
-        g.classList.toggle('bad', costOfTool(state.selectedTool) > state.money || state.grid[tile.y][tile.x].type === 'entrance');
+        // Red outline = you can't build here (too expensive, the gate, or protected outside Remodel)
+        const type = state.grid[tile.y][tile.x].type;
+        const tool = state.selectedTool;
+        const protectedSquare = TOOLS[tool] && tool !== 'clear' && tool !== 'worker' && type !== 'grass' && type !== tool
+            && !(type === 'broken' && tool === 'fence') && state.inputMode !== 'remodel';
+        g.classList.toggle('bad', costOfTool(tool) > state.money || type === 'entrance' || protectedSquare);
     }
 
     function hideGhost() { $('ghost').classList.remove('show'); }
 
     function setInputMode(mode) {
+        const was = state.inputMode;
         state.inputMode = mode;
         $('mode-build').classList.toggle('active', mode === 'build');
         $('mode-move').classList.toggle('active', mode === 'move');
+        $('mode-remodel').classList.toggle('active', mode === 'remodel');
         $('viewport').classList.toggle('mode-move', mode === 'move');
+        $('ghost').classList.toggle('remodel', mode === 'remodel');
         if (mode === 'move') hideGhost();
+        if (mode === 'remodel' && was !== 'remodel') {
+            logMessage('🔁 Remodel: you can now build over fences, paths and buildings (50% refund on what you replace).');
+        } else if (mode === 'build' && was === 'remodel') {
+            logMessage('🔨 Build: existing fences, paths and buildings are protected again.');
+        }
     }
 
     /* =========================================================================
@@ -3214,7 +3614,10 @@
             mapExpanded: state.mapExpanded,
             nextEntityId,
             grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, dirt: t.dirt || 0, terrain: t.terrain || 'meadow' }))),
-            creatures: state.creatures.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger })),
+            creatures: state.creatures.map(c => ({
+                id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger,
+                hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0
+            })),
             workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing }))
         };
         try {
@@ -3275,6 +3678,8 @@
             const creature = {
                 id: saved.id, name: def.name, emoji: def.emoji, appeal: def.appeal, upkeep: def.upkeep,
                 x: saved.x, y: saved.y, facing: saved.facing || 'left', hunger: saved.hunger ?? 15,
+                hatchIn: saved.hatchIn || 0, stress: saved.stress || 0, escaped: !!saved.escaped,
+                home: saved.home || null, sedatedFor: saved.sedatedFor || 0,
                 isEnclosed: false, enclosureTiles: []
             };
             state.creatures.push(creature);
@@ -3284,7 +3689,7 @@
         (data.workers || []).forEach(saved => {
             const worker = {
                 id: saved.id, x: saved.x, y: saved.y, facing: saved.facing || 'left', task: 'Patrolling', cooldown: 0,
-                job: saved.job === 'clean' || saved.job === 'feed' ? saved.job : oldSharedJob,
+                job: ROBOT_JOBS[saved.job] ? saved.job : oldSharedJob,
                 name: saved.name || pickRobotName()
             };
             state.workers.push(worker);
