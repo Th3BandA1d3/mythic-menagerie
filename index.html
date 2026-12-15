@@ -57,6 +57,11 @@
             overscroll-behavior: none;                   /* stop pull-to-refresh while playing */
             touch-action: manipulation;                  /* no double-tap zoom on buttons */
         }
+        /* Pin the page in place. The game fills the screen and never needs the
+           PAGE to scroll, but iPhone Safari still let the whole page bounce and
+           slide when you swiped the HUD or tool bar, which made the game jump. */
+        html { overflow: hidden; }
+        body { position: fixed; inset: 0; overflow: hidden; }
 
         button { font: inherit; color: inherit; cursor: pointer; }
 
@@ -869,6 +874,7 @@
             padding: 4px 12px 4px;
             scrollbar-width: none;
             scroll-snap-type: x proximity;
+            overscroll-behavior-x: contain;   /* swiping past the last tool doesn't drag the page */
         }
         #toolbar::-webkit-scrollbar { display: none; }
         .sep { flex: 0 0 2px; margin: 8px 2px; border-radius: 2px; background: var(--parchment-edge); }
@@ -2874,7 +2880,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.3.0';
+    const GAME_VERSION = 'v2.3.1';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -3266,7 +3272,7 @@
         const activeBtn = $(`tool-${tool}`);
         if (activeBtn) {
             activeBtn.classList.add('active');
-            activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+            scrollToolbarTo(activeBtn, false);
         }
 
         // Picking a tool means you want to build, so switch out of Move mode.
@@ -4641,9 +4647,7 @@
         if (!w) return;
         toggleRobotModal(false);
         const r = viewportRect();
-        view.tx = r.width / 2 - (w.x + 0.5) * TILE * view.scale;
-        view.ty = r.height / 2 - (w.y + 0.5) * TILE * view.scale;
-        applyView();
+        glideView(r.width / 2 - (w.x + 0.5) * TILE * view.scale, r.height / 2 - (w.y + 0.5) * TILE * view.scale);
         const el = $(`worker-${w.id}`);
         if (el) {
             el.classList.remove('found');
@@ -5590,6 +5594,7 @@
 
     // Zoom so the whole park fits, centred
     function fitView() {
+        stopGlide();
         const r = viewportRect();
         view.scale = clamp(fitScale(), view.minScale, view.maxScale);
         view.tx = (r.width - worldW() * view.scale) / 2;
@@ -5611,6 +5616,7 @@
 
     // Zoom while keeping the point under (clientX, clientY) in the same spot
     function zoomAt(clientX, clientY, newScale) {
+        stopGlide();
         const r = viewportRect();
         const px = clientX - r.left, py = clientY - r.top;
         const worldX = (px - view.tx) / view.scale;
@@ -5624,6 +5630,51 @@
     function zoomBy(factor) {
         const r = viewportRect();
         zoomAt(r.left + r.width / 2, r.top + r.height / 2, view.scale * factor);
+    }
+
+    /* ----- Gliding the camera -----
+       When the GAME moves the camera (Fern showing you something, 📍 Find on a
+       robot) it used to jump there in one frame, which made the whole park
+       seem to leap around. Now it glides there over about half a second.
+       If you touch the map while it's gliding, the glide stops: you're in charge. */
+    let glide = null;
+    function glideView(tx, ty, ms = 550) {
+        stopGlide();
+        const from = { tx: view.tx, ty: view.ty };
+        // Work out where clampView would stop us, so the glide ends exactly there (no bump at the end)
+        view.tx = tx; view.ty = ty; clampView();
+        const to = { tx: view.tx, ty: view.ty };
+        view.tx = from.tx; view.ty = from.ty;
+        if (Math.hypot(to.tx - from.tx, to.ty - from.ty) < 2) return;
+        const start = performance.now();
+        const step = (now) => {
+            if (!glide) return;
+            const k = easeInOut(Math.min(1, (now - start) / ms));
+            view.tx = from.tx + (to.tx - from.tx) * k;
+            view.ty = from.ty + (to.ty - from.ty) * k;
+            applyView();
+            glide = k < 1 ? requestAnimationFrame(step) : null;
+        };
+        glide = requestAnimationFrame(step);
+    }
+    function stopGlide() {
+        if (glide) cancelAnimationFrame(glide);
+        glide = null;
+    }
+
+    /* Slide the tool bar (only the tool bar!) so a tool button is in view.
+       The browser's own scrollIntoView() also scrolls the whole page when it
+       thinks that helps, which can shove the game up or down on phones. */
+    function scrollToolbarTo(btn, center) {
+        const bar = $('toolbar');
+        if (!bar || !btn) return;
+        const b = bar.getBoundingClientRect(), r = btn.getBoundingClientRect();
+        let left = bar.scrollLeft;
+        if (center) left += (r.left + r.width / 2) - (b.left + b.width / 2);
+        else if (r.left < b.left) left += r.left - b.left - 12;
+        else if (r.right > b.right) left += r.right - b.right + 12;
+        else return;                 // already fully visible: don't move anything
+        bar.scrollTo({ left, behavior: 'smooth' });
     }
 
     // Which map square is under this screen point? (null if off the map)
@@ -5679,11 +5730,22 @@
        --------------------------------------------------------------------- */
     function stopPageZoom() {
         let lastTouchEnd = 0;
+        // Where each finger first touched down, so we can tell a tap from a swipe
+        let touchStart = null;
+        document.addEventListener('touchstart', (e) => {
+            const t = e.touches[0];
+            touchStart = (e.touches.length === 1 && t) ? { x: t.clientX, y: t.clientY } : null;
+        }, { passive: true });
         document.addEventListener('touchend', (e) => {
             const now = Date.now();
+            // A swipe (like scrolling the tool bar) is not a tap. Without this check,
+            // two quick swipes counted as a "double tap" and pressed whatever button
+            // was under your finger, which made the tool bar jump to that tool.
+            const t0 = e.changedTouches[0];
+            const swiped = !touchStart || !t0 || Math.hypot(t0.clientX - touchStart.x, t0.clientY - touchStart.y) > 10;
             const quickSecondTap = now - lastTouchEnd < 350;
-            lastTouchEnd = now;
-            if (!quickSecondTap || e.touches.length > 0) return;   // not a double tap (or still pinching)
+            lastTouchEnd = swiped ? 0 : now;
+            if (swiped || !quickSecondTap || e.touches.length > 0) return;   // not a double tap (or still pinching)
             if (e.target.closest('input, textarea, select')) return;  // let text boxes work normally
             e.preventDefault();             // "browser, don't zoom!"
             // preventDefault also swallows the button's click, so press it ourselves.
@@ -5706,6 +5768,7 @@
         // "Capture" makes this finger keep reporting to the map even if it slides
         // over creatures or off the edge. (Touch already does this on its own,
         // which is exactly why the old per-square listeners couldn't paint.)
+        stopGlide();                                    // touching the map takes the camera back from any glide
         try { $('viewport').setPointerCapture(e.pointerId); } catch (err) {}
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -5739,6 +5802,9 @@
         if (gesture.type === 'work' && e.pointerId === gesture.id
             && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) > DRAG_THRESHOLD) {
             gesture.type = 'pan';          // it's a drag after all: slide the map
+            // Count the slide from HERE, so the map doesn't leap the first few pixels at once
+            gesture.sx = e.clientX; gesture.sy = e.clientY;
+            gesture.stx = view.tx; gesture.sty = view.ty;
             $('viewport').classList.add('dragging');
         }
         if (gesture.type === 'pinch') {
@@ -7684,7 +7750,7 @@
             fernFramed = null;
             force = true;
             const t = fernTargetEl(step);
-            if (t && t.closest && t.closest('#toolbar')) t.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            if (t && t.closest && t.closest('#toolbar')) scrollToolbarTo(t, true);
         }
 
         // Did the player just do what Fern asked?
@@ -7852,9 +7918,7 @@
         const top = Math.min(...ys) * TILE * view.scale + view.ty, bottom = (Math.max(...ys) + 1) * TILE * view.scale + view.ty;
         const visible = left >= 0 && right <= r.width && top >= 40 && bottom <= (cardTop > 80 ? cardTop : r.height);
         if (visible) return;
-        view.tx = sx;
-        view.ty = sy;
-        applyView();
+        glideView(sx, sy);
     }
 
     /* ----- Dashed "build here" squares on the map ----- */
@@ -8000,7 +8064,15 @@
             requestAnimationFrame(frame);
         };
         requestAnimationFrame(frame);
-        window.addEventListener('resize', () => { fernFramed = null; });
+        // Turned the phone? Then Fern may need to show her squares again. (Only when
+        // the WIDTH changes: the address bar sliding in and out changes the height
+        // all the time, and used to yank the camera back to Fern's squares.)
+        let lastWidth = window.innerWidth;
+        window.addEventListener('resize', () => {
+            if (Math.abs(window.innerWidth - lastWidth) < 40) return;
+            lastWidth = window.innerWidth;
+            fernFramed = null;
+        });
         fernTick(true);
     }
 
