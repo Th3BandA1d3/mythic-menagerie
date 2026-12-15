@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <!-- viewport-fit=cover lets the game use the whole screen on phones with a notch -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <!-- maximum-scale=1 + user-scalable=no: the page itself never zooms (the map has its own pinch zoom) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#14281d">
     <title>Mythic Menagerie</title>
 
@@ -2844,7 +2845,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.2.0';
+    const GAME_VERSION = 'v2.2.1';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -5632,6 +5633,38 @@
         });
         window.addEventListener('keyup', (e) => { if (e.code === 'Space') spaceHeld = false; });
         window.addEventListener('resize', () => applyView());
+        stopPageZoom();
+    }
+
+    /* ---------------------------------------------------------------------
+       STOP THE BROWSER ZOOMING THE WHOLE PAGE
+       Phones zoom the page when you tap twice quickly. CSS (touch-action)
+       asks them not to, but iPhone Safari doesn't always listen, so we
+       also step in with JavaScript. The map's own pinch zoom is separate:
+       it is drawn by the game, so it keeps working.
+       --------------------------------------------------------------------- */
+    function stopPageZoom() {
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            const quickSecondTap = now - lastTouchEnd < 350;
+            lastTouchEnd = now;
+            if (!quickSecondTap || e.touches.length > 0) return;   // not a double tap (or still pinching)
+            if (e.target.closest('input, textarea, select')) return;  // let text boxes work normally
+            e.preventDefault();             // "browser, don't zoom!"
+            // preventDefault also swallows the button's click, so press it ourselves.
+            // (The map listens to pointer events instead, so it doesn't need this.)
+            if (!e.target.closest('#viewport') || e.target.closest('.map-ui')) {
+                const t = e.changedTouches[0];
+                e.target.dispatchEvent(new MouseEvent('click', {
+                    bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY,
+                }));
+            }
+        }, { passive: false });
+        // Mouse double-click and Safari's two-finger page zoom.
+        document.addEventListener('dblclick', (e) => e.preventDefault());
+        document.addEventListener('gesturestart', (e) => e.preventDefault());
+        document.addEventListener('gesturechange', (e) => e.preventDefault());
     }
 
     function onPointerDown(e) {
