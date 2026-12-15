@@ -1685,6 +1685,33 @@
         .fern-replay .pic .art { width: 100%; height: 100%; }
         .fern-replay b { display: block; color: var(--ink); font-size: 14px; }
         .fern-replay button { margin-left: auto; flex: none; border: none; border-radius: 12px; padding: 8px 12px; background: var(--forest-700); color: var(--cream); font-weight: 700; font-size: 13px; }
+
+        /* =====================================================================
+           THE KEEPER (the walking player character) and Work mode
+           ===================================================================== */
+        .keeper .sprite { animation: bob 2.2s infinite ease-in-out; }
+        .keeper .sprite .art { width: 34px; height: 34px; margin-top: -6px; filter: drop-shadow(0 0 3px rgba(255, 246, 200, 0.9)); }
+        .keeper.moving .sprite { animation: walk 0.34s infinite ease-in-out; }
+        .keeper.working .sprite { animation: chore 0.35s infinite ease-in-out; }
+        @keyframes chore { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-12deg) translateY(-2px); } }
+        .keeper::before {
+            content: ''; position: absolute; left: 6px; right: 6px; bottom: 1px; height: 9px;
+            border-radius: 50%; border: 2px solid rgba(255, 211, 77, 0.95);
+        }
+        #keeper-target {
+            position: absolute; left: 0; top: 0; width: var(--tile); height: var(--tile);
+            display: none; pointer-events: none; z-index: 9;
+        }
+        #keeper-target.show { display: block; }
+        #keeper-target::after {
+            content: ''; position: absolute; inset: 7px; border-radius: 50%;
+            border: 3px dashed rgba(255, 211, 77, 0.95);
+            animation: targetSpin 3s linear infinite;
+        }
+        @keyframes targetSpin { to { transform: rotate(360deg); } }
+        .mode-toggle button#mode-work.active { background: #2f7fb8; }   /* blue = "doing chores, not building" */
+        #viewport.mode-work { cursor: pointer; }
+        #toolbar.resting .tool { opacity: 0.6; }
     </style>
 </head>
 <body>
@@ -2411,6 +2438,7 @@
             <button id="mode-build" class="active" onclick="setInputMode('build')"><span class="emo">🔨</span><span class="lbl">Build</span></button>
             <button id="mode-move" onclick="setInputMode('move')"><span class="emo">✋</span><span class="lbl">Move</span></button>
             <button id="mode-remodel" onclick="setInputMode('remodel')" title="Remodel: build over fences, paths and buildings"><span class="emo">🔁</span><span class="lbl">Remodel</span></button>
+            <button id="mode-work" onclick="setInputMode('work')" title="Work: walk the Keeper and do chores"><span class="emo">🧹</span><span class="lbl">Work</span></button>
         </div>
 
         <div class="map-ui zoom-controls">
@@ -2467,11 +2495,12 @@
                 <li><span class="e">✌️</span><div><b>Two fingers</b> move the map. Pinch to zoom.</div></li>
                 <li><span class="e">🖱️</span><div>On a computer: <b>scroll wheel</b> zooms, <b>right-drag</b> or <b>Space + drag</b> moves.</div></li>
             </ul>
-            <h3>The three modes (bottom left)</h3>
+            <h3>The four modes (bottom left)</h3>
             <ul>
                 <li><span class="e">🔨</span><div><b>Build</b> only builds on empty ground, so you can't wreck things by accident.</div></li>
                 <li><span class="e">✋</span><div><b>Move</b> slides the map with one finger.</div></li>
                 <li><span class="e">🔁</span><div><b>Remodel</b> builds over fences, paths and buildings, and gives back half of what the old thing cost.</div></li>
+                <li><span class="e">🧹</span><div><b>Work</b> lets you walk your <b>Keeper</b> (the explorer in the sun hat). Tap anywhere to walk there, or tap a trough, restroom or litter and the Keeper goes and does the chore. The Keeper can't climb fences, so pens need a 🚪 Gate.</div></li>
             </ul>
             <h3>Top buttons</h3>
             <ul>
@@ -2484,10 +2513,10 @@
             <ul>
                 <li><span class="e">🛤️</span><div><b>Path ($5)</b> from the ⛩️ gate lets guests walk in. Paths stay straight, with corners and crossings.</div></li>
                 <li><span class="e">🧱</span><div><b>Fence ($10)</b> must fully surround a creature. A closed pen turns dark green.</div></li>
-                <li><span class="e">🚪</span><div><b>Gate ($40)</b> goes into a fence. Robots need one to get into a pen. Creatures can't use gates.</div></li>
+                <li><span class="e">🚪</span><div><b>Gate ($40)</b> goes into a fence. Your Keeper and robots need one to get into a pen. Creatures can't use gates.</div></li>
                 <li><span class="e">🍎</span><div><b>Food ($25)</b> is a fruit trough. Put it inside a pen. Empty troughs stay put: tap one to refill it.</div></li>
                 <li><span class="e">🍖</span><div><b>Meat ($40)</b> is for the fierce ones: Yeti, Imps and Dragons won't touch fruit.</div></li>
-                <li><span class="e">🚻</span><div><b>Restroom ($150)</b> next to a path keeps guests comfy. Guests make it dirty. <b>Tap it</b> to clean.</div></li>
+                <li><span class="e">🚻</span><div><b>Restroom ($150)</b> next to a path keeps guests comfy. Guests make it dirty. <b>Tap it</b> and your Keeper walks over to clean it.</div></li>
                 <li><span class="e">🗑️</span><div>Guests sometimes drop <b>litter</b> on paths (grumpy ones more often). It upsets other guests and lowers your rating. <b>Tap it</b> to pick it up.</div></li>
                 <li><span class="e">🧹</span><div><b>Clear</b> removes things for free.</div></li>
             </ul>
@@ -2845,7 +2874,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.2.1';
+    const GAME_VERSION = 'v2.3.0';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -3092,6 +3121,7 @@
             state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 2].type = 'path';
         }
         ensureTent();       // every park has an Explorer's Tent (older saves get one too)
+        createKeeper();     // ... and a Keeper (that's you!)
 
         renderGrid();
         recheckAllEnclosures();
@@ -3240,7 +3270,7 @@
         }
 
         // Picking a tool means you want to build, so switch out of Move mode.
-        if (state.inputMode === 'move') setInputMode('build');
+        if (state.inputMode === 'move' || state.inputMode === 'work') setInputMode('build');
 
         const creature = CREATURES.find(c => c.name === tool);
         const info = creature
@@ -3317,7 +3347,7 @@
         if (!dragging && tool !== 'clear') {
             const runaway = state.creatures.find(c => c.escaped && !c.sedatedFor && Math.abs(c.x - x) <= 1 && Math.abs(c.y - y) <= 1);
             if (runaway) {
-                captureCreature(runaway, 'player');
+                sendKeeper({ kind: 'capture', creatureId: runaway.id, x: runaway.x, y: runaway.y });
                 return;
             }
         }
@@ -3326,13 +3356,13 @@
         // Dragging across it does nothing, so painting a fence can't wreck it.
         const replacingRestroom = state.inputMode === 'remodel' && TOOLS[tool] && tool !== 'restroom' && tool !== 'worker';
         if (tile.type === 'restroom' && tool !== 'clear' && !replacingRestroom) {
-            if (!dragging) cleanRestroom(x, y, 'player');
+            if (!dragging) sendKeeper({ kind: 'restroom', x, y });
             return;
         }
 
         // TAPPING LITTER on a path picks it up for free (except with Clear, or in Remodel mode).
         if (tile.type === 'path' && tile.litter > 0 && tool !== 'clear' && state.inputMode !== 'remodel') {
-            if (!dragging) pickUpLitter(x, y, 'player');
+            if (!dragging) sendKeeper({ kind: 'litter', x, y });
             return;
         }
 
@@ -3341,7 +3371,7 @@
         const isCreatureTool = CREATURES.some(c => c.name === tool);
         const replacingTrough = state.inputMode === 'remodel' && TOOLS[tool] && tool !== 'food' && tool !== 'meat';
         if (tile.type === 'food' && tool !== 'clear' && tool !== 'worker' && !isCreatureTool && !replacingTrough) {
-            if (!dragging) tapTrough(x, y, tool);
+            if (!dragging) sendKeeper({ kind: 'trough', x, y, tool });
             return;
         }
 
@@ -3880,7 +3910,10 @@
             advanceDay();
         }
 
+        // The Keeper walks in real time (even while the park is paused), just not in menus
+        updateKeeper((menuOpen || expeditionOpen) ? 0 : realDt * (state.gameSpeed >= 2 ? 1.5 : 1));
         renderEntities(stepClock / STEP_SECONDS);
+        renderKeeper();
         updateDayVisuals();
         requestAnimationFrame(gameFrame);
     }
@@ -4243,7 +4276,8 @@
     // Gates swing open while a robot stands in them
     let openGates = new Set();
     function updateGateDoors() {
-        const now = new Set(state.workers.filter(w => state.grid[w.y][w.x].type === 'pengate').map(w => `${w.x},${w.y}`));
+        const walkers = keeper ? [...state.workers, keeper] : state.workers;
+        const now = new Set(walkers.filter(w => state.grid[w.y][w.x].type === 'pengate').map(w => `${w.x},${w.y}`));
         new Set([...openGates, ...now]).forEach(key => {
             const [x, y] = key.split(',').map(Number);
             const el = tileElements[y] && tileElements[y][x];
@@ -5679,6 +5713,11 @@
         if (pointers.size > 2) return;
 
         const wantsPan = state.inputMode === 'move' || e.button === 1 || e.button === 2 || spaceHeld;
+        if (state.inputMode === 'work' && !wantsPan) {
+            // Work mode: a tap moves the Keeper, a drag slides the map
+            gesture = { type: 'work', id: e.pointerId, sx: e.clientX, sy: e.clientY, stx: view.tx, sty: view.ty };
+            return;
+        }
         if (wantsPan) {
             gesture = { type: 'pan', id: e.pointerId, sx: e.clientX, sy: e.clientY, stx: view.tx, sty: view.ty };
             $('viewport').classList.add('dragging');
@@ -5691,12 +5730,17 @@
     function onPointerMove(e) {
         if (!pointers.has(e.pointerId)) {
             // Mouse just hovering: show where you'd build
-            if (e.pointerType === 'mouse' && state.inputMode !== 'move') showGhost(screenToTile(e.clientX, e.clientY));
+            if (e.pointerType === 'mouse' && state.inputMode !== 'move' && state.inputMode !== 'work') showGhost(screenToTile(e.clientX, e.clientY));
             return;
         }
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (!gesture) return;
 
+        if (gesture.type === 'work' && e.pointerId === gesture.id
+            && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) > DRAG_THRESHOLD) {
+            gesture.type = 'pan';          // it's a drag after all: slide the map
+            $('viewport').classList.add('dragging');
+        }
         if (gesture.type === 'pinch') {
             updatePinch();
         } else if (gesture.type === 'pan' && e.pointerId === gesture.id) {
@@ -5718,6 +5762,10 @@
             if (e.pointerType !== 'mouse') setTimeout(hideGhost, 250);
         } else if (gesture.type === 'pan' && e.pointerId === gesture.id) {
             gesture = null;
+        } else if (gesture.type === 'work' && e.pointerId === gesture.id) {
+            gesture = null;
+            const t = screenToTile(e.clientX, e.clientY);
+            if (t) keeperTapTile(t.x, t.y);
         } else if (gesture.type === 'pinch' || gesture.type === 'none') {
             // After a pinch, wait until ALL fingers lift before doing anything else
             gesture = pointers.size === 0 ? null : { type: 'none' };
@@ -5851,9 +5899,18 @@
         $('mode-build').classList.toggle('active', mode === 'build');
         $('mode-move').classList.toggle('active', mode === 'move');
         $('mode-remodel').classList.toggle('active', mode === 'remodel');
+        $('mode-work').classList.toggle('active', mode === 'work');
         $('viewport').classList.toggle('mode-move', mode === 'move');
+        $('viewport').classList.toggle('mode-work', mode === 'work');
+        $('toolbar').classList.toggle('resting', mode === 'work');     // tools fade while you work (tap one to build again)
         $('ghost').classList.toggle('remodel', mode === 'remodel');
-        if (mode === 'move') hideGhost();
+        if (mode === 'move' || mode === 'work') hideGhost();
+        if (mode === 'work' && was !== 'work') {
+            $('tool-hint').innerHTML = `${art('keeper')} Work <em>· tap to walk the Keeper · tap a trough, restroom or litter to do the chore</em>`;
+            logMessage('🧹 Work: tap anywhere to walk your Keeper. Tap a trough, restroom or litter and the Keeper goes and does it.');
+        } else if (was === 'work' && mode !== 'work') {
+            setTool(state.selectedTool);      // put the tool hint back
+        }
         if (mode === 'remodel' && was !== 'remodel') {
             logMessage('🔁 Remodel: you can now build over fences, paths and buildings (50% refund on what you replace).');
         } else if (mode === 'build' && was === 'remodel') {
@@ -5891,6 +5948,7 @@
             totalGuests: state.totalGuests,
             mapExpanded: state.mapExpanded,
             parkOpen: state.parkOpen,
+            keeper: keeperSaveData(),
             caughtSpecies: [...state.caughtSpecies],
             carrier: state.carrier,
             explorer: state.explorer,
@@ -5941,6 +5999,7 @@
         state.totalGuests = data.totalGuests || 0;
         // Expeditions are new. Parks from before them are already open, and keep what they had.
         state.parkOpen = data.parkOpen ?? true;
+        state.keeper = data.keeper || null;
         state.caughtSpecies = new Set(data.caughtSpecies || []);
         state.carrier = Array.isArray(data.carrier) ? data.carrier : [];
         state.explorer = { xp: 0, trips: 0, lantern: false, tripCost: 0, ...(data.explorer || {}) };
@@ -7493,9 +7552,8 @@
             cheer: () => { const c = state.creatures.find(c => c.nickname) || state.creatures[0]; return `Look at ${c.nickname || 'it'} go! Welcome home, little one.`; }
         },
         {
-            // KEEPER: once the Keeper walks around, explain walking over to refill here
             id: 'feed', chapter: 'care', screen: 'park', target: () => fernTroughTile(),
-            say: 'Creatures eat from their trough by themselves. Troughs slowly empty, and an empty one shows <b>EMPTY</b>. <b>Tap a trough</b> with any tool to refill it. Fed creatures are happy creatures, and happy creatures stay put!',
+            say: 'See the little explorer with the sun hat? That\'s <b>you</b>, the Keeper! Creatures eat from their trough by themselves, but troughs slowly empty. <b>Tap a trough</b> and your Keeper walks over and refills it. The Keeper can\'t climb fences, so every pen needs a 🚪 <b>Gate</b>.',
             next: 'Will do',
             frame: () => { const t = fernTroughTile(); return t ? [fernTileXY(t)] : null; }
         },
@@ -7518,9 +7576,8 @@
             cheer: 'Ahh, much better. Your guests thank you!'
         },
         {
-            // KEEPER: once the Keeper walks around, explain walking over to clean here
-            id: 'clean', chapter: 'care', screen: 'park', target: () => fernRestroomTile(),
-            say: 'Every visit makes a restroom a little dirtier. <b>Tap it</b> to clean it. Guests also drop litter on paths sometimes: <b>tap it</b> to pick it up. Later on, Robot Workers can do these chores for you.',
+            id: 'clean', chapter: 'care', screen: 'park', target: '#mode-work',
+            say: 'Every visit makes a restroom a little dirtier, and guests sometimes drop litter on paths. <b>Tap a restroom or litter</b> and your Keeper goes and cleans it. Switch to 🧹 <b>Work</b> mode to walk the Keeper anywhere with a tap. Later on, Robot Workers can do these chores for you.',
             next: 'Got it'
         },
         {
@@ -7945,6 +8002,255 @@
         requestAnimationFrame(frame);
         window.addEventListener('resize', () => { fernFramed = null; });
         fernTick(true);
+    }
+
+
+    /* =========================================================================
+       THE KEEPER 🧑‍🌾
+       You! A character who walks around the park doing the chores.
+       - In 🧹 Work mode, tap anywhere to walk there, or tap a chore
+         (trough, restroom, litter, an escaped creature, the tent) to send
+         the Keeper to do it.
+       - In Build and Remodel mode, tapping a chore also sends the Keeper.
+       - The Keeper can't climb fences, so pens need a 🚪 Gate to get inside.
+
+       keeper.x, keeper.y   the square the Keeper is on
+       keeper.route         the squares still to walk, in order
+       keeper.t             how far (0 to 1) toward route[0] the Keeper has got
+       keeper.task          what to do on arrival ({ kind, x, y, ... })
+       ========================================================================= */
+    const KEEPER_RULES = {
+        pathSpeed: 4,          // squares per second on a path
+        grassSpeed: 2.8,       // squares per second everywhere else
+        workSeconds: 0.7       // how long a chore takes
+    };
+    const CHORE_ICONS = { trough: '🍎', restroom: '🧽', litter: '🗑️', capture: '💤', tent: '🏕️', walk: '' };
+    let keeper = null;
+
+    function keeperCanEnter(x, y) {
+        if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return false;
+        const t = state.grid[y][x].type;
+        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance';
+    }
+
+    // Shortest list of squares from the Keeper to any square where isGoal(x, y) is true.
+    // Returns [] if already there, or null if there's no way (BFS, like the robots use).
+    function keeperRoute(isGoal, from = null) {
+        const start = from || { x: keeper.x, y: keeper.y };
+        if (isGoal(start.x, start.y)) return [];
+        const key = p => `${p.x},${p.y}`;
+        const cameFrom = new Map([[key(start), null]]);
+        const queue = [start];
+        while (queue.length) {
+            const p = queue.shift();
+            if (isGoal(p.x, p.y)) {
+                const route = [];
+                for (let s = p; s && key(s) !== key(start); s = cameFrom.get(key(s))) route.unshift(s);
+                return route;
+            }
+            for (const n of getNeighbors(p.x, p.y)) {
+                if (cameFrom.has(key(n)) || !keeperCanEnter(n.x, n.y)) continue;
+                cameFrom.set(key(n), p);
+                queue.push(n);
+            }
+        }
+        return null;
+    }
+
+    // Where the Keeper has to stand to do a task
+    function taskGoal(task) {
+        const next4 = (x, y) => Math.abs(x - task.x) + Math.abs(y - task.y) <= 1;
+        if (task.kind === 'walk' || task.kind === 'litter') return (x, y) => x === task.x && y === task.y;
+        if (task.kind === 'capture') {
+            const c = state.creatures.find(c => c.id === task.creatureId);
+            return c ? (x, y) => Math.abs(x - c.x) <= 1 && Math.abs(y - c.y) <= 1 : () => false;
+        }
+        return next4;          // trough, restroom, tent: on it or right next to it
+    }
+
+    /* ----- Setting up ----- */
+    function keeperStartSpot() {
+        const saved = state.keeper;
+        if (saved && saved.x < GRID_SIZE.w && saved.y < GRID_SIZE.h && keeperCanEnter(saved.x, saved.y)) return { x: saved.x, y: saved.y };
+        // Otherwise: the nearest square the Keeper can stand on, starting next to the gate
+        const start = { x: ENTRANCE_POS.x + 1, y: ENTRANCE_POS.y };
+        const seen = new Set();
+        const queue = [start];
+        while (queue.length) {
+            const p = queue.shift();
+            const k = `${p.x},${p.y}`;
+            if (seen.has(k) || p.x < 0 || p.y < 0 || p.x >= GRID_SIZE.w || p.y >= GRID_SIZE.h) continue;
+            seen.add(k);
+            if (keeperCanEnter(p.x, p.y)) return p;
+            queue.push(...getNeighbors(p.x, p.y));
+        }
+        return start;
+    }
+
+    function createKeeper() {
+        const spot = keeperStartSpot();
+        keeper = { x: spot.x, y: spot.y, route: [], t: 0, task: null, facing: 'right', working: 0 };
+        const el = makeEntityEl('keeper-el', 'keeper', art('keeper'));
+        const mark = document.createElement('div');
+        mark.id = 'keeper-target';
+        $('entities-layer').appendChild(mark);
+        renderKeeper();
+    }
+
+    /* ----- Giving the Keeper something to do ----- */
+    function sendKeeper(task, quiet = false) {
+        if (!keeper) return false;
+        // Mid-step? Finish stepping onto that square first, then head off from there.
+        const mid = keeper.route.length && keeper.t > 0 ? keeper.route[0] : null;
+        const route = keeperRoute(taskGoal(task), mid);
+        if (route === null) {
+            playSound('error');
+            const inPen = state.grid[task.y][task.x].type === 'food' || habitatTiles.has(`${task.x},${task.y}`);
+            const msg = task.kind === 'walk' && !keeperCanEnter(task.x, task.y)
+                ? "🚧 The Keeper can't walk there."
+                : inPen ? "🚪 The Keeper can't get into that pen. Add a Gate to its fence!"
+                : "🚧 The Keeper can't find a way there.";
+            spawnFloatingText(task.x, task.y, '🚫 No way in', '#ef4444');
+            logMessage(msg);
+            return false;
+        }
+        keeper.task = task;
+        keeper.working = 0;
+        $('keeper-el').classList.remove('working');
+        keeper.route = mid ? [mid, ...route] : route;
+        if (!mid) keeper.t = 0;
+        showKeeperTarget(task);
+        if (!keeper.route.length) arriveKeeper();
+        else if (!quiet && task.kind !== 'walk') setBubble($('keeper-el'), CHORE_ICONS[task.kind]);
+        else setBubble($('keeper-el'), '');
+        return true;
+    }
+
+    function showKeeperTarget(task) {
+        const mark = $('keeper-target');
+        if (!mark) return;
+        if (!task || task.kind === 'capture') { mark.className = ''; return; }
+        mark.style.transform = `translate(${task.x * TILE}px, ${task.y * TILE}px)`;
+        mark.className = 'show';
+    }
+
+    /* ----- Every frame: walk along the route ----- */
+    function updateKeeper(dt) {
+        if (!keeper || dt <= 0) return;
+        if (keeper.working > 0) {
+            keeper.working -= dt;
+            if (keeper.working <= 0) finishChore();
+            return;
+        }
+        let guard = 0;
+        while (keeper.route.length && guard++ < 4) {
+            const next = keeper.route[0];
+            if (!keeperCanEnter(next.x, next.y)) {         // something got built in the way: find a new route
+                const again = keeper.task ? keeperRoute(taskGoal(keeper.task)) : null;
+                keeper.t = 0;
+                if (!again) { keeper.route = []; keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), '❓'); return; }
+                keeper.route = again;
+                continue;
+            }
+            const onPath = state.grid[next.y][next.x].type === 'path';
+            keeper.t += dt * (onPath ? KEEPER_RULES.pathSpeed : KEEPER_RULES.grassSpeed);
+            dt = 0;
+            if (keeper.t < 1) break;
+            keeper.t -= 1;
+            if (next.x !== keeper.x) keeper.facing = next.x > keeper.x ? 'right' : 'left';
+            keeper.x = next.x; keeper.y = next.y;
+            keeper.route.shift();
+            updateGateDoors();
+            // Chasing a runaway: it moves, so aim again every square
+            if (keeper.task && keeper.task.kind === 'capture') {
+                const again = keeperRoute(taskGoal(keeper.task));
+                if (again) keeper.route = again;
+            }
+            if (!keeper.route.length) { keeper.t = 0; arriveKeeper(); break; }
+        }
+    }
+
+    function arriveKeeper() {
+        const task = keeper.task;
+        if (!task || task.kind === 'walk') {
+            keeper.task = null;
+            showKeeperTarget(null);
+            setBubble($('keeper-el'), '');
+            return;
+        }
+        if (task.kind === 'tent') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); openExpedition(); return; }
+        keeper.working = KEEPER_RULES.workSeconds;      // a short pause while the chore gets done
+        const tx = task.kind === 'capture' ? (state.creatures.find(c => c.id === task.creatureId) || task).x : task.x;
+        if (tx !== keeper.x) keeper.facing = tx > keeper.x ? 'right' : 'left';
+        setBubble($('keeper-el'), CHORE_ICONS[task.kind]);
+        $('keeper-el').classList.add('working');
+    }
+
+    function finishChore() {
+        const task = keeper.task;
+        keeper.task = null;
+        keeper.working = 0;
+        $('keeper-el').classList.remove('working');
+        setBubble($('keeper-el'), '');
+        showKeeperTarget(null);
+        if (!task) return;
+        const tile = state.grid[task.y] && state.grid[task.y][task.x];
+        if (task.kind === 'trough' && tile && tile.type === 'food') tapTrough(task.x, task.y, task.tool);
+        else if (task.kind === 'restroom' && tile && tile.type === 'restroom') cleanRestroom(task.x, task.y, 'player');
+        else if (task.kind === 'litter' && tile) pickUpLitter(task.x, task.y, 'player');
+        else if (task.kind === 'capture') {
+            const c = state.creatures.find(c => c.id === task.creatureId);
+            if (c && c.escaped && !c.sedatedFor) {
+                if (Math.abs(c.x - keeper.x) <= 1 && Math.abs(c.y - keeper.y) <= 1) captureCreature(c, 'player');
+                else sendKeeper(task, true);           // it hopped away: keep chasing
+            }
+        }
+        updateUI();
+    }
+
+    function renderKeeper() {
+        const el = $('keeper-el');
+        if (!el || !keeper) return;
+        const next = keeper.route[0];
+        const k = next ? keeper.t : 0;
+        const x = keeper.x + ((next ? next.x : keeper.x) - keeper.x) * k;
+        const y = keeper.y + ((next ? next.y : keeper.y) - keeper.y) * k;
+        el.style.transform = `translate(${(x * TILE).toFixed(1)}px, ${(y * TILE).toFixed(1)}px)`;
+        el.style.zIndex = 11 + Math.round(y);
+        el.classList.toggle('moving', !!next);
+        el.querySelector('.face').classList.toggle('flip', keeper.facing === 'left');
+    }
+
+    /* ----- Taps that become Keeper jobs ----- */
+    // A tap in Work mode
+    function keeperTapTile(x, y) {
+        if (!keeper || x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return;
+        if (placingCatch) { placeCaught(x, y); return; }
+        const chore = choreAt(x, y, null);
+        if (chore) { sendKeeper(chore); return; }
+        if (!keeperCanEnter(x, y)) {
+            spawnFloatingText(x, y, "Can't walk there", '#ef4444');
+            playSound('error');
+            return;
+        }
+        sendKeeper({ kind: 'walk', x, y });
+    }
+
+    // Is there a chore on this square? (tool = the tool in hand, so Food/Meat can swap a trough's food)
+    function choreAt(x, y, tool) {
+        const tile = state.grid[y][x];
+        const runaway = state.creatures.find(c => c.escaped && !c.sedatedFor && Math.abs(c.x - x) <= 1 && Math.abs(c.y - y) <= 1);
+        if (runaway) return { kind: 'capture', creatureId: runaway.id, x: runaway.x, y: runaway.y };
+        if (tile.type === 'tent') return { kind: 'tent', x, y };
+        if (tile.type === 'restroom') return { kind: 'restroom', x, y };
+        if (tile.type === 'path' && tile.litter > 0) return { kind: 'litter', x, y };
+        if (tile.type === 'food') return { kind: 'trough', x, y, tool };
+        return null;
+    }
+
+    // Saves remember where the Keeper stood
+    function keeperSaveData() {
+        return keeper ? { x: keeper.route.length && keeper.t > 0.5 ? keeper.route[0].x : keeper.x, y: keeper.route.length && keeper.t > 0.5 ? keeper.route[0].y : keeper.y } : null;
     }
 
     if (document.readyState === 'loading') {
