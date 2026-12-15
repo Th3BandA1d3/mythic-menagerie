@@ -1820,6 +1820,58 @@
             font: 800 8px/1 system-ui, sans-serif; padding: 2px 4px; white-space: nowrap;
             animation: bob 1.2s infinite ease-in-out;
         }
+        /* ----- Keeper's Cottage farm screen ----- */
+        #farm {
+            position: fixed; inset: 0; z-index: 96;
+            display: none; flex-direction: column; align-items: center; overflow-y: auto;
+            padding: calc(10px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom));
+            background: radial-gradient(ellipse at 15% 110%, #7fb069 0 32%, transparent 33%), radial-gradient(ellipse at 90% 112%, #6a9c57 0 36%, transparent 37%), linear-gradient(180deg, #9fd3e8 0%, #cfe8c4 42%, #a8cf8e 100%);
+        }
+        #farm.show { display: flex; }
+        .farm-card { animation: none; }
+        .farm-card h2 { margin: 0 0 2px; }
+        .farm-close { position: absolute; right: 12px; top: 12px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--parchment-edge); background: #fff; font-size: 16px; cursor: pointer; }
+        .farm-intro { font-size: 13px; color: var(--muted); }
+        .farm-label { font-weight: 800; font-size: 13px; color: var(--ink); margin: 12px 0 6px; }
+        .seed-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .seed { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 12px; border: 2px solid var(--parchment-edge); background: #fff; font: inherit; cursor: pointer; color: var(--ink); }
+        .seed .pic .art { width: 30px; height: 30px; }
+        .seed b { font-size: 12px; }
+        .seed small { font-size: 11px; color: var(--muted); }
+        .seed.chosen { border-color: #c98a1b; box-shadow: 0 0 0 2px #f2b84b; }
+        .seed.locked { filter: grayscale(0.9); opacity: 0.55; }
+        .bed-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+        .bed {
+            position: relative; aspect-ratio: 1; border-radius: 12px; cursor: pointer; padding: 0;
+            border: 2px solid #6b4423; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18);
+            background: repeating-linear-gradient(180deg, #8a5a33 0 7px, #7a4e2b 7px 9px);
+            display: grid; place-items: center;
+        }
+        .bed.dry { background: repeating-linear-gradient(180deg, #b58a5e 0 7px, #a67b50 7px 9px); }
+        .bed.ripe { box-shadow: 0 0 0 3px #f2b84b, inset 0 -4px 0 rgba(0,0,0,0.18); }
+        .bed .seeds { width: 60%; height: 30%; background: radial-gradient(circle, #e9d3a7 0 2px, transparent 3px) 0 0 / 9px 9px; }
+        .bed .plant .art { width: 44px; height: 44px; display: block; }
+        .bed .plant.small .art { width: 26px; height: 26px; }
+        .bed .plant.ripe { animation: bob 1.4s infinite ease-in-out; }
+        .bed-badge { position: absolute; right: 3px; top: 3px; font-size: 13px; }
+        .bed-bar { position: absolute; left: 8px; right: 8px; bottom: 6px; height: 5px; border-radius: 3px; background: rgba(0,0,0,0.3); overflow: hidden; }
+        .bed-bar i { display: block; height: 100%; background: #8be0a8; }
+        .bed.buy { background: #fff; border: 2px dashed var(--parchment-edge); box-shadow: none; color: var(--muted); font-size: 22px; display: flex; flex-direction: column; }
+        .bed.buy small { font-size: 11px; }
+        .pantry-item, .pip-card { display: grid; grid-template-columns: 36px 1fr auto; gap: 8px; align-items: center; background: #fff; border: 2px solid var(--parchment-edge); border-radius: 12px; padding: 6px 8px; margin-top: 6px; font-size: 13px; color: var(--ink); }
+        .pantry-item .pic .art, .pip-card .pic .art { width: 34px; height: 34px; }
+        .pantry-item small, .pip-card small { display: block; font-size: 11px; color: var(--muted); }
+        .pip-card { margin-top: 12px; }
+        .pip-card.hired { border-color: #8bc48a; background: #f1fbef; }
+        .mini-btn { border: 2px solid var(--parchment-edge); background: var(--cream); border-radius: 10px; padding: 5px 8px; font: 700 12px/1 system-ui, sans-serif; color: var(--ink); cursor: pointer; }
+        .mini-btn:disabled { opacity: 0.4; cursor: default; }
+        #farm-toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; transition: .25s; background: rgba(27,53,38,0.92); color: #fff; padding: 8px 14px; border-radius: 14px; font-size: 13px; max-width: 90vw; text-align: center; pointer-events: none; z-index: 97; }
+        #farm-toast.show { opacity: 1; transform: translate(-50%, 0); }
+        .tile.cottage { cursor: pointer; }
+        .tile.cottage .cottage-art { position: absolute; inset: -10px -6px 2px -6px; z-index: 2; filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)); }
+        .tile.cottage .cottage-art .art { width: 100%; height: 100%; }
+        .ripe-flag { position: absolute; right: -4px; top: -10px; z-index: 5; font-size: 14px; animation: bob 1.2s infinite ease-in-out; }
+
         /* ----- Destination cards and the Mossglen Woods look ----- */
         #expedition.woods { background: radial-gradient(ellipse at 20% 108%, #3f7a45 0 30%, transparent 31%), radial-gradient(ellipse at 85% 112%, #2f6a3a 0 34%, transparent 35%), linear-gradient(180deg, #5d8f6a 0%, #8cc08f 45%, #6fa36f 100%); }
         button.exp-dest { width: 100%; text-align: left; margin-top: 6px; font: inherit; cursor: pointer; opacity: .75; }
@@ -2111,6 +2163,47 @@
 </symbol>
 
 <!-- Egg: base and spot colors come from each creature (--egg, --spot) -->
+<symbol id="art-cottage" viewBox="0 0 64 64">
+    <rect x="40" y="8" width="7" height="14" fill="#9a6b4a" stroke="#2b2140" stroke-width="2"/>
+    <rect x="12" y="30" width="40" height="26" rx="2" fill="#f3e2c0" stroke="#2b2140" stroke-width="2.5"/>
+    <path d="M6 33 L32 11 L58 33 Z" fill="#d9a441" stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M14 28 L32 14 M22 30 L36 18 M30 31 L44 21" stroke="#b5822f" stroke-width="2" stroke-linecap="round"/>
+    <rect x="27" y="40" width="11" height="16" rx="5" fill="#8a5a33" stroke="#2b2140" stroke-width="2"/>
+    <circle cx="35" cy="48" r="1.3" fill="#ffd34d"/>
+    <rect x="15" y="38" width="9" height="8" rx="1.5" fill="#ffe8a0" stroke="#2b2140" stroke-width="2"/>
+    <rect x="41" y="38" width="8" height="8" rx="1.5" fill="#ffe8a0" stroke="#2b2140" stroke-width="2"/>
+    <circle cx="16" cy="56" r="3" fill="#ff7ac8"/><circle cx="48" cy="56" r="3" fill="#ffd34d"/>
+</symbol>
+<symbol id="art-sprout" viewBox="0 0 64 64">
+    <path d="M32 58 V30" stroke="#3f8f3a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M32 36 C20 36 14 28 14 20 C24 20 32 26 32 36 Z" fill="#6cc25f" stroke="#2b2140" stroke-width="2.2"/>
+    <path d="M32 30 C44 30 50 22 50 14 C40 14 32 20 32 30 Z" fill="#7fd36f" stroke="#2b2140" stroke-width="2.2"/>
+</symbol>
+<symbol id="art-moonberry" viewBox="0 0 64 64">
+    <path d="M32 14 C30 8 36 4 42 6" stroke="#3f8f3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="24" cy="36" r="11" fill="#6b6fd6" stroke="#2b2140" stroke-width="2.5"/>
+    <circle cx="41" cy="34" r="11" fill="#7d84ee" stroke="#2b2140" stroke-width="2.5"/>
+    <circle cx="32" cy="48" r="11" fill="#5b5fc4" stroke="#2b2140" stroke-width="2.5"/>
+    <circle cx="21" cy="32" r="3" fill="#fff" opacity=".7"/><circle cx="38" cy="30" r="3" fill="#fff" opacity=".7"/>
+    <path d="M36 16 L38 20 L42 20 L39 23 L40 27 L36 25 L32 27 L33 23 L30 20 L34 20 Z" fill="#ffe08a" stroke="#2b2140" stroke-width="1.2"/>
+</symbol>
+<symbol id="art-meatmelon" viewBox="0 0 64 64">
+    <path d="M32 12 C34 6 40 5 44 8" stroke="#3f8f3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="32" cy="38" rx="22" ry="20" fill="#7fbf5a" stroke="#2b2140" stroke-width="2.5"/>
+    <path d="M18 24 C22 34 22 44 18 52 M32 18 V58 M46 24 C42 34 42 44 46 52" stroke="#4f8f3a" stroke-width="2.5" fill="none"/>
+    <path d="M40 32 C50 30 56 38 52 46 C48 52 40 50 38 44 Z" fill="#e5737a" stroke="#2b2140" stroke-width="2"/>
+    <circle cx="46" cy="40" r="2" fill="#fff4f0"/>
+</symbol>
+<symbol id="art-pip" viewBox="0 0 64 64">
+    <rect x="22" y="36" width="20" height="20" rx="6" fill="#5aa65a" stroke="#2b2140" stroke-width="2.5"/>
+    <path d="M26 36 V46 M38 36 V46" stroke="#3f7f3f" stroke-width="2.5"/>
+    <circle cx="32" cy="26" r="11" fill="#f2c79e" stroke="#2b2140" stroke-width="2.5"/>
+    <path d="M18 22 C20 12 44 12 46 22 L50 24 L14 24 Z" fill="#f2d27a" stroke="#2b2140" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="28" cy="27" r="1.6" fill="#2b2140"/><circle cx="36" cy="27" r="1.6" fill="#2b2140"/>
+    <path d="M28 31 C30 33 34 33 36 31" stroke="#2b2140" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <circle cx="25" cy="30" r="2" fill="#ff9e9e" opacity=".7"/><circle cx="39" cy="30" r="2" fill="#ff9e9e" opacity=".7"/>
+    <path d="M46 34 L54 22" stroke="#8a5a33" stroke-width="3" stroke-linecap="round"/><path d="M50 20 L58 24" stroke="#9aa3ad" stroke-width="3.5" stroke-linecap="round"/>
+</symbol>
 <symbol id="art-incubator" viewBox="0 0 64 64">
     <rect x="9" y="40" width="46" height="17" rx="3" fill="#b9773e" stroke="#2b2140" stroke-width="2.5"/>
     <path d="M11 46 H53" stroke="#8a5428" stroke-width="2"/>
@@ -2687,6 +2780,7 @@
             <ul>
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
                 <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
+                <li><span class="e">🏡</span><div>Tap the <b>Keeper's Cottage</b> to tend your farm. Plant seeds, water them once, and harvest when ripe. <b>🫐 Moonberries</b> and <b>🍈 Meatmelons</b> refill troughs for free, and <b>🥕 Carrots</b> go on desert trips for free. Hire <b>Pip the farmhand</b> to do the farm work for you.</div></li>
                 <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
                 <li><span class="e">🐾</span><div>The <b>🐾 button</b> at the top lists all your animals with their comfort and appeal. Tap one to open its card, and use the <b>‹ ›</b> arrows to flip through them.</div></li>
                 <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there. Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
@@ -2729,6 +2823,7 @@
 
         <div class="help-page" id="help-creatures">
             <ul>
+                <li><span class="e">🏕️</span><div>Jackalopes and fairies only appear in the <b>shop</b> after you've <b>caught 3</b> of them in the wild. Their shop button shows your progress (🏕️ 1/3).</div></li>
                 <li><span class="e">🥚</span><div>Creatures from the shop arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
                 <li><span class="e">🏜️</span><div>Some creatures must be <b>found in the wild first</b>. In the desert, follow paw tracks to the right burrow, then win the jackalope's trust: carrots work best when its nose twitches, humming when its ears are up, and sitting still calms it when it thumps. Fill <b>💛 Trust</b> before <b>💨 Nerve</b> fills up!</div></li>
                 <li><span class="e">✨</span><div>Wild creatures have <b>+25% appeal</b> (rare Golden-Antler jackalopes and Moonlit fairies +50%), and you get to name them. Shop creatures cost a lot, so catching is the best way to start.</div></li>
@@ -2855,6 +2950,7 @@
             <button id="dev-free-trips" onclick="devToggleFreeTrips()">🆓 Free supplies</button>
             <button onclick="devGiveJackalope()">🐇 Get a jackalope</button>
             <button onclick="devRankUp()">🎖️ +1 Explorer rank</button>
+            <button onclick="devGrowFarm()">🌾 Ripen crops</button>
         </div>
         <div class="dev-note">In the desert, dev buttons under the map reveal it, add water, or jump to the jackalope.</div>
 
@@ -2900,6 +2996,7 @@
 <!-- ===== Expedition (the Explorer's Tent and the desert) =====
      Filled in by renderPacking(), renderExplore() and friends. -->
 <div id="expedition"><div id="exp-body"></div></div>
+<div id="farm"><div id="farm-body"></div></div>
 
 <!-- ===== Fern's guided tour =====
      Filled in by the FERN'S GUIDED TOUR code near the end of the script. -->
@@ -3014,10 +3111,27 @@
     const PAINT_TOOLS = ['fence', 'path', 'pond', 'clear'];
 
     // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
-    const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom', 'tent', 'incubator'];
+    const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom', 'tent', 'incubator', 'cottage'];
 
     /* ----- Guest & restroom balance -----
        Tweak these numbers to make the park easier or harder. */
+    /* ----- Money & stars balance (v2.5) -----
+       Tuned so a starter park makes roughly $800-1,200 profit a day, and the
+       new land arrives after a couple of hours of play, not 30 minutes. */
+    const ECONOMY = {
+        ticketBase: 4,          // ticket price = ticketBase + ticketPerStar x stars
+        ticketPerStar: 2,
+        spawnBase: 0.06,        // chance each second that a guest arrives...
+        spawnPerStar: 0.025,    // ...plus this much per star
+        tipRate: 0.12,          // tip = appeal x tipRate (x mood and robot bonuses)
+        tipMin: 1,
+        // Stars from creatures: happy appeal counts with diminishing returns, plus variety
+        appealStars: 1.6,       // the most stars appeal alone can give
+        appealScale: 250,       // how much happy appeal it takes to get most of the way there
+        varietyStar: 0.2,       // each different species that's happy adds this
+        varietyMax: 1.5
+    };
+
     const GUEST_RULES = {
         startMood: 60,          // 0 = furious, 100 = delighted
         needRestroomAt: 60,     // bladder level when a guest starts looking for a restroom
@@ -3102,7 +3216,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.4.1';
+    const GAME_VERSION = 'v2.5.0';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -3119,18 +3233,20 @@
        egg     = [shell color, spot color] for its egg
        emoji   = still used in little text messages
        diet    = 'meat' for meat-eaters (everyone else eats fruit) */
+    const CATCHES_TO_BUY = 3;    // catch this many of a wild species before the shop sells it
+
     const CREATURES = [
-        { name: 'Gnome',     cost: 600,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: { firstCatch: true }, hatch: 8, strong: false },
-        { name: 'Jackalope', cost: 900,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { caught: 'Jackalope' }, hatch: 10, strong: false },
-        { name: 'Fairy',     cost: 1500,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { caught: 'Fairy' }, hatch: 15, strong: false },
-        { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 1125, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
+        { name: 'Gnome',     cost: 600,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 170,  minPen: 4,  habitat: 'any', unlock: { firstCatch: true }, hatch: 8, strong: false },
+        { name: 'Jackalope', cost: 900,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 270,  minPen: 6,  habitat: 'any', unlock: { caught: 'Jackalope', count: CATCHES_TO_BUY }, hatch: 10, strong: false },
+        { name: 'Fairy',     cost: 1500,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 405,  minPen: 6,  habitat: 'any', unlock: { caught: 'Fairy', count: CATCHES_TO_BUY }, hatch: 15, strong: false },
+        { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 845, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
         // New-land creatures
-        { name: 'Imp',       cost: 5000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1800, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true, diet: 'meat' },
-        { name: 'Yeti',      cost: 7500, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2700, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true, diet: 'meat' },
-        { name: 'Centaur',   cost: 11000, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 3600, minPen: 20, habitat: 'meadow', unlock: { land: true }, hatch: 50, strong: true },
+        { name: 'Imp',       cost: 5000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1350, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true, diet: 'meat' },
+        { name: 'Yeti',      cost: 7500, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2025, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true, diet: 'meat' },
+        { name: 'Centaur',   cost: 11000, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 2700, minPen: 20, habitat: 'meadow', unlock: { land: true }, hatch: 50, strong: true },
         // The grand finale: the Dragon is the LAST creature you unlock.
         // It needs the new land AND a 4-star park that 600 guests have visited.
-        { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 5400, minPen: 20, habitat: 'any', unlock: { land: true, stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat' }
+        { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 4050, minPen: 20, habitat: 'any', unlock: { land: true, stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat' }
     ];
     // The starter species (everything before the new land) must all be enclosed to unlock Robot Workers
     const STARTER_CREATURES = CREATURES.filter(c => !c.unlock || !c.unlock.land);
@@ -3159,6 +3275,17 @@
     // Fill a trough with food (who = 'player' or 'robot'). Returns false if you can't afford it.
     function fillTrough(x, y, kind, who) {
         const tile = state.grid[y][x];
+        // Homegrown food from the pantry first: free!
+        const crop = kind === 'meat' ? 'melon' : 'berry';
+        if (state.farm && state.farm.pantry[crop] > 0) {
+            state.farm.pantry[crop]--;
+            tile.foodLevel = 100;
+            tile.foodKind = kind;
+            renderTile(x, y);
+            popTile(x, y);
+            spawnFloatingText(x, y, `🧺 ${CROPS[crop].icon} Homegrown`, '#16a34a');
+            return true;
+        }
         const price = refillPrice(tile, kind);
         if (state.money < price) return false;
         state.money -= price;
@@ -3226,6 +3353,8 @@
         recentMoods: [],   // moods of the last guests who went home (feeds the park rating)
         unlockedCreatures: new Set(),   // creatures you're allowed to buy (catch one in the wild first)
         caughtSpecies: new Set(),       // species you've befriended on an expedition
+        catchCount: {},                 // how many of each species you've caught: { Jackalope: 2 }
+        farm: null,                     // the Keeper's Cottage farm (see KEEPER'S COTTAGE); made by newFarm()
         carrier: [],                    // caught creatures waiting to be let out: { species, nickname, golden }
         nestEggs: [],                   // rare captive-bred eggs lying in pens: { id, species, sex, x, y }
         explorer: { xp: 0, trips: 0, lantern: false, tripCost: 0 },
@@ -3350,6 +3479,8 @@
             state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 2].type = 'path';
         }
         ensureTent();       // every park has an Explorer's Tent (older saves get one too)
+        ensureCottage();    // ...and a Keeper's Cottage
+        if (!state.farm) state.farm = newFarm();
         createKeeper();     // ... and a Keeper (that's you!)
 
         renderGrid();
@@ -3559,6 +3690,10 @@
         if (placingCatch && !dragging) { placeCaught(x, y); return; }
         if (tile.type === 'tent') {
             if (!dragging) openExpedition();
+            return;
+        }
+        if (tile.type === 'cottage') {
+            if (!dragging) openFarm();
             return;
         }
         if (tile.type === 'entrance') {
@@ -3916,9 +4051,12 @@
        Each creature has an "unlock" rule. Every second we check the rules;
        once a creature unlocks it stays unlocked, even if your rating dips.
        ========================================================================= */
+    // Catchable creatures only show up in the shop after you've caught this many in the wild
+    function catchesOf(species) { return state.catchCount[species] || 0; }
+
     function requirementMet(rule) {
         if (!rule) return true;
-        if (rule.caught) return state.caughtSpecies.has(rule.caught);
+        if (rule.caught) return catchesOf(rule.caught) >= (rule.count || 1);
         if (rule.firstCatch) return state.caughtSpecies.size > 0;
         if (rule.land && !state.mapExpanded) return false;
         if (rule.stars && state.rating < rule.stars) return false;
@@ -3929,7 +4067,7 @@
     // e.g. "⭐ 2.0 and 40 guests (now ⭐ 1.6, 22 guests)"
     function requirementText(def, withProgress = false) {
         const r = def.unlock || {};
-        if (r.caught) return `your first wild ${r.caught} (🏕️ Explorer's Tent)`;
+        if (r.caught) return `catching ${r.count || 1} wild ${r.caught}s (🏕️ Explorer's Tent)` + (withProgress ? ` (${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1} so far)` : '');
         if (r.firstCatch) return 'your first expedition catch (🏕️ Explorer\'s Tent)';
         const finale = r.land && (r.stars || r.guests);      // the Dragon: new land AND more
         if (r.land && !finale) return `🗺️ the new land (⭐ ${LAND_GOAL.stars} and $${LAND_GOAL.money.toLocaleString()})`;
@@ -3968,7 +4106,8 @@
             btn.classList.toggle('locked', locked);
             const r = def.unlock || {};
             btn.querySelector('.price').textContent = !locked ? `$${def.cost.toLocaleString()}`
-                : (r.caught || r.firstCatch) ? '🏕️ Explore'
+                : r.caught ? `🏕️ ${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1}`
+                : r.firstCatch ? '🏕️ Explore'
                 : r.land && (!r.stars || !state.mapExpanded) ? '🗺️ New land'
                 : `⭐ ${r.stars.toFixed(1)}`;
         });
@@ -4170,7 +4309,7 @@
         const realDt = Math.min(0.25, (now - lastFrameTime) / 1000);
         lastFrameTime = now;
 
-        const gameDt = (menuOpen || expeditionOpen) ? 0 : realDt * state.gameSpeed;   // 0 when paused or in the menu, double at 2x
+        const gameDt = (menuOpen || expeditionOpen) ? 0 : realDt * state.gameSpeed;   // the farm screen does NOT pause: crops keep growing   // 0 when paused or in the menu, double at 2x
         state.dayTimer += gameDt;
         stepClock += gameDt;
 
@@ -4198,6 +4337,7 @@
         });
         updateCreatures();
         tickIncubators();
+        tickFarm();
         updateWorkers();
         updateGuests();
         markMoving();
@@ -4252,7 +4392,7 @@
         state.dayTimer = 0;
         state.day++;
 
-        const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0);
+        const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0) + (state.farm && state.farm.pip ? FARM.pipWage : 0);
         if (totalUpkeep > 0) {
             state.money = Math.max(0, state.money - totalUpkeep);
             spawnFloatingText(ENTRANCE_POS.x + 1, ENTRANCE_POS.y, `-$${totalUpkeep.toLocaleString()} Upkeep`, '#f43f5e');
@@ -4333,7 +4473,7 @@
             const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
                 const t = state.grid[pos.y][pos.x].type;
                 if (creature.isEnclosed) return t === 'grass' || t === 'food';
-                return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond';   // a broken fence is a gap they CAN walk through
+                return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond' && t !== 'cottage';   // a broken fence is a gap they CAN walk through
             });
 
             if (neighbors.length > 0) {
@@ -4503,7 +4643,7 @@
        same "breadth-first search" idea guests use (see stepToward). */
     function robotCanEnter(x, y) {
         const t = state.grid[y][x].type;
-        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator' && t !== 'pond';      // gates, paths, grass, food and broken fences are fine
+        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator' && t !== 'pond' && t !== 'cottage';      // gates, paths, grass, food and broken fences are fine
     }
 
     // Returns 'here' if the robot is already at a goal square, the next {x, y} step, or null if no route.
@@ -4992,9 +5132,9 @@
         const startPath = getNeighbors(ENTRANCE_POS.x, ENTRANCE_POS.y).find(p => state.grid[p.y][p.x].type === 'path');
         if (!startPath) return;
 
-        if (Math.random() < 0.25 + (state.rating * 0.08)) {
+        if (Math.random() < ECONOMY.spawnBase + state.rating * ECONOMY.spawnPerStar) {
             state.totalGuests++;
-            const ticketPrice = Math.round(10 + state.rating * 5);
+            const ticketPrice = Math.round(ECONOMY.ticketBase + state.rating * ECONOMY.ticketPerStar);
             earnMoney(ticketPrice);
             playSound('coin');
             spawnFloatingText(ENTRANCE_POS.x, ENTRANCE_POS.y, `🎟️ +$${ticketPrice}`, '#10b981');
@@ -5249,7 +5389,7 @@
                 // Happier guests tip more (from 0.7x when grumpy up to 1.3x when delighted)
                 const moodMultiplier = 0.7 + (guest.mood / 100) * 0.6;
                 const workerMultiplier = 1 + (state.workers.length * 0.25);
-                const tip = Math.max(5, Math.round(c.appeal * 0.35 * workerMultiplier * moodMultiplier));
+                const tip = Math.max(ECONOMY.tipMin, Math.round(c.appeal * ECONOMY.tipRate * workerMultiplier * moodMultiplier));
                 earnMoney(tip);
                 spawnFloatingText(guest.x, guest.y, `😍 +$${tip}`, '#eab308');
                 if (Math.random() < 0.3) {
@@ -5368,15 +5508,24 @@
     function calculateParkRating() {
         const parts = { creatures: 0, guests: 0, facilities: 0, safety: 0 };
 
+        /* Creatures: appeal counts more when the creature is comfortable, with
+           diminishing returns (the 10th gnome adds less than the 1st), and every
+           different happy species adds a variety bonus. */
+        let happyAppeal = 0;
+        const happySpecies = new Set();
         state.creatures.forEach(c => {
             if (c.hatchIn > 0) return;                       // eggs don't count yet
             if (c.escaped) parts.safety -= 1.0;              // a breakout is scary!
             else if (!c.isEnclosed) parts.safety -= 0.5;     // never fenced in
             else {
+                const comfort = overallComfort(c) / 100;
                 const cared = c.hunger < 70 && (c.thirst || 0) < 70 && c.comfort === 'ok';
-                parts.creatures += (c.appeal / 45) * (cared ? 1.0 : 0.4);
+                happyAppeal += c.appeal * (cared ? comfort : 0.4 * comfort);
+                if (cared) happySpecies.add(c.name);
             }
         });
+        parts.creatures = ECONOMY.appealStars * (1 - Math.exp(-happyAppeal / ECONOMY.appealScale))
+            + Math.min(ECONOMY.varietyMax, happySpecies.size * ECONOMY.varietyStar);
         parts.safety -= countBrokenFences() * 0.1;
 
         const hasCreatures = state.creatures.length > 0;
@@ -5624,6 +5773,9 @@
         } else if (tile.type === 'incubator') {
             html = incubatorPieces(tile);
             el.title = incubatorTitle(tile);
+        } else if (tile.type === 'cottage') {
+            html = `<span class="tent-art cottage-art">${art('cottage')}</span>` + (farmHasRipe() ? '<span class="ripe-flag">🧺</span>' : '');
+            el.title = "Keeper's Cottage: tap to tend your farm";
         } else if (tile.type === 'tent') {
             html = `<span class="tent-art">${art('tent')}</span>`;
             el.title = "Explorer's Tent: tap to go on an expedition";
@@ -5842,7 +5994,7 @@
         const recentTotal = state.recentIncomeLog.reduce((sum, entry) => sum + entry.amount, 0);
         $('income-rate').textContent = `+$${Math.round(recentTotal / 10).toLocaleString()}/s`;
 
-        const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0);
+        const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0) + (state.farm && state.farm.pip ? FARM.pipWage : 0);
         $('daily-upkeep').textContent = totalUpkeep.toLocaleString();
 
         // Show red prices on tools you can't afford right now
@@ -6318,6 +6470,8 @@
             parkOpen: state.parkOpen,
             keeper: keeperSaveData(),
             caughtSpecies: [...state.caughtSpecies],
+            catchCount: state.catchCount,
+            farm: state.farm,
             carrier: state.carrier,
             explorer: state.explorer,
             tour: state.tour,
@@ -6371,6 +6525,9 @@
         state.parkOpen = data.parkOpen ?? true;
         state.keeper = data.keeper || null;
         state.caughtSpecies = new Set(data.caughtSpecies || []);
+        // Older saves didn't count catches: every species you'd caught counts as 1
+        state.farm = data.farm ? { ...newFarm(), ...data.farm } : newFarm();
+        state.catchCount = data.catchCount || Object.fromEntries([...state.caughtSpecies].map(n => [n, 1]));
         state.carrier = Array.isArray(data.carrier) ? data.carrier : [];
         state.explorer = { xp: 0, trips: 0, lantern: false, tripCost: 0, ...(data.explorer || {}) };
         // Fern's tour is new too. Older parks skip it (it can be replayed from Help).
@@ -7090,7 +7247,7 @@
     /* ----- Packing screen ----- */
     function packCost() {
         if (devFreeTrips) return 0;
-        return packing.water * EXPEDITION.waterPrice + packing.carrots * EXPEDITION.carrotPrice;
+        return packing.water * EXPEDITION.waterPrice + Math.max(0, packing.carrots - pantryLures()) * EXPEDITION.carrotPrice;
     }
 
     function stepperRow(item, pic, name, note, value) {
@@ -7132,7 +7289,7 @@
                 ${waiting}
                 <h3>Pack your bag</h3>
                 ${stepperRow('water', 'water', 'Water', `$${EXPEDITION.waterPrice} each · 1 per step, 2 on ${D.tiles.dune.toLowerCase()}`, packing.water)}
-                ${stepperRow('carrots', D.lure.art, D.lure.name, `$${EXPEDITION.carrotPrice} each · ${D.lure.note}`, packing.carrots)}
+                ${stepperRow('carrots', D.lure.art, D.lure.name, (pantryLures() ? `🧺 ${pantryLures()} free from your farm, then ` : '') + `$${EXPEDITION.carrotPrice} each · ${D.lure.note}`, packing.carrots)}
                 <div class="pack-row">
                     <span class="pic">${art('lantern')}</span>
                     <div><b>Lantern</b><small>Clears the fog 2 squares away instead of 1. Yours to keep.</small></div>
@@ -7184,6 +7341,7 @@
         if (packing.water < 1) { playSound('error'); return; }
         state.money -= cost;
         state.explorer.tripCost = cost;          // refunded if the game closes mid-trip
+        if (destOf(packing.dest).lure.name === 'Carrots') state.farm.pantry.carrot -= Math.min(packing.carrots, pantryLures());
         saveGame(false);
         exp = makeDesert();
         exp.destKey = packing.dest;
@@ -7693,13 +7851,17 @@
         state.explorer.tripCost = 0;
         const rankUp = explorerRank() > rankBefore;
 
-        let firstCatch = false, newSpecies = false;
+        let firstCatch = false, newSpecies = false, shopUnlocked = false;
         if (d.caught) {
             firstCatch = state.caughtSpecies.size === 0;
             newSpecies = !state.caughtSpecies.has(d.caught.species);
             state.carrier.push(d.caught);
             state.caughtSpecies.add(d.caught.species);
+            state.catchCount[d.caught.species] = catchesOf(d.caught.species) + 1;
+            shopUnlocked = !state.unlockedCreatures.has(d.caught.species);
             checkCreatureUnlocks();
+            shopUnlocked = shopUnlocked && state.unlockedCreatures.has(d.caught.species);
+            updateCreatureButtons();      // shows the new 🏕️ 2/3 progress
         }
         d.phase = 'result';
         saveGame(false);
@@ -7715,8 +7877,17 @@
             ? 'You ran out of water. A friendly camel caravan carried you home, but half your treasure fell out on the way.'
             : d.caught ? 'What a trip! Build it a cozy pen (6+ squares) and guests will come running.'
             : `No ${d.D.species.toLowerCase()} this time, but the ${d.D.theme === 'woods' ? 'woods' : 'dunes'} will still be there tomorrow.`;
-        const unlockNote = firstCatch ? `<div class="exp-warn">🔓 Your first catch! <b>Gnomes</b> and <b>${d.caught.species}s</b> can now be bought in the shop too (but wild ones are free, and guests like them more).</div>`
-            : newSpecies ? `<div class="exp-warn">🔓 New! <b>${d.caught.species}s</b> can now be bought in the shop too.</div>` : '';
+        let unlockNote = '';
+        if (d.caught) {
+            const def = CREATURES.find(c => c.name === d.caught.species);
+            const need = (def.unlock && def.unlock.count) || 1;
+            const have = catchesOf(d.caught.species);
+            const parts = [];
+            if (firstCatch) parts.push('🔓 Your first catch! <b>Gnomes</b> can now be bought in the shop.');
+            if (shopUnlocked) parts.push(`🔓 That's ${need} ${d.caught.species}s caught! You can now buy them in the shop too (wild ones are still free, and guests like them more).`);
+            else if (have < need) parts.push(`🏕️ ${d.caught.species}s caught: <b>${have}/${need}</b>. Catch ${need - have} more to buy them in the shop.`);
+            if (parts.length) unlockNote = `<div class="exp-warn">${parts.join('<br>')}</div>`;
+        }
         const rankNote = rankUp && Object.values(DESTINATIONS).some(dd => dd.rank === explorerRank())
             ? `<div class="exp-warn">🗺️ Rank ${explorerRank()}! A new place to explore has opened: <b>${Object.values(DESTINATIONS).find(dd => dd.rank === explorerRank()).name}</b>.</div>` : '';
         const nextBtn = d.caught
@@ -7763,7 +7934,7 @@
         const tile = state.grid[y][x];
         const wild = state.carrier[0];
         const def = CREATURES.find(c => c.name === wild.species);
-        if (['fence', 'pengate', 'tent', 'restroom', 'entrance', 'broken', 'incubator'].includes(tile.type)) {
+        if (['fence', 'pengate', 'tent', 'restroom', 'entrance', 'broken', 'incubator', 'cottage'].includes(tile.type)) {
             spawnFloatingText(x, y, 'Blocked!', '#ef4444');
             playSound('error');
             return;
@@ -7836,7 +8007,9 @@
     function devGiveJackalope() {
         state.carrier.push({ species: 'Jackalope', nickname: JACKALOPE_NAMES[rnd(JACKALOPE_NAMES.length)], golden: Math.random() < EXPEDITION.goldenChance });
         state.caughtSpecies.add('Jackalope');
+        state.catchCount.Jackalope = catchesOf('Jackalope') + 1;
         checkCreatureUnlocks();
+        updateCreatureButtons();
         updateCatchPill();
         devDone('🐇 A jackalope is in your carrier');
     }
@@ -8019,7 +8192,7 @@
             target: () => placingCatch ? null : state.carrier.length ? $('catch-pill') : fernTentTile(),
             say: () => !state.carrier.length
                 ? state.creatures.length
-                    ? 'Creatures always go <b>inside a pen</b>. Catch new ones at the 🏕️ tent, or buy unlocked ones from the shop at the bottom (shop creatures arrive as eggs).'
+                    ? 'Creatures always go <b>inside a pen</b>. Catch new ones at the 🏕️ tent. Once you have caught 3 of a kind you can also buy them from the shop at the bottom (shop creatures arrive as eggs).'
                     : "Your carrier is empty. Tap the 🏕️ <b>Explorer's Tent</b> to find a creature."
                 : placingCatch
                     ? `Now tap a square <b>inside your pen</b> to let ${state.carrier[0].nickname} out.`
@@ -8509,13 +8682,13 @@
         grassSpeed: 2.8,       // squares per second everywhere else
         workSeconds: 0.7       // how long a chore takes
     };
-    const CHORE_ICONS = { trough: '🍎', restroom: '🧽', litter: '🗑️', capture: '💤', tent: '🏕️', egg: '🥚', incubator: '🐣', walk: '' };
+    const CHORE_ICONS = { trough: '🍎', restroom: '🧽', litter: '🗑️', capture: '💤', tent: '🏕️', cottage: '🏡', egg: '🥚', incubator: '🐣', walk: '' };
     let keeper = null;
 
     function keeperCanEnter(x, y) {
         if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return false;
         const t = state.grid[y][x].type;
-        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator' && t !== 'pond';
+        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator' && t !== 'pond' && t !== 'cottage';
     }
 
     // Shortest list of squares from the Keeper to any square where isGoal(x, y) is true.
@@ -8667,6 +8840,7 @@
             return;
         }
         if (task.kind === 'tent') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); openExpedition(); return; }
+        if (task.kind === 'cottage') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); openFarm(); return; }
         keeper.working = KEEPER_RULES.workSeconds;      // a short pause while the chore gets done
         const tx = task.kind === 'capture' ? (state.creatures.find(c => c.id === task.creatureId) || task).x : task.x;
         if (tx !== keeper.x) keeper.facing = tx > keeper.x ? 'right' : 'left';
@@ -8734,6 +8908,7 @@
         const runaway = state.creatures.find(c => c.escaped && !c.sedatedFor && Math.abs(c.x - x) <= 1 && Math.abs(c.y - y) <= 1);
         if (runaway) return { kind: 'capture', creatureId: runaway.id, x: runaway.x, y: runaway.y };
         if (tile.type === 'tent') return { kind: 'tent', x, y };
+        if (tile.type === 'cottage') return { kind: 'cottage', x, y };
         const nest = nestEggAt(x, y);
         if (nest) return { kind: 'egg', eggId: nest.id, x, y };
         if (tile.type === 'incubator') return { kind: 'incubator', x, y };
@@ -9228,6 +9403,274 @@
 
     // Keep the list fresh while it's open
     setInterval(() => { if (animalsOpen) renderAnimalsMenu(); }, 1000);
+
+    /* =========================================================================
+       KEEPER'S COTTAGE 🏡 (the farm)
+       A cottage by the gate opens the farm screen. Its garden beds grow crops:
+         plant a seed -> water it once -> it grows (sprout, leaves, ripe) -> harvest
+       Harvested crops go in the pantry:
+         🫐 Moonberries refill fruit troughs for free
+         🍈 Meatmelons refill meat troughs for free
+         🥕 Carrots go on desert expeditions as lures, for free
+       Extras can be sold. Pip the farmhand can be hired to water and harvest.
+       The farm keeps growing while you're on its screen (only the tent pauses).
+       ========================================================================= */
+    const CROPS = {
+        carrot: { name: 'Carrots',     icon: '🥕', art: 'carrot',    seed: 5,  grow: 240, yield: 3, sell: 4,  use: 'Desert expedition lures' },
+        berry:  { name: 'Moonberries', icon: '🫐', art: 'moonberry', seed: 8,  grow: 360, yield: 3, sell: 6,  use: 'Fills a fruit trough' },
+        melon:  { name: 'Meatmelons',  icon: '🍈', art: 'meatmelon', seed: 15, grow: 600, yield: 2, sell: 14, use: 'Fills a meat trough', needsLand: true }
+    };
+    const FARM = {
+        startBeds: 6,
+        maxBeds: 12,
+        bedPrice: n => 100 + n * 50,       // the 7th bed costs $400, the 8th $450...
+        pipWage: 120,                      // Pip's pay, every dawn
+        pipHireCost: 200,
+        pipEvery: 3                        // Pip does one job every 3 game seconds
+    };
+    const COTTAGE_SPOTS = [{ x: 0, y: 10 }, { x: 0, y: 11 }, { x: 1, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 4 }, { x: 1, y: 4 }, { x: 0, y: 12 }];
+    let farmOpen = false;
+    let pipTimer = 0;
+
+    function newFarm() {
+        return {
+            beds: Array.from({ length: FARM.startBeds }, () => ({ crop: null, watered: false, grown: 0 })),
+            pantry: { carrot: 0, berry: 0, melon: 0 },
+            seed: 'carrot',
+            pip: false,
+            harvested: 0
+        };
+    }
+
+    function ensureCottage() {
+        let has = false;
+        forEachTile(t => { if (t.type === 'cottage') has = true; });
+        if (has) return;
+        let spot = COTTAGE_SPOTS.find(p => state.grid[p.y][p.x].type === 'grass');
+        if (!spot) {
+            outer: for (let x = 0; x < GRID_SIZE.w; x++) for (let y = GRID_SIZE.h - 1; y >= 0; y--) {
+                if (state.grid[y][x].type === 'grass') { spot = { x, y }; break outer; }
+            }
+        }
+        if (spot) state.grid[spot.y][spot.x].type = 'cottage';
+    }
+
+    function pantryLures() { return state.farm ? state.farm.pantry.carrot : 0; }
+    function cropUnlocked(key) { return !CROPS[key].needsLand || state.mapExpanded; }
+    function bedRipe(b) { return b.crop && b.grown >= CROPS[b.crop].grow; }
+    function farmHasRipe() { return !!(state.farm && state.farm.beds.some(bedRipe)); }
+
+    // How a bed looks: 0 empty, 1 seeds, 2 sprout, 3 leafy, 4 ripe
+    function bedStage(b) {
+        if (!b.crop) return 0;
+        const k = b.grown / CROPS[b.crop].grow;
+        return k >= 1 ? 4 : k >= 0.5 ? 3 : k > 0 ? 2 : 1;
+    }
+
+    // Once per game second
+    let cottageRipe = false;
+    function tickFarm() {
+        const f = state.farm;
+        if (!f) return;
+        let changed = false;
+        f.beds.forEach(b => {
+            if (b.crop && b.watered && b.grown < CROPS[b.crop].grow) {
+                const before = bedStage(b);
+                b.grown++;
+                if (bedStage(b) !== before) changed = true;
+            }
+        });
+        if (f.pip && ++pipTimer >= FARM.pipEvery) { pipTimer = 0; if (pipWork()) changed = true; }
+        // The cottage shows a 🧺 when something's ready to pick
+        const ripe = farmHasRipe();
+        if (ripe !== cottageRipe) {
+            cottageRipe = ripe;
+            forEachTileXY((t, x, y) => { if (t.type === 'cottage') renderTile(x, y); });
+            if (ripe && !farmOpen) logMessage('🧺 Crops are ripe at the 🏡 Cottage!');
+        }
+        if (changed && farmOpen) renderFarm();
+    }
+
+    // Pip does one job: harvest (and replant), or water a dry bed
+    function pipWork() {
+        const f = state.farm;
+        const ripe = f.beds.findIndex(bedRipe);
+        if (ripe !== -1) {
+            const crop = f.beds[ripe].crop;
+            harvestBed(ripe, true);
+            if (state.money >= CROPS[crop].seed) { plantBed(ripe, crop, true); f.beds[ripe].watered = true; }
+            return true;
+        }
+        const dry = f.beds.find(b => b.crop && !b.watered);
+        if (dry) { dry.watered = true; return true; }
+        return false;
+    }
+
+    function plantBed(i, crop, quiet) {
+        const c = CROPS[crop];
+        if (state.money < c.seed) { if (!quiet) { farmToast(`💸 Need $${c.seed} for ${c.name.toLowerCase()} seeds`); playSound('error'); } return false; }
+        state.money -= c.seed;
+        state.farm.beds[i] = { crop, watered: false, grown: 0 };
+        if (!quiet) { playSound('build'); farmToast(`🌱 Planted ${c.name.toLowerCase()} (-$${c.seed}). Tap again to water!`); }
+        return true;
+    }
+
+    function harvestBed(i, byPip) {
+        const b = state.farm.beds[i];
+        const c = CROPS[b.crop];
+        state.farm.pantry[b.crop] += c.yield;
+        state.farm.harvested += c.yield;
+        state.farm.beds[i] = { crop: null, watered: false, grown: 0 };
+        if (!byPip) { playSound('coin'); farmToast(`🧺 +${c.yield} ${c.icon} ${c.name} in the pantry`); }
+    }
+
+    function tapBed(i) {
+        const f = state.farm;
+        const b = f.beds[i];
+        if (!b.crop) {
+            if (!cropUnlocked(f.seed)) { playSound('error'); return; }
+            plantBed(i, f.seed);
+        } else if (!b.watered) {
+            b.watered = true;
+            playSound('click');
+            farmToast(`💧 Watered! ${CROPS[b.crop].name} will be ready in about ${fmtTime(CROPS[b.crop].grow)}.`);
+        } else if (bedRipe(b)) {
+            harvestBed(i);
+        } else {
+            farmToast(`⏳ ${CROPS[b.crop].name}: ${fmtTime(CROPS[b.crop].grow - b.grown)} to go`);
+        }
+        renderFarm();
+        updateUI();
+    }
+
+    function fmtTime(sec) {
+        const m = Math.floor(sec / 60), s2 = sec % 60;
+        return m ? `${m} min${s2 >= 30 ? ' 30s' : ''}` : `${s2}s`;
+    }
+
+    function chooseSeed(key) {
+        if (!cropUnlocked(key)) { farmToast('🔒 Meatmelons grow in the new land. Reach the land goal first!'); playSound('error'); return; }
+        state.farm.seed = key;
+        renderFarm();
+    }
+
+    function buyBed() {
+        const f = state.farm;
+        if (f.beds.length >= FARM.maxBeds) return;
+        const price = FARM.bedPrice(f.beds.length);
+        if (state.money < price) { farmToast(`💸 Need $${price} for another bed`); playSound('error'); return; }
+        state.money -= price;
+        f.beds.push({ crop: null, watered: false, grown: 0 });
+        playSound('build');
+        renderFarm();
+        updateUI();
+    }
+
+    function sellExtras(key) {
+        const f = state.farm;
+        const n = f.pantry[key];
+        if (!n) return;
+        const earned = n * CROPS[key].sell;
+        f.pantry[key] = 0;
+        state.money += earned;          // not guest money, so it doesn't count toward goals
+        playSound('coin');
+        farmToast(`💰 Sold ${n} ${CROPS[key].icon} for $${earned}`);
+        renderFarm();
+        updateUI();
+    }
+
+    function togglePip() {
+        const f = state.farm;
+        if (!f.pip) {
+            if (state.money < FARM.pipHireCost) { farmToast(`💸 Hiring Pip costs $${FARM.pipHireCost}`); playSound('error'); return; }
+            state.money -= FARM.pipHireCost;
+            f.pip = true;
+            playSound('unlock');
+            farmToast("👋 Pip the farmhand is hired! Pip waters, harvests and replants for you.");
+        } else {
+            f.pip = false;
+            farmToast('👋 Pip waves goodbye. You can hire Pip again any time.');
+        }
+        renderFarm();
+        updateUI();
+    }
+
+    let farmToastTimer = null;
+    function farmToast(text) {
+        const el = $('farm-toast');
+        if (!el) return;
+        el.textContent = text;
+        el.classList.add('show');
+        clearTimeout(farmToastTimer);
+        farmToastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function openFarm() {
+        if (menuOpen || expeditionOpen) return;
+        farmOpen = true;
+        renderFarm();
+        $('farm').classList.add('show');
+        playSound('build');
+    }
+
+    function closeFarm() {
+        farmOpen = false;
+        $('farm').classList.remove('show');
+        saveGame(false);
+    }
+
+    function renderFarm() {
+        const f = state.farm;
+        const seeds = Object.entries(CROPS).map(([k, c]) => {
+            const locked = !cropUnlocked(k);
+            return `<button class="seed ${f.seed === k ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseSeed('${k}')">
+                <span class="pic">${art(c.art)}</span><b>${c.name}</b><small>${locked ? '🔒 New land' : `$${c.seed} · ${fmtTime(c.grow)}`}</small></button>`;
+        }).join('');
+        const beds = f.beds.map((b, i) => {
+            const st = bedStage(b);
+            const c = b.crop && CROPS[b.crop];
+            let inner = '', badge = '';
+            if (st === 1) inner = '<i class="seeds"></i>';
+            if (st === 2) inner = `<span class="plant small">${art('sprout')}</span>`;
+            if (st === 3) inner = `<span class="plant">${art('sprout')}</span>`;
+            if (st === 4) inner = `<span class="plant ripe">${art(c.art)}</span>`;
+            if (b.crop && !b.watered) badge = '<span class="bed-badge">💧</span>';
+            else if (st === 4) badge = '<span class="bed-badge">🧺</span>';
+            const pct = c ? Math.min(100, Math.round(100 * b.grown / c.grow)) : 0;
+            const bar = c && b.watered && st < 4 ? `<span class="bed-bar"><i style="width:${pct}%"></i></span>` : '';
+            return `<button class="bed ${b.crop && !b.watered ? 'dry' : ''} ${st === 4 ? 'ripe' : ''}" onclick="tapBed(${i})" aria-label="Garden bed ${i + 1}">${inner}${badge}${bar}</button>`;
+        }).join('');
+        const more = f.beds.length < FARM.maxBeds
+            ? `<button class="bed buy" onclick="buyBed()">＋<small>$${FARM.bedPrice(f.beds.length)}</small></button>` : '';
+        const pantry = Object.entries(CROPS).map(([k, c]) => `<div class="pantry-item">
+                <span class="pic">${art(c.art)}</span><div><b>${f.pantry[k]}</b> ${c.name}<small>${c.use}</small></div>
+                <button class="mini-btn" onclick="sellExtras('${k}')" ${f.pantry[k] ? '' : 'disabled'}>Sell $${c.sell} ea</button></div>`).join('');
+        $('farm-body').innerHTML = `
+            <div class="exp-card farm-card">
+                <button class="farm-close" onclick="closeFarm()" aria-label="Back to the park">✕</button>
+                <h2>🏡 Keeper's Cottage</h2>
+                <div class="farm-intro">Tap an empty bed to plant, tap again to water, and pick it when it's ripe. Homegrown food refills troughs for free.</div>
+                <div class="farm-label">Seeds</div>
+                <div class="seed-row">${seeds}</div>
+                <div class="farm-label">Garden beds</div>
+                <div class="bed-grid">${beds}${more}</div>
+                <div class="farm-label">🧺 Pantry</div>
+                ${pantry}
+                <div class="pip-card ${f.pip ? 'hired' : ''}">
+                    <span class="pic">${art('pip')}</span>
+                    <div><b>Pip the farmhand</b><small>${f.pip ? `Hired · waters, harvests and replants · $${FARM.pipWage}/day` : `Waters, harvests and replants for you · $${FARM.pipHireCost} to hire, then $${FARM.pipWage}/day`}</small></div>
+                    <button class="mini-btn" onclick="togglePip()">${f.pip ? 'Let go' : 'Hire'}</button>
+                </div>
+                <button class="big-btn" onclick="closeFarm()">Back to the park</button>
+            </div>
+            <div id="farm-toast"></div>`;
+    }
+
+    function devGrowFarm() {
+        state.farm.beds.forEach(b => { if (b.crop) { b.watered = true; b.grown = CROPS[b.crop].grow; } });
+        if (farmOpen) renderFarm();
+        devDone('🌾 Every planted crop is ripe');
+    }
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
