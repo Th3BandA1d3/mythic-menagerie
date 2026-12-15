@@ -954,6 +954,28 @@
         .cc-stats div { background: #fff; border: 2px solid var(--parchment-edge); border-radius: 12px; padding: 6px 10px; font-size: 12px; color: var(--muted); }
         .cc-stats b { display: block; font-size: 15px; color: var(--ink); }
         .cc-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+        .cc-comfort { margin-top: 10px; background: #fff; border: 2px solid var(--parchment-edge); border-radius: 12px; padding: 8px 10px; }
+        .cc-overall { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+        .cc-overall b { color: var(--ink); font-size: 14px; }
+        .cc-bar { display: grid; grid-template-columns: 82px 1fr; align-items: center; column-gap: 8px; margin-top: 5px; font-size: 13px; font-weight: 700; color: var(--ink); }
+        .cc-bar i { height: 10px; border-radius: 6px; background: #eee6d3; overflow: hidden; display: block; }
+        .cc-bar i b { display: block; height: 100%; border-radius: 6px; transition: width .4s; }
+        .cc-bar small { grid-column: 2; font-size: 11px; font-weight: 600; color: var(--muted); }
+        /* ----- Ponds ----- */
+        .tile.pond .water {
+            position: absolute; z-index: 1;
+            background: #4aa6d8;
+            border: 0 solid #a8855a;
+        }
+        .tile.pond .lily {
+            position: absolute; z-index: 2; left: 9px; top: 12px; width: 13px; height: 10px; border-radius: 50%;
+            background: #5fb35f; border: 1.5px solid #2b6b33; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 55%, 50% 50%, 0 45%);
+        }
+        .tile.pond .ripple {
+            position: absolute; z-index: 2; left: 18px; top: 18px; width: 10px; height: 5px; border-radius: 50%;
+            border: 1.5px solid rgba(255,255,255,0.7); animation: ripple 3s infinite ease-out;
+        }
+        @keyframes ripple { 0% { transform: scale(0.3); opacity: 0.9; } 100% { transform: scale(2.2); opacity: 0; } }
         .stat.tappable { cursor: pointer; }
         .stat.tappable:active { transform: translateY(1px); }
         .big-stars { text-align: center; font-family: var(--font-fun); font-size: 40px; font-weight: 700; color: var(--gold-dark); margin: 4px 0 2px; }
@@ -2223,6 +2245,15 @@
 </symbol>
 
 <!-- Meat tool icon: a stone tray of drumsticks (for Yeti, Imp and Dragon) -->
+<symbol id="art-pond" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="38" rx="26" ry="17" fill="#c9a36a" stroke="#2b2140" stroke-width="2.5"/>
+    <ellipse cx="32" cy="37" rx="21" ry="12.5" fill="#4aa6d8"/>
+    <ellipse cx="26" cy="33" rx="9" ry="4" fill="#8fd3f4"/>
+    <path d="M38 40 c3 -2 7 -2 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M40 31 a5 3.5 0 1 0 0.1 0 Z" fill="#5fb35f" stroke="#2b6b33" stroke-width="1.5"/>
+    <circle cx="14" cy="27" r="3.5" fill="#8a8a8a" stroke="#2b2140" stroke-width="1.5"/>
+    <path d="M50 22 v-10 M53 24 v-8" stroke="#3f8f3a" stroke-width="2.5" stroke-linecap="round"/>
+</symbol>
 <symbol id="art-meat" viewBox="0 0 64 64">
     <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
         <path d="M20 26 L12 12" stroke-width="7"/><path d="M20 26 L12 12" stroke="#fff6e8" stroke-width="2.5"/>
@@ -2625,7 +2656,8 @@
             <ul>
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
                 <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
-                <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its appeal, upkeep and mood. You can <b>sell</b> it there. Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
+                <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
+                <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there. Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
                 <li><span class="e">💕</span><div>Every creature is <b>♂ male</b> or <b>♀ female</b>. A pen with a happy, fed pair of the same kind may, very rarely, lay a <b>captive-bred egg</b> at dawn. Tap it so the Keeper carries it to an <b>🥚 Incubator</b>. When it hatches, tap the incubator and release the park-born baby into a pen. Guests love them (+15% appeal).</div></li>
                 <li><span class="e">🏕️</span><div>A new park starts <b>empty</b>. Tap the <b>Explorer's Tent</b> by the gate to go on an expedition and befriend your first creature. Your park opens to guests once they can see a creature from a path.</div></li>
                 <li><span class="e">🌿</span><div><b>Fern</b>, the head ranger, can walk you through it all step by step. Replay her tour with the button below.</div></li>
@@ -2930,6 +2962,7 @@
         path:   { name: 'Path',         cost: 5,     icon: '🛤️', art: 'path' },
         food:   { name: 'Food',         cost: 25,    icon: '🍎', art: 'food' },
         meat:   { name: 'Meat',         cost: 40,    icon: '🍖', art: 'meat' },     // also a trough, but full of meat
+        pond:   { name: 'Pond',         cost: 30,    icon: '💧', art: 'pond' },     // drinking water (paint several squares for a bigger pond)
         restroom: { name: 'Restroom',   cost: 150,   icon: '🚻', art: 'restroom' },
         incubator: { name: 'Incubator', cost: 400,   icon: '🥚', art: 'incubator' },   // keeps captive-bred eggs warm
         clear:  { name: 'Clear',        cost: 0,     icon: '🧹', art: 'clear' },
@@ -2937,7 +2970,7 @@
     };
 
     // Tools you can drag your finger to "paint" with. Everything else is tap-to-place.
-    const PAINT_TOOLS = ['fence', 'path', 'clear'];
+    const PAINT_TOOLS = ['fence', 'path', 'pond', 'clear'];
 
     // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
     const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom', 'tent', 'incubator'];
@@ -3384,7 +3417,7 @@
             bar.appendChild(s);
         };
 
-        ['fence', 'pengate', 'path', 'food', 'meat', 'restroom', 'incubator'].forEach(id => {
+        ['fence', 'pengate', 'path', 'food', 'meat', 'pond', 'restroom', 'incubator'].forEach(id => {
             const t = TOOLS[id];
             addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
         });
@@ -3667,7 +3700,7 @@
                 return;
             }
 
-            if ((tool === 'fence' || tool === 'pengate' || tool === 'path' || tool === 'restroom' || tool === 'incubator') && (state.creatures.some(c => c.x === x && c.y === y) || nestEggAt(x, y))) {
+            if ((tool === 'fence' || tool === 'pengate' || tool === 'path' || tool === 'restroom' || tool === 'incubator' || tool === 'pond') && (state.creatures.some(c => c.x === x && c.y === y) || nestEggAt(x, y))) {
                 if (!dragging) {
                     logMessage("⚠️ Can't build directly on top of a creature!");
                     playSound('error');
@@ -3700,6 +3733,9 @@
             popTile(x, y);
             recheckAllEnclosures();
             if (tool === 'meat') logMessage('🍖 Meat trough! Yeti, Imps and Dragons eat meat. Tap it to refill it when it runs out.');
+            if (tool === 'pond' && !dragging) logMessage(habitatTiles.has(`${x},${y}`)
+                ? '💧 Pond dug! Creatures in this pen drink from its edge.'
+                : '💧 Pond dug! Put ponds inside a pen so creatures can reach them.');
             if (tool === 'incubator') logMessage(keeper && keeper.carrying
                 ? '🥚 Incubator built! Tap it to have the Keeper put the egg inside.'
                 : '🥚 Incubator built! When a pen lays a rare captive-bred egg, the Keeper brings it here to keep warm.');
@@ -3741,6 +3777,7 @@
                 x, y,
                 facing: 'left',
                 hunger: 15, // 0 = full, 100 = starving
+                thirst: 0,  // 0 = just drank, 100 = parched
                 hatchIn: creatureDef.hatch,   // seconds until the egg hatches (0 = hatched)
                 sex: randomSex(),             // 'M' or 'F': one of each in a pen can (rarely) lay an egg
                 stress: 0,
@@ -4229,6 +4266,7 @@
             }
 
             creature.hunger = Math.min(100, creature.hunger + 3);
+            creature.thirst = Math.min(100, (creature.thirst || 0) + WATER_RULES.thirstPerSecond);
             updateStress(creature);
 
             // Recaptured creatures doze in place for a while
@@ -4245,11 +4283,16 @@
                 const foodTiles = searchPool.filter(pos => hasFoodFor(state.grid[pos.y][pos.x], diet));
                 if (foodTiles.length > 0) targetTile = foodTiles[0];
             }
+            // Thirstier than hungry? Head for the nearest pond instead.
+            if (creature.thirst >= 45 && (!targetTile || creature.thirst > creature.hunger)) {
+                const pond = nearestPond(creature);
+                if (pond) targetTile = pond;
+            }
 
             const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
                 const t = state.grid[pos.y][pos.x].type;
                 if (creature.isEnclosed) return t === 'grass' || t === 'food';
-                return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator';   // a broken fence is a gap they CAN walk through
+                return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond';   // a broken fence is a gap they CAN walk through
             });
 
             if (neighbors.length > 0) {
@@ -4266,6 +4309,12 @@
                     creature.x = nextPos.x;
                     creature.y = nextPos.y;
                 }
+            }
+
+            // Standing at the water's edge: have a drink
+            if (creature.thirst > 20 && nextToPond(creature.x, creature.y)) {
+                creature.thirst = Math.max(0, creature.thirst - WATER_RULES.drink);
+                spawnFloatingText(creature.x, creature.y, '💧 Slurp!', '#2f7fb8');
             }
 
             const currentTile = state.grid[creature.y][creature.x];
@@ -4299,7 +4348,7 @@
             return;
         }
         let change = STRESS_RULES.calm;
-        if (creature.hunger >= 90) change = STRESS_RULES.starving;
+        if (creature.hunger >= 90 || (creature.thirst || 0) >= 90) change = STRESS_RULES.starving;
         else if (creature.comfort !== 'ok') change = STRESS_RULES.uncomfortable;
         creature.stress = clamp((creature.stress || 0) + change, 0, 100);
         if (creature.stress >= 100) breakOut(creature);
@@ -4413,7 +4462,7 @@
        same "breadth-first search" idea guests use (see stepToward). */
     function robotCanEnter(x, y) {
         const t = state.grid[y][x].type;
-        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator';      // gates, paths, grass, food and broken fences are fine
+        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator' && t !== 'pond';      // gates, paths, grass, food and broken fences are fine
     }
 
     // Returns 'here' if the robot is already at a goal square, the next {x, y} step, or null if no route.
@@ -5156,7 +5205,7 @@
                 return;
             }
 
-            if (c.isEnclosed && c.hunger < 75 && c.comfort === 'ok') {
+            if (c.isEnclosed && c.hunger < 75 && (c.thirst || 0) < 75 && c.comfort === 'ok') {
                 changeMood(guest, GUEST_RULES.happyCreature, '😍');
                 // Happier guests tip more (from 0.7x when grumpy up to 1.3x when delighted)
                 const moodMultiplier = 0.7 + (guest.mood / 100) * 0.6;
@@ -5285,7 +5334,7 @@
             if (c.escaped) parts.safety -= 1.0;              // a breakout is scary!
             else if (!c.isEnclosed) parts.safety -= 0.5;     // never fenced in
             else {
-                const cared = c.hunger < 70 && c.comfort === 'ok';
+                const cared = c.hunger < 70 && (c.thirst || 0) < 70 && c.comfort === 'ok';
                 parts.creatures += (c.appeal / 45) * (cared ? 1.0 : 0.4);
             }
         });
@@ -5353,6 +5402,8 @@
             tips.push(['🍎', `${hungry.length} creature${hungry.length > 1 ? 's are' : ' is'} hungry. Refill the troughs in their pens, or add a 🍎 Feed robot.`
                 + (meatEaters.length ? ` ${meatEaters.join(', ')} only eat${meatEaters.length > 1 ? '' : 's'} 🍖 meat!` : '')]);
         }
+        const thirsty = hatched.filter(c => c.isEnclosed && (c.thirst || 0) >= 70);
+        if (thirsty.length) tips.push(['💧', `${thirsty.length} creature${thirsty.length > 1 ? 's are' : ' is'} thirsty. Paint a 💧 Pond inside ${thirsty.length > 1 ? 'their pens' : 'its pen'}.`]);
         hatched.filter(c => c.isEnclosed && c.comfort !== 'ok').slice(0, 2).forEach(c => tips.push(['😣', comfortAdvice(c).replace(/^\S+\s/, '')]));
         const stressed = hatched.filter(c => (c.stress || 0) >= STRESS_RULES.showAt);
         if (stressed.length) tips.push(['😤', `${stressed.map(c => c.name).join(', ')} ${stressed.length > 1 ? 'are' : 'is'} stressed and might break out!`]);
@@ -5520,6 +5571,17 @@
             const flies = dirt >= 70 ? '<span class="fly" style="left:2px;top:4px">🪰</span><span class="fly f2" style="left:20px;top:0">🪰</span>' : '';
             html = `<i class="hut">${art('restroom')}${grime}</i>${flies}<span class="dirt-meter"><i style="width:${Math.max(6, dirt)}%;background:${color}"></i></span>`;
             el.title = `Restroom: ${Math.round(dirt)}% dirty. Tap to clean.`;
+        } else if (tile.type === 'pond') {
+            const c = connections(x, y, ['pond']);
+            const r = 14, g = 3;
+            // Round the corners where the pond ends, and reach the edge where it joins more pond
+            const radius = `${!c.n && !c.w ? r : 0}px ${!c.n && !c.e ? r : 0}px ${!c.s && !c.e ? r : 0}px ${!c.s && !c.w ? r : 0}px`;
+            const inset = `${c.n ? 0 : g}px ${c.e ? 0 : g}px ${c.s ? 0 : g}px ${c.w ? 0 : g}px`;
+            const edge = `${c.n ? 0 : 3}px ${c.e ? 0 : 3}px ${c.s ? 0 : 3}px ${c.w ? 0 : 3}px`;      // a muddy bank only where the pond ends
+            html = `<i class="water" style="inset:${inset};border-radius:${radius};border-width:${edge}"></i>`;
+            if (h % 5 === 0) html += '<i class="lily"></i>';
+            if (h % 3 === 0) html += `<i class="ripple" style="animation-delay:-${h % 4}s"></i>`;
+            el.title = 'Pond: creatures in this pen drink here.';
         } else if (tile.type === 'incubator') {
             html = incubatorPieces(tile);
             el.title = incubatorTitle(tile);
@@ -5668,6 +5730,7 @@
         else if (!creature.isEnclosed) statusIcon = '❗';
         else if ((creature.stress || 0) >= STRESS_RULES.showAt) statusIcon = '😤';
         else if (creature.hunger >= 60) statusIcon = FOODS[dietOf(creature)].icon;   // 🍎 or 🍖
+        else if ((creature.thirst || 0) >= 60) statusIcon = '💧';
         else if (creature.comfort === 'cramped') statusIcon = '😣';
         else if (creature.comfort === 'wrongHome') statusIcon = HABITATS[def.habitat].wrongIcon;
         setBubble(el, statusIcon);
@@ -6160,7 +6223,7 @@
             nextEntityId,
             grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow', incubating: t.incubating || undefined }))),
             creatures: state.creatures.map(c => ({
-                id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger,
+                id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger, thirst: Math.round(c.thirst || 0),
                 hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0,
                 wild: c.wild || undefined, nickname: c.nickname || undefined, golden: c.golden || undefined,
                 sex: c.sex, bred: c.bred || undefined
@@ -6242,7 +6305,7 @@
                 id: saved.id, name: def.name, emoji: def.emoji, appeal: wildAppeal(def, saved), upkeep: def.upkeep,
                 wild: !!saved.wild, nickname: saved.nickname || null, golden: !!saved.golden, bred: !!saved.bred,
                 sex: saved.sex === 'F' || saved.sex === 'M' ? saved.sex : randomSex(),   // older saves: pick one now
-                x: saved.x, y: saved.y, facing: saved.facing || 'left', hunger: saved.hunger ?? 15,
+                x: saved.x, y: saved.y, facing: saved.facing || 'left', hunger: saved.hunger ?? 15, thirst: saved.thirst ?? 0,
                 hatchIn: saved.hatchIn || 0, stress: saved.stress || 0, escaped: !!saved.escaped,
                 home: saved.home || null, sedatedFor: saved.sedatedFor || 0,
                 isEnclosed: false, enclosureTiles: []
@@ -6288,6 +6351,13 @@
         // Make sure new things never reuse an old id
         const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));
         nextEntityId = Math.max(data.nextEntityId || 1, maxId + 1);
+
+        // Parks saved before ponds existed: creatures now get thirsty
+        let hasPond = false;
+        forEachTile(t => { if (t.type === 'pond') hasPond = true; });
+        if (!hasPond && state.creatures.some(c => !(c.hatchIn > 0))) {
+            setTimeout(() => logMessage('💧 New: creatures get thirsty! Paint a 💧 Pond inside each pen so they can drink.'), 2200);
+        }
 
         // Parks saved before meat existed: remind the keeper their fierce creatures changed diet
         const meatEaters = [...new Set(state.creatures.filter(c => dietOf(c) === 'meat').map(c => c.name))];
@@ -6650,7 +6720,7 @@
     }
 
     function devFeedAll() {
-        state.creatures.forEach(c => { c.hunger = 0; c.stress = 0; });
+        state.creatures.forEach(c => { c.hunger = 0; c.thirst = 0; c.stress = 0; });
         devDone('Every creature is fed and calm');
     }
 
@@ -7599,7 +7669,7 @@
         }
         const creature = {
             id: nextEntityId++, name: def.name, emoji: def.emoji, upkeep: def.upkeep,
-            x, y, facing: 'left', hunger: 15, hatchIn: 0, stress: 0,
+            x, y, facing: 'left', hunger: 15, thirst: 0, hatchIn: 0, stress: 0,
             isEnclosed: false, enclosureTiles: [],
             wild: !wild.bred, bred: !!wild.bred, nickname: wild.nickname, golden: !!wild.golden,
             sex: wild.sex === 'F' || wild.sex === 'M' ? wild.sex : randomSex()
@@ -8338,7 +8408,7 @@
     function keeperCanEnter(x, y) {
         if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return false;
         const t = state.grid[y][x].type;
-        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator';
+        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator' && t !== 'pond';
     }
 
     // Shortest list of squares from the Keeper to any square where isGoal(x, y) is true.
@@ -8599,7 +8669,7 @@
     // Is this creature in the mood? (fed, comfy, calm, and not an egg, escaped or asleep)
     function readyToBreed(c) {
         return c.isEnclosed && !(c.hatchIn > 0) && !c.escaped && !(c.sedatedFor > 0)
-            && c.hunger < 60 && c.comfort === 'ok' && (c.stress || 0) < STRESS_RULES.showAt;
+            && c.hunger < 60 && (c.thirst || 0) < 60 && c.comfort === 'ok' && (c.stress || 0) < STRESS_RULES.showAt;
     }
 
     // Groups the happy creatures by pen and species. A group with a ♂ and a ♀ is a breeding pair.
@@ -8837,6 +8907,7 @@
                     <div class="cc-tags">${sex}<span>${creatureOrigin(c)}</span></div>
                 </div>
             </div>
+            ${isEgg ? '' : comfortBars(c)}
             <div class="cc-stats">
                 <div>Guests pay<b>⭐ ${c.appeal} appeal</b></div>
                 <div>Upkeep<b>$${c.upkeep.toLocaleString()} / day</b></div>
@@ -8846,6 +8917,25 @@
             <div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`;
         const btn = $('btn-sell');
         if (!btn.classList.contains('confirm')) btn.textContent = `💰 Sell for $${sellPrice(c).toLocaleString()}`;
+    }
+
+    function comfortBars(c) {
+        const s = comfortScores(c);
+        const def = CREATURES.find(d => d.name === c.name);
+        const hab = HABITATS[def.habitat];
+        const habNote = !c.isEnclosed ? 'Not in a pen'
+            : `${def.habitat === 'any' ? 'Any ground' : `${s.ground}% ${hab.name.toLowerCase()}`} · ${s.squares}/${s.minPen}+ squares`;
+        const foodNote = `${FOODS[dietOf(c)].icon} Eats ${FOODS[dietOf(c)].name}`;
+        const waterNote = !c.isEnclosed ? '' : s.hasPond ? 'Pond in pen' : 'No pond in pen!';
+        const bar = (icon, name, val, note) => {
+            const color = val >= 70 ? '#34c46e' : val >= 40 ? '#f2b84b' : '#e5484d';
+            return `<div class="cc-bar"><span>${icon} ${name}</span><i><b style="width:${Math.max(4, val)}%;background:${color}"></b></i><small>${note}</small></div>`;
+        };
+        const overall = Math.round((s.habitat + s.food + s.water) / 3);
+        return `<div class="cc-comfort"><div class="cc-overall">Comfort <b>${overall}%</b></div>
+            ${bar('🏞️', 'Habitat', s.habitat, habNote)}
+            ${bar('🍎', 'Food', s.food, foodNote)}
+            ${bar('💧', 'Water', s.water, waterNote)}</div>`;
     }
 
     function closeCreatureCard() {
@@ -8890,6 +8980,53 @@
 
     // Keep the card's numbers fresh while it's open
     setInterval(() => { if (cardCreatureId !== null) renderCreatureCard(); }, 1000);
+
+    /* =========================================================================
+       PONDS & THIRST 💧
+       Creatures get thirsty (thirst goes 0 -> 100). When it's high they walk
+       to the nearest pond square in their pen and drink from the edge.
+       Ponds never run dry, so one pond per pen is enough.
+       ========================================================================= */
+    const WATER_RULES = {
+        thirstPerSecond: 2,     // a bit slower than hunger (3)
+        drink: 60               // how much one drink takes away
+    };
+
+    function nextToPond(x, y) {
+        return getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'pond');
+    }
+
+    // The closest pond square a creature can reach (inside its pen, or right beside a loose one)
+    function nearestPond(c) {
+        const pool = c.isEnclosed ? c.enclosureTiles : getNeighbors(c.x, c.y);
+        let best = null;
+        pool.forEach(p => {
+            if (state.grid[p.y][p.x].type !== 'pond') return;
+            const d = dist(c, p);
+            if (!best || d < best.d) best = { x: p.x, y: p.y, d };
+        });
+        return best;
+    }
+
+    /* Comfort, as three 0-100 scores for the creature card:
+       habitat = right ground + enough room, food = not hungry, water = not thirsty */
+    function comfortScores(c) {
+        const def = CREATURES.find(d => d.name === c.name);
+        let ground = 1, room = 1, hasPond = false;
+        if (c.isEnclosed) {
+            const tiles = c.enclosureTiles;
+            if (def.habitat !== 'any') ground = tiles.filter(p => (state.grid[p.y][p.x].terrain || 'meadow') === def.habitat).length / tiles.length;
+            room = Math.min(1, tiles.length / def.minPen);
+            hasPond = tiles.some(p => state.grid[p.y][p.x].type === 'pond');
+        }
+        const habitat = c.isEnclosed ? Math.round(100 * Math.min(1, ground / 0.6) * room) : 0;
+        return {
+            habitat, ground: Math.round(ground * 100), squares: c.enclosureTiles.length, minPen: def.minPen,
+            food: Math.round(100 - c.hunger),
+            water: Math.round(100 - (c.thirst || 0)),
+            hasPond
+        };
+    }
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
