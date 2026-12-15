@@ -1712,6 +1712,25 @@
         .mode-toggle button#mode-work.active { background: #2f7fb8; }   /* blue = "doing chores, not building" */
         #viewport.mode-work { cursor: pointer; }
         #toolbar.resting .tool { opacity: 0.6; }
+
+        /* ----- Destination cards and the Mossglen Woods look ----- */
+        #expedition.woods { background: radial-gradient(ellipse at 20% 108%, #3f7a45 0 30%, transparent 31%), radial-gradient(ellipse at 85% 112%, #2f6a3a 0 34%, transparent 35%), linear-gradient(180deg, #5d8f6a 0%, #8cc08f 45%, #6fa36f 100%); }
+        button.exp-dest { width: 100%; text-align: left; margin-top: 6px; font: inherit; cursor: pointer; opacity: .75; }
+        button.exp-dest.chosen { opacity: 1; box-shadow: 0 0 0 3px #c98a1b; }
+        button.exp-dest.locked { filter: grayscale(.8); opacity: .55; cursor: default; }
+        button.exp-dest.woods { background: linear-gradient(135deg, #d8f0c8, #9fd39a); border-color: #6fb36a; color: #2f5a2a; }
+        button.exp-dest.woods b { color: #234431; }
+        .desert.woods { background: #3f7a45; border-color: #2f5a2a; }
+        .desert.woods .dcell.d-sand { background: radial-gradient(circle at 30% 30%, #8fcf7a, #6fb35e); }
+        .desert.woods .dcell.d-sand.g1 { background: radial-gradient(circle at 70% 60%, #86c872, #66aa58); }
+        .desert.woods .dcell.d-sand.g2 { background: radial-gradient(circle at 40% 80%, #94d47f, #70b45f); }
+        .desert.woods .dcell.d-dune { background: radial-gradient(circle at 30% 40%, #3f7a45 0 3px, transparent 4px), radial-gradient(circle at 70% 70%, #3f7a45 0 3px, transparent 4px), repeating-linear-gradient(45deg, #5a9a4c 0 4px, #6fb35e 4px 8px); }
+        .desert.woods .dcell.d-cactus, .desert.woods .dcell.d-rock, .desert.woods .dcell.d-burrow { background: radial-gradient(circle at 40% 40%, #86c872, #62a654); }
+        .desert.woods .dcell.d-oasis { background: radial-gradient(circle at 50% 60%, #a8e0ef, #6fb35e 75%); }
+        .desert.woods .dcell .paw { animation: twinkle 1.8s ease-in-out infinite; }
+        .desert.woods .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #44704a, #2f5a36); }
+        .enc-scene.woods { background: radial-gradient(ellipse at 50% 118%, #4f9a52 0 45%, transparent 46%), linear-gradient(180deg, #b8e3c0, #7cc08a); }
+        .enc-actions button .art { width: 18px; height: 18px; vertical-align: -3px; }
     </style>
 </head>
 <body>
@@ -2378,6 +2397,59 @@
     <path d="M45.5 55.5 L50 51" stroke="#c98a1b" stroke-width="1"/>
 </symbol>
 
+<!-- ===== Mossglen Woods drawings ===== -->
+<symbol id="art-tree" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="58" rx="18" ry="4" fill="#000" opacity=".18"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M28 58 V40 H36 V58 Z" fill="#7a4a1c"/>
+        <circle cx="32" cy="24" r="18" fill="#2f7a4a"/>
+        <circle cx="20" cy="32" r="11" fill="#3f9a5a"/>
+        <circle cx="44" cy="32" r="11" fill="#3f9a5a"/>
+    </g>
+    <circle cx="26" cy="16" r="5" fill="#6cc27c" opacity=".7"/>
+</symbol>
+<symbol id="art-stump" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="56" rx="22" ry="4" fill="#000" opacity=".15"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M14 26 V50 C14 56 50 56 50 50 V26 Z" fill="#8a5a2b"/>
+        <ellipse cx="32" cy="26" rx="18" ry="7" fill="#d9a56a"/>
+    </g>
+    <ellipse cx="32" cy="26" rx="9" ry="3.5" fill="none" stroke="#9a6a3a" stroke-width="1.8"/>
+    <path d="M14 40 C22 36 26 44 34 40 C40 37 44 42 50 38 V46 C44 50 36 46 30 50 C22 53 18 48 14 50 Z" fill="#4cc38a" opacity=".85"/>
+</symbol>
+<symbol id="art-spring" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <ellipse cx="32" cy="44" rx="24" ry="12" fill="#8a8f98"/>
+        <ellipse cx="32" cy="42" rx="18" ry="8" fill="#5cc3e0"/>
+    </g>
+    <ellipse cx="27" cy="40" rx="7" ry="2.2" fill="#fff" opacity=".6"/>
+    <path d="M16 30 C14 22 18 18 20 14 M48 30 C50 22 46 18 46 12" stroke="#3f9a5a" stroke-width="3" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="art-shroomring" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="46" rx="26" ry="11" fill="#2f7a4a" opacity=".35"/>
+    <g stroke="#2b2140" stroke-width="2" stroke-linejoin="round">
+        <path d="M10 46 V40 M54 46 V40 M22 54 V48 M42 54 V48 M18 38 V34 M46 38 V34" stroke="#fff6dc" stroke-width="4"/>
+        <path d="M5 41 C5 34 15 34 15 41 Z M49 41 C49 34 59 34 59 41 Z M17 49 C17 42 27 42 27 49 Z M37 49 C37 42 47 42 47 49 Z M13 35 C13 29 23 29 23 35 Z M41 35 C41 29 51 29 51 35 Z" fill="#e5484d"/>
+    </g>
+    <circle cx="9" cy="37" r="1.2" fill="#fff"/><circle cx="21" cy="45" r="1.2" fill="#fff"/><circle cx="41" cy="45" r="1.2" fill="#fff"/><circle cx="53" cy="37" r="1.2" fill="#fff"/>
+    <circle cx="32" cy="40" r="5" fill="#fff6a8" opacity=".55"/>
+</symbol>
+<symbol id="art-glow" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="16" fill="#fff6a8" opacity=".35"/>
+    <circle cx="32" cy="32" r="8" fill="#ffe36b"/>
+    <circle cx="16" cy="18" r="4" fill="#fff6a8"/>
+    <circle cx="48" cy="44" r="3.5" fill="#fff6a8"/>
+    <path d="M32 18 V24 M32 40 V46 M18 32 H24 M40 32 H46" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+</symbol>
+<symbol id="art-honey" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M18 24 H46 L50 52 C50 58 14 58 14 52 Z" fill="#f2b84b"/>
+        <rect x="16" y="14" width="32" height="10" rx="3" fill="#c98a1b"/>
+    </g>
+    <path d="M22 30 C22 38 26 38 26 32 C26 38 32 40 32 32" stroke="#e08a2c" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M20 46 V36" stroke="#fff6c8" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+</symbol>
+
 </svg>
 
 
@@ -2526,7 +2598,8 @@
             <ul>
                 <li><span class="e">🥚</span><div>Creatures from the shop arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
                 <li><span class="e">🏜️</span><div>Some creatures must be <b>found in the wild first</b>. In the desert, follow paw tracks to the right burrow, then win the jackalope's trust: carrots work best when its nose twitches, humming when its ears are up, and sitting still calms it when it thumps. Fill <b>💛 Trust</b> before <b>💨 Nerve</b> fills up!</div></li>
-                <li><span class="e">✨</span><div>Wild creatures have <b>+25% appeal</b> (rare Golden-Antler ones +50%), and you get to name them.</div></li>
+                <li><span class="e">✨</span><div>Wild creatures have <b>+25% appeal</b> (rare Golden-Antler jackalopes and Moonlit fairies +50%), and you get to name them. Shop creatures cost a lot, so catching is the best way to start.</div></li>
+                <li><span class="e">🌲</span><div>Reach <b>Explorer rank 2</b> (every trip earns XP) to open the <b>Mossglen Woods</b>. Follow the glowing lights to a mushroom ring and befriend a shy fairy. Fairies start out nervous, but they love a good tune.</div></li>
                 <li><span class="e">😣</span><div>Each creature needs a <b>big enough pen</b> on the <b>right ground</b>. Cramped or wrong ground makes them miserable (and guests won't tip).</div></li>
                 <li><span class="e">🚨</span><div>Big creatures that stay starving or unhappy get <b>stressed</b> (😤) and can <b>smash a fence</b>! Tap an escaped creature to recapture it, then fix the fence with the Fence tool.</div></li>
             </ul>
@@ -2646,6 +2719,7 @@
             <button onclick="devOpenTent()">🏕️ Open tent</button>
             <button id="dev-free-trips" onclick="devToggleFreeTrips()">🆓 Free supplies</button>
             <button onclick="devGiveJackalope()">🐇 Get a jackalope</button>
+            <button onclick="devRankUp()">🎖️ +1 Explorer rank</button>
         </div>
         <div class="dev-note">In the desert, dev buttons under the map reveal it, add water, or jump to the jackalope.</div>
 
@@ -2874,7 +2948,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.3.0';
+    const GAME_VERSION = 'v2.4.0';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -2892,17 +2966,17 @@
        emoji   = still used in little text messages
        diet    = 'meat' for meat-eaters (everyone else eats fruit) */
     const CREATURES = [
-        { name: 'Gnome',     cost: 100,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: { firstCatch: true }, hatch: 8, strong: false },
-        { name: 'Jackalope', cost: 150,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { caught: 'Jackalope' }, hatch: 10, strong: false },
-        { name: 'Fairy',     cost: 250,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { stars: 2.0, guests: 40 }, hatch: 15, strong: false },
-        { name: 'Unicorn',   cost: 600,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 1125, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
+        { name: 'Gnome',     cost: 600,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: { firstCatch: true }, hatch: 8, strong: false },
+        { name: 'Jackalope', cost: 900,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { caught: 'Jackalope' }, hatch: 10, strong: false },
+        { name: 'Fairy',     cost: 1500,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { caught: 'Fairy' }, hatch: 15, strong: false },
+        { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 1125, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
         // New-land creatures
-        { name: 'Imp',       cost: 2000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1800, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true, diet: 'meat' },
-        { name: 'Yeti',      cost: 3000, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2700, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true, diet: 'meat' },
-        { name: 'Centaur',   cost: 4500, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 3600, minPen: 20, habitat: 'meadow', unlock: { land: true }, hatch: 50, strong: true },
+        { name: 'Imp',       cost: 5000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1800, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true, diet: 'meat' },
+        { name: 'Yeti',      cost: 7500, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2700, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true, diet: 'meat' },
+        { name: 'Centaur',   cost: 11000, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 3600, minPen: 20, habitat: 'meadow', unlock: { land: true }, hatch: 50, strong: true },
         // The grand finale: the Dragon is the LAST creature you unlock.
         // It needs the new land AND a 4-star park that 600 guests have visited.
-        { name: 'Dragon',    cost: 8000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 5400, minPen: 20, habitat: 'any', unlock: { land: true, stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat' }
+        { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 5400, minPen: 20, habitat: 'any', unlock: { land: true, stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat' }
     ];
     // The starter species (everything before the new land) must all be enclosed to unlock Robot Workers
     const STARTER_CREATURES = CREATURES.filter(c => !c.unlock || !c.unlock.land);
@@ -3397,12 +3471,13 @@
                 if (creatureIdx !== -1) {
                     const removed = state.creatures.splice(creatureIdx, 1)[0];
                     const def = CREATURES.find(c => c.name === removed.name);
-                    const refund = Math.floor((def?.cost || 50) * 0.5);
+                    // Shop creatures give half their price back. Wild ones cost nothing, so they're set free instead.
+                    const refund = removed.wild ? 0 : Math.floor((def?.cost || 50) * 0.5);
                     state.money += refund;
                     removeEntityDOM(`creature-${removed.id}`);
-                    spawnFloatingText(x, y, `+$${refund}`, '#10b981');
+                    spawnFloatingText(x, y, refund ? `+$${refund}` : '🌿 Free!', '#10b981');
                     playSound('clear');
-                    logMessage(`Rehomed ${removed.name} (+$${refund} refund).`);
+                    logMessage(removed.wild ? `🌿 ${removed.nickname || removed.name} hopped back to the wild.` : `Rehomed ${removed.name} (+$${refund} refund).`);
                     updateHabitats();
                     updateUI();
                     return;
@@ -5435,7 +5510,7 @@
         const el = makeEntityEl(`creature-${creature.id}`, 'creature', '');
         el.classList.add(`c-${def.art}`);                        // lets CSS size each creature
         if (creature.wild) el.classList.add(creature.golden ? 'golden' : 'wild');   // wild ones get a sandy (or golden) coat
-        if (creature.nickname) el.title = `${creature.nickname} the ${creature.golden ? 'Golden-Antler' : 'Dune'} ${creature.name}`;
+        if (creature.nickname) el.title = `${creature.nickname} the ${variantName(creature.name, creature.golden)}`;
         el.style.setProperty('--egg', def.egg[0]);               // the egg drawing reads these colors
         el.style.setProperty('--spot', def.egg[1]);
         updateCreatureDOM(creature);      // also picks the egg or creature drawing
@@ -6576,12 +6651,81 @@
         xpTrip: 10, xpCatch: 30, xpTreasure: 5, xpPerRank: 100
     };
     const TENT_POS = { x: 0, y: 5 };            // next to the park entrance
+
+    /* Places you can explore. They all use the same map maker and encounter;
+       each one swaps the pictures, words and a few numbers.
+       Map squares inside the code keep their desert names (sand, dune, cactus,
+       rock, oasis, burrow); "tiles" says what each one looks like here. */
+    const DESTINATIONS = {
+        dunes: {
+            name: 'Whispering Dunes', icon: '🏜️', species: 'Jackalope', art: 'jackalope', rank: 1,
+            blurb: 'A wild jackalope lives out here. Follow its tracks to the right burrow, then win its trust.',
+            tiles: { sand: 'Sand', dune: 'Dune', cactus: 'cactus', rock: 'rock', oasis: 'oasis', burrow: 'burrow' },
+            trail: 'paw', rotateTrail: true,
+            lure: { name: 'Carrots', one: 'carrot', art: 'carrot', note: 'jackalopes love them' },
+            variant: { wild: 'Dune', rare: 'Golden-Antler' },
+            names: ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'],
+            nerveStart: 15, humChance: 1,
+            words: {
+                start: '🐾 Find the jackalope\'s tracks. Fresher (darker) tracks mean you\'re getting close.',
+                track: '🐾 Tracks! Follow the way the toes point.', trackFresh: '🐾 These tracks are really fresh. It\'s close!',
+                water: '🌴 An oasis! You refill your water', empty: '🕳️ Just an empty burrow. Look for fresher tracks!',
+                gone: '🕳️ Empty. The jackalope has gone for today. Head home and try again tomorrow.',
+                safe: '🕳️ An empty burrow. Your jackalope is safe in the carrier.',
+                appear: 'A twitchy nose and two little antlers poke out of the burrow...',
+                block: { cactus: '🌵 Ouch! Cacti', rock: '🪨 Rocks' }, fog: '🌫️ Too foggy to see. Walk closer first.',
+                treasure: '✨ Desert glass! It sparkles like a jewel.', fossil: '🦴 A fossil! A museum will pay well for this.',
+                lowWater: 'Find the oasis or head home soon.'
+            },
+            moods: {
+                curious:  { icon: '👂', text: '<b>Ears up.</b> It\'s curious about you.' },
+                sniffing: { icon: '👃', text: '<b>Nose twitching.</b> It can smell your carrots!' },
+                nervous:  { icon: '💢', text: '<b>Thump, thump!</b> It\'s nervous. Don\'t rush it.' }
+            }
+        },
+        woods: {
+            name: 'Mossglen Woods', icon: '🌲', species: 'Fairy', art: 'fairy', rank: 2, theme: 'woods',
+            blurb: 'A shy fairy hides in one of three mushroom rings. Follow the glowing lights it leaves behind. Fairies spook easily!',
+            tiles: { sand: 'Moss', dune: 'Brambles', cactus: 'tree', rock: 'stump', oasis: 'spring', burrow: 'shroomring' },
+            trail: 'glow', rotateTrail: false,
+            lure: { name: 'Honey drops', one: 'honey drop', art: 'honey', note: 'fairies can\'t resist them' },
+            variant: { wild: 'Moss', rare: 'Moonlit' },
+            names: ['Willow', 'Bramble', 'Twinkle', 'Dewdrop', 'Thistle', 'Lumen', 'Briar', 'Sorrel', 'Glimmer', 'Acorn', 'Petal', 'Wisp'],
+            nerveStart: 30, humChance: 1.15,         // fairies start more nervous, but love music
+            words: {
+                start: '✨ Look for glowing lights between the trees. Brighter lights mean the fairy passed by recently.',
+                track: '✨ Fairy lights! They lead to its mushroom ring.', trackFresh: '✨ These lights are really bright. It\'s close!',
+                water: '💧 A clear spring! You refill your water', empty: '🍄 Just an empty mushroom ring. Look for brighter lights!',
+                gone: '🍄 Empty. The fairy has flown off for today. Head home and try again tomorrow.',
+                safe: '🍄 An empty ring. Your fairy is safe in the carrier.',
+                appear: 'A tiny glow flickers in the mushroom ring... and two little wings peek out.',
+                block: { cactus: '🌳 A big tree', rock: '🪵 A mossy stump' }, fog: '🌫️ Too misty to see. Walk closer first.',
+                treasure: '✨ A glowing crystal! It hums softly.', fossil: '🦴 An ancient fossil in the roots!',
+                lowWater: 'Find the spring or head home soon.'
+            },
+            moods: {
+                curious:  { icon: '✨', text: '<b>Wings fluttering.</b> It\'s curious about you.' },
+                sniffing: { icon: '🍯', text: '<b>It\'s buzzing</b> around your honey drops!' },
+                nervous:  { icon: '💢', text: '<b>Flicker, flicker!</b> It\'s nervous. Don\'t rush it.' }
+            }
+        }
+    };
+    const destOf = key => DESTINATIONS[key] || DESTINATIONS.dunes;
+    // "Dune Jackalope", "Moonlit Fairy"...
+    function variantName(species, golden) {
+        const d = Object.values(DESTINATIONS).find(d => d.species === species);
+        return d ? `${golden ? d.variant.rare : d.variant.wild} ${species}` : species;
+    }
+    function speciesArt(species) {
+        const def = CREATURES.find(c => c.name === species);
+        return def ? def.art : 'jackalope';
+    }
     const JACKALOPE_NAMES = ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'];
 
     let exp = null;                  // the trip in progress. Not saved: closing the game cancels it (and refunds the supplies)
     let expeditionOpen = false;      // pauses the park, like the main menu
     let expWalkTimer = null;
-    let packing = { water: EXPEDITION.startWater, carrots: EXPEDITION.startCarrots };
+    let packing = { water: EXPEDITION.startWater, carrots: EXPEDITION.startCarrots, dest: 'dunes' };
     let placingCatch = false;        // true while the next tap on the map places a caught creature
     let devFreeTrips = false;
 
@@ -6626,6 +6770,7 @@
 
     function closeExpedition() {
         clearInterval(expWalkTimer);
+        $('expedition').classList.remove('woods');
         expeditionOpen = false;
         exp = null;
         $('expedition').classList.remove('show');
@@ -6658,26 +6803,32 @@
         const xpIn = e.xp % EXPEDITION.xpPerRank;
         const warnings = [];
         if (packing.water < 12) warnings.push('💧 That\'s not much water. The dunes are thirsty work!');
-        if (packing.carrots === 0) warnings.push('🥕 No carrots. Winning a jackalope\'s trust will be slow.');
+        const D = destOf(packing.dest);
+        if (packing.carrots === 0) warnings.push(`${D.lure.name === 'Carrots' ? '🥕' : '🍯'} No ${D.lure.name.toLowerCase()}. Winning a ${D.species.toLowerCase()}'s trust will be slow.`);
         if (state.money < cost) warnings.push(`💸 You need $${cost} but have $${state.money.toLocaleString()}. Pack a little less.`);
         const waiting = state.carrier.length
-            ? `<div class="exp-warn">🐇 <b>${state.carrier[0].nickname}</b> is still waiting in the carrier. Tap <b>Place</b> at the top of the park map.</div>` : '';
+            ? `<div class="exp-warn">🐾 <b>${state.carrier[0].nickname}</b> is still waiting in the carrier. Tap <b>Place</b> at the top of the park map.</div>` : '';
         $('exp-body').innerHTML = `
             <div class="exp-card">
                 <h2>🏕️ Explorer's Tent</h2>
                 <div class="exp-rank">Explorer rank ${explorerRank()} · ${e.trips} trip${e.trips === 1 ? '' : 's'} · ${xpIn}/${EXPEDITION.xpPerRank} XP to the next rank
                     <div class="xpbar"><i style="width:${xpIn}%"></i></div></div>
-                <div class="exp-dest">
-                    <div class="pic">${art('jackalope')}</div>
-                    <div><b>🏜️ Whispering Dunes</b>A wild jackalope lives out here. Follow its tracks to the right burrow, then win its trust.</div>
-                </div>
+                <h3>Where to?</h3>
+                ${Object.entries(DESTINATIONS).map(([key, dd]) => {
+                    const locked = explorerRank() < dd.rank;
+                    const chosen = packing.dest === key;
+                    return `<button class="exp-dest ${dd.theme || ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseDest('${key}')">
+                        <div class="pic">${art(dd.art)}</div>
+                        <div><b>${dd.icon} ${dd.name}</b>${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}</div>
+                    </button>`;
+                }).join('')}
                 ${waiting}
                 <h3>Pack your bag</h3>
-                ${stepperRow('water', 'water', 'Water', `$${EXPEDITION.waterPrice} each · 1 per step, 2 on dunes`, packing.water)}
-                ${stepperRow('carrots', 'carrot', 'Carrots', `$${EXPEDITION.carrotPrice} each · jackalopes love them`, packing.carrots)}
+                ${stepperRow('water', 'water', 'Water', `$${EXPEDITION.waterPrice} each · 1 per step, 2 on ${D.tiles.dune.toLowerCase()}`, packing.water)}
+                ${stepperRow('carrots', D.lure.art, D.lure.name, `$${EXPEDITION.carrotPrice} each · ${D.lure.note}`, packing.carrots)}
                 <div class="pack-row">
                     <span class="pic">${art('lantern')}</span>
-                    <div><b>Lantern</b><small>Clears the sandy fog 2 squares away instead of 1. Yours to keep.</small></div>
+                    <div><b>Lantern</b><small>Clears the fog 2 squares away instead of 1. Yours to keep.</small></div>
                     ${e.lantern ? '<span class="owned">✓ Owned</span>' : `<button class="mini-btn" onclick="buyLantern()">$${EXPEDITION.lanternPrice}</button>`}
                 </div>
                 <div class="pack-row team">
@@ -6690,6 +6841,18 @@
                 <button class="big-btn secondary" onclick="closeExpedition()">Back to the park</button>
                 <div class="exp-note">The park pauses while you're away.${devFreeTrips ? ' <b>DEV: free trips on.</b>' : ''}</div>
             </div>`;
+    }
+
+    function chooseDest(key) {
+        const dd = DESTINATIONS[key];
+        if (!dd) return;
+        if (explorerRank() < dd.rank) {
+            playSound('error');
+            return;
+        }
+        packing.dest = key;
+        playSound('build');
+        renderPacking();
     }
 
     function changePack(item, delta) {
@@ -6716,6 +6879,9 @@
         state.explorer.tripCost = cost;          // refunded if the game closes mid-trip
         saveGame(false);
         exp = makeDesert();
+        exp.destKey = packing.dest;
+        exp.D = destOf(packing.dest);
+        $('expedition').classList.toggle('woods', exp.D.theme === 'woods');
         exp.water = packing.water;
         exp.carrots = packing.carrots;
         exp.found = { glass: 0, fossil: 0 };
@@ -6723,7 +6889,7 @@
         exp.bolts = 0;
         exp.caught = null;
         exp.enc = null;
-        exp.hint = '🐾 Find the jackalope\'s tracks. Fresher (darker) tracks mean you\'re getting close.';
+        exp.hint = exp.D.words.start;
         revealAround();
         renderExplore();
         playSound('unlock');
@@ -6875,12 +7041,12 @@
         $('exp-body').innerHTML = `
             <div class="exp-top">
                 <div class="exp-stat" id="exp-water" title="Water">${art('water')}<b>0</b></div>
-                <div class="exp-stat" id="exp-carrots" title="Carrots">${art('carrot')}<b>0</b></div>
+                <div class="exp-stat" id="exp-carrots" title="${d.D.lure.name}">${art(d.D.lure.art)}<b>0</b></div>
                 <div class="exp-stat" id="exp-loot" title="Treasure found">${art('glass')}<b>0</b></div>
                 <button class="exp-home" id="exp-home" onclick="headHome()">🏕️ Head home</button>
             </div>
             <div class="exp-hint" id="exp-hint"></div>
-            <div class="desert" id="desert">${cells}<div class="dkeeper" id="dkeeper">${art('keeper')}</div></div>
+            <div class="desert ${d.D.theme || ''}" id="desert">${cells}<div class="dkeeper" id="dkeeper">${art('keeper')}</div></div>
             <div class="exp-dev">DEV:
                 <button onclick="devRevealDesert()">Reveal map</button>
                 <button onclick="devDesertWater()">+10 water</button>
@@ -6908,8 +7074,8 @@
             if (c.checked) cls += ' checked';
             if (c.used) cls += ' used';
             let html = '';
-            if (c.type === 'cactus' || c.type === 'rock' || c.type === 'oasis' || c.type === 'burrow') html += art(c.type);
-            if (c.track) html += `<svg class="art paw" style="transform:rotate(${c.track.angle}deg);opacity:${(0.3 + c.track.fresh * 0.7).toFixed(2)}"><use href="#art-paw"/></svg>`;
+            if (c.type === 'cactus' || c.type === 'rock' || c.type === 'oasis' || c.type === 'burrow') html += art(d.D.tiles[c.type]);
+            if (c.track) html += `<svg class="art paw" style="${d.D.rotateTrail ? `transform:rotate(${c.track.angle}deg);` : ''}opacity:${(0.3 + c.track.fresh * 0.7).toFixed(2)}"><use href="#art-${d.D.trail}"/></svg>`;
             if (c.treasure) html += art(c.treasure, 'treasure');
             if (el.className !== cls) el.className = cls;
             if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
@@ -6938,7 +7104,7 @@
         }
         if (!c.seen || !walkable(c)) {
             playSound('error');
-            setHint(!c.seen ? '🌫️ Too foggy to see. Walk closer first.' : `${c.type === 'cactus' ? '🌵 Ouch! Cacti' : '🪨 Rocks'} block the way.`);
+            setHint(!c.seen ? d.D.words.fog : `${d.D.words.block[c.type]} ${c.type === 'cactus' && d.D.words.block.cactus.includes('Cacti') ? 'block' : 'blocks'} the way.`);
             return;
         }
         const route = desertRoute(d, d.pos, { x, y });
@@ -7000,7 +7166,7 @@
         const d = exp;
         if (c.treasure) {
             d.found[c.treasure]++;
-            setHint(c.treasure === 'fossil' ? '🦴 A fossil! A museum will pay well for this.' : '✨ Desert glass! It sparkles like a jewel.');
+            setHint(c.treasure === 'fossil' ? d.D.words.fossil : d.D.words.treasure);
             c.treasure = null;
             playSound('coin');
             return true;
@@ -7008,7 +7174,7 @@
         if (c.type === 'oasis' && !c.used) {
             c.used = true;
             d.water += EXPEDITION.oasisWater;
-            setHint(`🌴 An oasis! You refill your water (+${EXPEDITION.oasisWater}).`);
+            setHint(`${d.D.words.water} (+${EXPEDITION.oasisWater}).`);
             playSound('unlock');
             return true;
         }
@@ -7017,8 +7183,8 @@
             return true;
         }
         if (d.water === 0) setHint('⚠️ Out of water! One more step and you\'ll need rescuing.');
-        else if (d.water <= 3) setHint(`💧 Only ${d.water} water left. Find the oasis or head home soon.`);
-        else if (c.track) setHint(c.track.fresh > 0.7 ? '🐾 These tracks are really fresh. It\'s close!' : '🐾 Tracks! Follow the way the toes point.');
+        else if (d.water <= 3) setHint(`💧 Only ${d.water} water left. ${d.D.words.lowWater}`);
+        else if (c.track) setHint(c.track.fresh > 0.7 ? d.D.words.trackFresh : d.D.words.track);
         return false;
     }
 
@@ -7031,9 +7197,7 @@
         }
         c.checked = true;
         playSound('clear');
-        setHint(d.caught ? '🕳️ An empty burrow. Your jackalope is safe in the carrier.'
-            : !d.home ? '🕳️ Empty. The jackalope has gone for today. Head home and try again tomorrow.'
-            : '🕳️ Just an empty burrow. Look for fresher tracks!');
+        setHint(d.caught ? d.D.words.safe : !d.home ? d.D.words.gone : d.D.words.empty);
         refreshExplore();
     }
 
@@ -7043,20 +7207,15 @@
          curious  (ears up)        humming works well
          sniffing (nose twitching) carrots work extra well
          nervous  (thumping)       go slow: sit still */
-    const MOODS = {
-        curious:  { icon: '👂', text: '<b>Ears up.</b> It\'s curious about you.' },
-        sniffing: { icon: '👃', text: '<b>Nose twitching.</b> It can smell your carrots!' },
-        nervous:  { icon: '💢', text: '<b>Thump, thump!</b> It\'s nervous. Don\'t rush it.' }
-    };
 
     function startEncounter() {
         const d = exp;
         d.phase = 'encounter';
         if (!d.enc) {
-            d.enc = { trust: d.trustCarry || 0, nerve: 15, mood: 'curious', msg: 'A twitchy nose and two little antlers poke out of the burrow...' };
+            d.enc = { trust: d.trustCarry || 0, nerve: d.D.nerveStart, mood: 'curious', msg: d.D.words.appear };
             d.trustCarry = 0;
         } else {
-            d.enc.msg = 'The jackalope peeks out again. It remembers you.';
+            d.enc.msg = `The ${d.D.species.toLowerCase()} peeks out again. It remembers you.`;
         }
         d.enc.mood = pickMood();
         playSound('creature');
@@ -7074,20 +7233,20 @@
 
     function renderEncounter(anim = null) {      // null = first look (card slides in); '' or 'shake' = after an action
         const d = exp, e = d.enc;
-        const m = MOODS[e.mood];
+        const m = d.D.moods[e.mood];
         $('exp-body').innerHTML = `
             <div class="exp-card ${anim === null ? '' : 'still'}">
-                <h2>🐇 A wild jackalope!</h2>
-                <div class="enc-scene ${anim || ''}">
-                    <div class="enc-burrow">${art('burrow')}</div>
-                    <div class="enc-jack mood-${e.mood}" id="enc-jack">${art('jackalope')}<span class="enc-bubble">${m.icon}</span></div>
+                <h2>${d.D.icon} A wild ${d.D.species.toLowerCase()}!</h2>
+                <div class="enc-scene ${d.D.theme || ''} ${anim || ''}">
+                    <div class="enc-burrow">${art(d.D.tiles.burrow)}</div>
+                    <div class="enc-jack mood-${e.mood}" id="enc-jack">${art(d.D.art)}<span class="enc-bubble">${m.icon}</span></div>
                 </div>
                 <div class="enc-mood">${m.text}</div>
                 <div class="meter trust"><span>💛 Trust</span><div><i style="width:${e.trust}%"></i></div><b>${Math.round(e.trust)}</b></div>
                 <div class="meter nerve"><span>💨 Nerve</span><div><i style="width:${e.nerve}%"></i></div><b>${Math.round(e.nerve)}</b></div>
                 <div class="enc-msg">${e.msg}</div>
                 <div class="enc-actions">
-                    <button onclick="encAct('carrot')" ${d.carrots ? '' : 'disabled'}>🥕 Offer a carrot<small>${d.carrots} left · big trust</small></button>
+                    <button onclick="encAct('carrot')" ${d.carrots ? '' : 'disabled'}>${art(d.D.lure.art)} Offer a ${d.D.lure.one}<small>${d.carrots} left · big trust</small></button>
                     <button onclick="encAct('sit')">🤫 Sit still<small>Safe · calms it down</small></button>
                     <button onclick="encAct('hum')">🎵 Hum a tune<small>A gamble</small></button>
                     <button class="finish" onclick="encAct('reach')">🤲 Reach out<small>Catch it! Needs high trust</small></button>
@@ -7108,7 +7267,9 @@
             d.carrots--;
             const gain = mood === 'sniffing' ? 35 : 22;
             e.trust += gain; e.nerve -= 10;
-            e.msg = mood === 'sniffing' ? `🥕 Crunch crunch! It gobbles the carrot. <b>+${gain} trust</b>` : `🥕 It nibbles the carrot. <b>+${gain} trust</b>`;
+            e.msg = d.D.lure.one === 'carrot'
+                ? (mood === 'sniffing' ? `🥕 Crunch crunch! It gobbles the carrot. <b>+${gain} trust</b>` : `🥕 It nibbles the carrot. <b>+${gain} trust</b>`)
+                : (mood === 'sniffing' ? `🍯 Mmm! It zips over and slurps the honey. <b>+${gain} trust</b>` : `🍯 It takes a tiny sip of honey. <b>+${gain} trust</b>`);
             playSound('coin');
         } else if (action === 'sit') {
             const gain = mood === 'nervous' ? 8 : 12;
@@ -7116,10 +7277,10 @@
             e.msg = `🤫 You sit very still. It relaxes a little. <b>+${gain} trust</b>`;
             playSound('build');
         } else if (action === 'hum') {
-            const chance = mood === 'curious' ? 0.8 : mood === 'sniffing' ? 0.55 : 0.25;
+            const chance = Math.min(0.95, (mood === 'curious' ? 0.8 : mood === 'sniffing' ? 0.55 : 0.25) * d.D.humChance);
             if (Math.random() < chance) {
                 e.trust += 25; e.nerve -= 5;
-                e.msg = '🎵 Its ears swivel toward your tune. It loves it! <b>+25 trust</b>';
+                e.msg = `🎵 ${d.D.species === 'Fairy' ? 'It twirls along to your tune' : 'Its ears swivel toward your tune'}. It loves it! <b>+25 trust</b>`;
                 playSound('unlock');
             } else {
                 e.nerve += 30;
@@ -7130,7 +7291,7 @@
             let chance = e.trust / 100 + (mood === 'curious' ? 0.15 : mood === 'nervous' ? -0.25 : 0);
             if (Math.random() < chance) { befriended(); return; }
             e.nerve += 35; e.trust -= 10;
-            e.msg = '🤲 Too soon! It hops back into the burrow. <b>+35 nerve</b>';
+            e.msg = `🤲 Too soon! It ${d.D.species === 'Fairy' ? 'zips behind a mushroom' : 'hops back into the burrow'}. <b>+35 nerve</b>`;
             playSound('error'); anim = 'shake';
         }
         if (action !== 'sit') e.nerve += 6;          // it gets antsy the longer this takes
@@ -7161,7 +7322,7 @@
             d.home = null;
             d.cells.forEach(row => row.forEach(c => { c.track = null; }));
             renderExplore();
-            setHint('💨 Zoom! It vanished into the dunes for good today. Grab any treasure and head home.');
+            setHint(`💨 Zoom! It vanished into the ${d.D.theme === 'woods' ? 'trees' : 'dunes'} for good today. Grab any treasure and head home.`);
             return;
         }
         const others = d.burrows.filter(b => !(b.x === d.pos.x && b.y === d.pos.y));
@@ -7170,38 +7331,38 @@
         layTrail(d, d.pos);
         d.trustCarry = Math.floor(trust / 2);
         renderExplore();
-        setHint('💨 Zoom! It bolted to another burrow. Follow the fresh tracks!');
+        setHint(`💨 Zoom! It ${d.D.theme === 'woods' ? 'flew to another mushroom ring. Follow the bright lights' : 'bolted to another burrow. Follow the fresh tracks'}!`);
     }
 
     function befriended() {
         const d = exp;
         d.phase = 'naming';
         d.golden = Math.random() < EXPEDITION.goldenChance;
-        const name = JACKALOPE_NAMES[rnd(JACKALOPE_NAMES.length)];
+        const name = d.D.names[rnd(d.D.names.length)];
         playSound('unlock');
         $('exp-body').innerHTML = `
             <div class="exp-card" style="text-align:center">
                 <h2>💛 It trusts you!</h2>
-                <div class="result-hero ${d.golden ? 'golden' : ''}">${art('jackalope')}</div>
+                <div class="result-hero ${d.golden ? 'golden' : ''}">${art(d.D.art)}</div>
                 <div style="font-size:14px;color:var(--muted)">${d.golden
-                    ? '✨ Wow, a rare <b>Golden-Antler Jackalope</b>! Guests will love it (+50% appeal).'
-                    : 'A wild <b>Dune Jackalope</b>. Guests love creatures from the wild (+25% appeal).'}</div>
+                    ? `✨ Wow, a rare <b>${variantName(d.D.species, true)}</b>! Guests will love it (+50% appeal).`
+                    : `A wild <b>${variantName(d.D.species, false)}</b>. Guests love creatures from the wild (+25% appeal).`}</div>
                 <h3>Give it a name</h3>
                 <input id="catch-name" class="name-input" maxlength="14" value="${name}" autocomplete="off">
-                <button class="big-btn" onclick="nameCatch()">🐇 Into the carrier</button>
+                <button class="big-btn" onclick="nameCatch()">🧺 Into the carrier</button>
             </div>`;
     }
 
     function nameCatch() {
         const d = exp;
         const raw = ($('catch-name').value || '').trim().replace(/[<>&"]/g, '');
-        d.caught = { species: 'Jackalope', nickname: raw || 'Dusty', golden: !!d.golden };
+        d.caught = { species: d.D.species, nickname: raw || d.D.names[0], golden: !!d.golden };
         d.enc = null;
         d.cells[d.pos.y][d.pos.x].checked = true;
         d.cells.forEach(row => row.forEach(c => { c.track = null; }));
         d.phase = 'explore';
         renderExplore();
-        setHint(`🐇 ${d.caught.nickname} is snug in your carrier. Head home whenever you're ready!`);
+        setHint(`🧺 ${d.caught.nickname} is snug in your carrier. Head home whenever you're ready!`);
     }
 
     /* ----- Coming home ----- */
@@ -7225,9 +7386,10 @@
         state.explorer.tripCost = 0;
         const rankUp = explorerRank() > rankBefore;
 
-        let firstCatch = false;
+        let firstCatch = false, newSpecies = false;
         if (d.caught) {
             firstCatch = state.caughtSpecies.size === 0;
+            newSpecies = !state.caughtSpecies.has(d.caught.species);
             state.carrier.push(d.caught);
             state.caughtSpecies.add(d.caught.species);
             checkCreatureUnlocks();
@@ -7236,18 +7398,22 @@
         saveGame(false);
 
         const rows = [];
-        if (d.caught) rows.push(`<div class="result-row"><span class="pic">${art('jackalope')}</span><div><b>${d.caught.nickname} the ${d.caught.golden ? 'Golden-Antler' : 'Dune'} Jackalope</b>Waiting in the carrier</div><span class="val">🐇</span></div>`);
-        if (glass) rows.push(`<div class="result-row"><span class="pic">${art('glass')}</span><div><b>Desert glass × ${glass}</b>Sold at the gift shop</div><span class="val">+$${glass * EXPEDITION.glassValue}</span></div>`);
+        if (d.caught) rows.push(`<div class="result-row"><span class="pic">${art(d.D.art)}</span><div><b>${d.caught.nickname} the ${variantName(d.caught.species, d.caught.golden)}</b>Waiting in the carrier</div><span class="val">🧺</span></div>`);
+        if (glass) rows.push(`<div class="result-row"><span class="pic">${art('glass')}</span><div><b>${d.D.theme === 'woods' ? 'Glowing crystal' : 'Desert glass'} × ${glass}</b>Sold at the gift shop</div><span class="val">+$${glass * EXPEDITION.glassValue}</span></div>`);
         if (fossil) rows.push(`<div class="result-row"><span class="pic">${art('fossil')}</span><div><b>Fossil × ${fossil}</b>Sold to the museum</div><span class="val">+$${fossil * EXPEDITION.fossilValue}</span></div>`);
         rows.push(`<div class="result-row"><span class="pic">🎖️</span><div><b>Explorer XP</b>${rankUp ? `Rank up! You're now rank ${explorerRank()}.` : `Rank ${explorerRank()}`}</div><span class="val">+${xp}</span></div>`);
 
         const title = how === 'rescue' ? '🐫 Rescued!' : d.caught ? '🎉 Back with a new friend!' : '🏕️ Back at the park';
         const intro = how === 'rescue'
             ? 'You ran out of water. A friendly camel caravan carried you home, but half your treasure fell out on the way.'
-            : d.caught ? 'What a trip! Build it a cozy pen (6+ squares) and guests will come running.' : 'No jackalope this time, but the dunes will still be there tomorrow.';
-        const unlockNote = firstCatch ? '<div class="exp-warn">🔓 Your first catch! <b>Gnomes</b> and <b>Jackalopes</b> can now be bought in the shop too.</div>' : '';
+            : d.caught ? 'What a trip! Build it a cozy pen (6+ squares) and guests will come running.'
+            : `No ${d.D.species.toLowerCase()} this time, but the ${d.D.theme === 'woods' ? 'woods' : 'dunes'} will still be there tomorrow.`;
+        const unlockNote = firstCatch ? `<div class="exp-warn">🔓 Your first catch! <b>Gnomes</b> and <b>${d.caught.species}s</b> can now be bought in the shop too (but wild ones are free, and guests like them more).</div>`
+            : newSpecies ? `<div class="exp-warn">🔓 New! <b>${d.caught.species}s</b> can now be bought in the shop too.</div>` : '';
+        const rankNote = rankUp && Object.values(DESTINATIONS).some(dd => dd.rank === explorerRank())
+            ? `<div class="exp-warn">🗺️ Rank ${explorerRank()}! A new place to explore has opened: <b>${Object.values(DESTINATIONS).find(dd => dd.rank === explorerRank()).name}</b>.</div>` : '';
         const nextBtn = d.caught
-            ? `<button class="big-btn" onclick="closeExpedition(); startPlacingCatch()">🐇 Place ${d.caught.nickname} in a pen</button>`
+            ? `<button class="big-btn" onclick="closeExpedition(); startPlacingCatch()">🏡 Place ${d.caught.nickname} in a pen</button>`
             : '<button class="big-btn" onclick="closeExpedition()">Back to the park</button>';
         $('exp-body').innerHTML = `
             <div class="exp-card">
@@ -7255,6 +7421,7 @@
                 <div style="font-size:14px;color:var(--muted)">${intro}</div>
                 ${rows.join('')}
                 ${unlockNote}
+                ${rankNote}
                 ${nextBtn}
             </div>`;
         playSound(how === 'rescue' ? 'error' : 'unlock');
@@ -7269,8 +7436,8 @@
         pill.classList.add('show');
         pill.classList.toggle('placing', placingCatch);
         pill.innerHTML = placingCatch
-            ? `${art('jackalope')} Tap a square inside a pen for ${next.nickname} · <u>Cancel</u>`
-            : `${art('jackalope')} Place ${next.nickname}${state.carrier.length > 1 ? ` (+${state.carrier.length - 1})` : ''}`;
+            ? `${art(speciesArt(next.species))} Tap a square inside a pen for ${next.nickname} · <u>Cancel</u>`
+            : `${art(speciesArt(next.species))} Place ${next.nickname}${state.carrier.length > 1 ? ` (+${state.carrier.length - 1})` : ''}`;
     }
 
     function startPlacingCatch() {
@@ -7307,7 +7474,7 @@
         createCreatureDOM(creature);
         evaluateCreatureEnclosure(creature);
         updateHabitats();
-        spawnFloatingText(x, y, `🐇 ${creature.nickname}!`, '#f59e0b');
+        spawnFloatingText(x, y, `🏡 ${creature.nickname}!`, '#f59e0b');
         playSound('creature');
         if (!creature.isEnclosed) logMessage(`❗ ${creature.nickname} isn't fenced in! Surround it with Fences.`);
         else if (creature.comfort !== 'ok') logMessage(comfortAdvice(creature));
@@ -7353,6 +7520,10 @@
         toggleDevMenu(false);
         if (menuOpen) closeMainMenu();
         openExpedition();
+    }
+    function devRankUp() {
+        state.explorer.xp += EXPEDITION.xpPerRank;
+        devDone(`🎖️ Explorer rank ${explorerRank()}`);
     }
     function devGiveJackalope() {
         state.carrier.push({ species: 'Jackalope', nickname: JACKALOPE_NAMES[rnd(JACKALOPE_NAMES.length)], golden: Math.random() < EXPEDITION.goldenChance });
