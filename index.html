@@ -1584,6 +1584,106 @@
         .result-hero { width: 120px; height: 120px; margin: 4px auto 0; animation: popIn .5s ease-out; }
         .result-hero .art { width: 100%; height: 100%; }
         .result-hero.golden .art { filter: sepia(0.6) saturate(2.2) hue-rotate(-8deg) brightness(1.1) drop-shadow(0 0 8px #ffd34d); }
+
+        /* =====================================================================
+           FERN'S GUIDED TOUR
+           #tour-card  = Fern's speech card (sits above the park and the
+                         expedition screens, but under pop-up windows)
+           #tour-ring  = the glowing ring around the button she's talking about
+           .tour-mark  = dashed "blueprint" squares drawn on the map
+           Nothing here blocks your taps: the ring and marks let clicks through.
+           ===================================================================== */
+        #tour-card {
+            position: fixed; left: 50%; z-index: 98;
+            width: min(440px, calc(100vw - 16px));
+            display: none;
+            grid-template-columns: 58px 1fr;
+            gap: 10px;
+            padding: 10px 12px 10px 10px;
+            background: var(--cream);
+            border: 3px solid var(--parchment-edge);
+            border-radius: 20px;
+            box-shadow: 0 14px 34px rgba(0,0,0,0.38);
+            color: var(--ink);
+            transform: translateX(-50%);
+        }
+        #tour-card.show { display: grid; animation: tourIn 0.3s ease-out; }
+        @keyframes tourIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+        #tour-card .fern-face {
+            width: 58px; height: 58px; border-radius: 50%;
+            background: radial-gradient(circle at 50% 35%, #e6f4df, #bfe0b6);
+            border: 3px solid var(--ok);
+            overflow: hidden; align-self: start;
+        }
+        #tour-card .fern-face .art { width: 100%; height: 100%; transform: translateY(3px) scale(1.12); }
+        #tour-card > div:last-child { min-width: 0; }
+        #tour-card .who { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+        #tour-card .who b { font-family: var(--font-fun); font-size: 16px; color: var(--forest-700); }
+        #tour-card .fern-chip { margin-left: auto; flex: none; background: #fff; border: 1.5px solid var(--parchment-edge); border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+        #tour-card .min-btn { border: none; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px 0 4px; }
+        #tour-card .say { margin-top: 3px; font-size: 14px; line-height: 1.45; }
+        #tour-card .say b { color: var(--forest-700); }
+        #tour-card .say.cheer { color: var(--ok); font-weight: 700; animation: popIn 0.35s ease-out; }
+        #tour-card .tour-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+        #tour-card .tour-btns:empty { display: none; }
+        #tour-card .t-next {
+            border: none; border-radius: 12px; padding: 8px 14px;
+            background: var(--forest-700); color: var(--cream);
+            font-family: var(--font-fun); font-weight: 600; font-size: 15px;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25);
+        }
+        #tour-card .t-alt { border: 2px solid var(--parchment-edge); border-radius: 12px; padding: 6px 12px; background: #fff; font-weight: 600; font-size: 13px; }
+        #tour-card .t-skip { margin-left: auto; border: none; background: transparent; color: var(--muted); font-size: 12px; text-decoration: underline; }
+        #tour-card .done-tag { color: var(--ok); font-weight: 700; font-size: 13px; }
+        /* Collapsed Fern: a little round face you tap to hear her again */
+        #tour-mini {
+            position: fixed; z-index: 98; display: none;
+            width: 52px; height: 52px; padding: 0; border-radius: 50%;
+            background: radial-gradient(circle at 50% 35%, #e6f4df, #bfe0b6);
+            border: 3px solid var(--ok); overflow: hidden;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+        }
+        #tour-mini.show { display: block; animation: popIn 0.3s ease-out; }
+        #tour-mini .art { width: 100%; height: 100%; transform: translateY(3px) scale(1.12); }
+        #tour-mini::after { content: '💬'; position: absolute; top: -2px; right: -4px; font-size: 16px; }
+        #tour-ring {
+            position: fixed; z-index: 97; display: none; pointer-events: none;
+            border: 3px solid var(--gold); border-radius: 14px;
+            box-shadow: 0 0 0 4px rgba(242, 184, 75, 0.35), 0 0 22px rgba(242, 184, 75, 0.9);
+            animation: ringPulse 1.3s ease-in-out infinite;
+        }
+        #tour-ring.show { display: block; }
+        @keyframes ringPulse { 50% { box-shadow: 0 0 0 9px rgba(242, 184, 75, 0.15), 0 0 30px rgba(242, 184, 75, 1); } }
+        #tour-marks { position: absolute; inset: 0; pointer-events: none; z-index: 33; }
+        .tour-mark {
+            position: absolute; width: var(--tile); height: var(--tile);
+            border: 2.5px dashed rgba(255, 255, 255, 0.95); border-radius: 8px;
+            background: rgba(242, 184, 75, 0.28);
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
+            animation: markGlow 1.4s ease-in-out infinite;
+        }
+        .tour-mark.gate { background: rgba(124, 92, 255, 0.35); }
+        .tour-mark.spot { background: rgba(47, 168, 102, 0.4); }
+        @keyframes markGlow { 50% { background-color: rgba(242, 184, 75, 0.5); } }
+        @media (prefers-reduced-motion: reduce) {
+            #tour-ring, .tour-mark { animation: none; }
+        }
+        /* Phones: a more compact card, so more of the park stays visible */
+        @media (max-width: 430px) {
+            #tour-card { grid-template-columns: 44px 1fr; gap: 8px; padding: 8px 10px 8px 8px; border-radius: 18px; }
+            #tour-card .fern-face { width: 44px; height: 44px; border-width: 2px; }
+            #tour-card .who .role { display: none; }
+            #tour-card .say { font-size: 13.5px; line-height: 1.4; }
+            #tour-card .tour-btns { margin-top: 6px; }
+            #tour-card .t-next { padding: 7px 12px; font-size: 14px; }
+            /* the catch pill sits under the goal pill instead of on top of it */
+            #catch-pill { top: 90px; }
+        }
+        .fern-replay { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 10px; border-radius: 14px; background: #e9f5e4; border: 2px solid #bfe0b6; font-size: 13px; color: var(--muted); }
+        .fern-replay .pic { width: 44px; height: 44px; flex: none; border-radius: 50%; overflow: hidden; background: #bfe0b6; }
+        .fern-replay .pic .art { width: 100%; height: 100%; }
+        .fern-replay b { display: block; color: var(--ink); font-size: 14px; }
+        .fern-replay button { margin-left: auto; flex: none; border: none; border-radius: 12px; padding: 8px 12px; background: var(--forest-700); color: var(--cream); font-weight: 700; font-size: 13px; }
     </style>
 </head>
 <body>
@@ -2209,6 +2309,47 @@
     <ellipse cx="32" cy="33" rx="5" ry="9" fill="#fff6c8"/>
 </symbol>
 
+<!-- ===== Fern, the head ranger who gives the guided tour =====
+     Head and shoulders: a wide ranger hat with a fern sprig, an auburn braid,
+     a green ranger vest with a leaf badge. -->
+<symbol id="art-fern" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+        <!-- hair behind the head, and the braid over her shoulder -->
+        <path d="M17 30 C15 42 19 50 25 52 L39 52 C45 50 49 42 47 30 Z" fill="#a8482a"/>
+        <path d="M42 40 C47 44 47 50 44 55 C42 58 45 60 47 59" fill="none" stroke="#a8482a" stroke-width="6"/>
+        <path d="M42 40 C47 44 47 50 44 55 C42 58 45 60 47 59" fill="none"/>
+        <!-- shoulders: cream shirt with a green vest -->
+        <path d="M9 64 C10 54 18 49 32 49 C46 49 54 54 55 64 Z" fill="#2f7a4a"/>
+        <path d="M25 49 L32 59 L39 49 Z" fill="#fbf6e9" stroke-width="2"/>
+        <!-- neck and face -->
+        <path d="M27 44 V50 H37 V44" fill="#f0c49c"/>
+        <ellipse cx="32" cy="34" rx="12" ry="13" fill="#f6cfa8"/>
+        <!-- fringe -->
+        <path d="M20 31 C21 23 27 20 33 21 C39 21 44 25 44 31 C39 27 33 26 28 29 C25 30 22 31 20 31 Z" fill="#b9532f"/>
+        <!-- ranger hat: wide brim and a dented crown -->
+        <path d="M6 24 C12 19 52 19 58 24 C53 28 11 28 6 24 Z" fill="#c9a062"/>
+        <path d="M19 23 C19 9 45 9 45 23 Z" fill="#d9b779"/>
+        <path d="M27 13 C30 15.5 34 15.5 37 13" fill="none" stroke-width="1.6"/>
+    </g>
+    <!-- hat band -->
+    <path d="M19.5 20 H44.5" stroke="#2f7a4a" stroke-width="3.2"/>
+    <!-- fern sprig tucked in the band -->
+    <g stroke="#3f9a5a" stroke-width="1.8" stroke-linecap="round" fill="none">
+        <path d="M40 20 C43 15 47 11 52 9"/>
+        <path d="M42.5 16.5 L41 13 M45 13.6 L44 10 M47.6 11.4 L47.3 8 M43 17.4 L46.5 17.5 M45.5 14.5 L49 14.3 M48.4 12 L51.5 11.6"/>
+    </g>
+    <!-- eyes, cheeks, smile, freckles -->
+    <ellipse cx="27" cy="35" rx="1.9" ry="2.3" fill="#2b2140"/><ellipse cx="37" cy="35" rx="1.9" ry="2.3" fill="#2b2140"/>
+    <circle cx="27.6" cy="34.2" r=".7" fill="#fff"/><circle cx="37.6" cy="34.2" r=".7" fill="#fff"/>
+    <path d="M24.5 31.3 Q27 30 29.4 31.2 M34.6 31.2 Q37 30 39.5 31.3" stroke="#8a3a20" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <circle cx="23.8" cy="39.5" r="2.3" fill="#ff8f9e" opacity=".55"/><circle cx="40.2" cy="39.5" r="2.3" fill="#ff8f9e" opacity=".55"/>
+    <g fill="#c98a5c" opacity=".8"><circle cx="25" cy="37.6" r=".55"/><circle cx="26.7" cy="38.6" r=".55"/><circle cx="39" cy="37.6" r=".55"/><circle cx="37.3" cy="38.6" r=".55"/></g>
+    <path d="M28.2 41 Q32 44.6 35.8 41" stroke="#2b2140" stroke-width="1.7" fill="#fff" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- leaf badge on the vest -->
+    <path d="M45 56 C45 52 49 50 51 50 C51 53 49 57 45 56 Z" fill="#f2b84b" stroke="#2b2140" stroke-width="1.4"/>
+    <path d="M45.5 55.5 L50 51" stroke="#c98a1b" stroke-width="1"/>
+</symbol>
+
 </svg>
 
 
@@ -2253,6 +2394,7 @@
         <div id="world">
             <div id="grid"></div>
             <div id="light"></div>          <!-- sunlight + shade at the park edges -->
+            <div id="tour-marks"></div>     <!-- Fern's dashed "build here" squares -->
             <div id="entities-layer"></div>
             <div id="ghost"></div>
             <div id="clouds"><i style="--cy:20px"></i><i style="--cy:260px"></i><i style="--cy:-60px"></i></div>   <!-- drifting cloud shadows -->
@@ -2316,6 +2458,7 @@
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
                 <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
                 <li><span class="e">🏕️</span><div>A new park starts <b>empty</b>. Tap the <b>Explorer's Tent</b> by the gate to go on an expedition and befriend your first creature. Your park opens to guests once they can see a creature from a path.</div></li>
+                <li><span class="e">🌿</span><div><b>Fern</b>, the head ranger, can walk you through it all step by step. Replay her tour with the button below.</div></li>
             </ul>
             <h3>Controls</h3>
             <ul>
@@ -2390,6 +2533,11 @@
             </ul>
         </div>
 
+        <div class="fern-replay">
+            <span class="pic"><svg class="art"><use href="#art-fern"/></svg></span>
+            <div><b>Fern's guided tour</b>Paths, pens, catching and caring, step by step.</div>
+            <button onclick="fernReplay()">🌿 Replay</button>
+        </div>
         <button class="big-btn" onclick="toggleHelpModal(false)">Let's build! ✨</button>
         <div class="help-version">Mythic Menagerie <span class="game-version"></span></div>
     </div>
@@ -2502,6 +2650,7 @@
         <button class="big-btn" id="menu-continue" onclick="menuContinue()">▶ Continue<small id="menu-continue-info"></small></button>
         <button class="big-btn secondary" id="menu-new" onclick="menuNewPark()">🌱 New Park</button>
         <button class="big-btn secondary" onclick="toggleHelpModal(true)">❓ How to Play</button>
+        <button class="big-btn secondary" onclick="fernReplay()">🌿 Tour with Fern</button>
         <button class="big-btn secondary" id="menu-sound" onclick="toggleSound()">🔊 Sound: On</button>
     </div>
 
@@ -2512,6 +2661,12 @@
 <!-- ===== Expedition (the Explorer's Tent and the desert) =====
      Filled in by renderPacking(), renderExplore() and friends. -->
 <div id="expedition"><div id="exp-body"></div></div>
+
+<!-- ===== Fern's guided tour =====
+     Filled in by the FERN'S GUIDED TOUR code near the end of the script. -->
+<div id="tour-ring"></div>
+<div id="tour-card" role="dialog" aria-live="polite" aria-label="Fern, your guide"></div>
+<button id="tour-mini" onclick="fernExpand()" title="Talk to Fern"><svg class="art"><use href="#art-fern"/></svg></button>
 
 <!-- ===== Park menu: save / new park ===== -->
 <div id="park-modal" onclick="if (event.target === this) toggleParkModal(false)">
@@ -2689,7 +2844,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.1.0';
+    const GAME_VERSION = 'v2.2.0';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -2817,7 +2972,8 @@
         explorer: { xp: 0, trips: 0, lantern: false, tripCost: 0 },
         parkOpen: false,                // guests only come once they can see a creature
         totalGuests: 0,    // every guest who ever bought a ticket
-        mapExpanded: false
+        mapExpanded: false,
+        tour: { active: true, done: [], exploreDone: false, tripBase: 0 }   // Fern's guided tour (see FERN'S GUIDED TOUR)
     };
 
     let nextEntityId = 1;
@@ -2972,6 +3128,8 @@
         try { skipMenu = sessionStorage.getItem('mm-skip-menu') === '1'; sessionStorage.removeItem('mm-skip-menu'); } catch (e) {}
         if (skipMenu) showHelpFirstTime();
         else openMainMenu(true);
+
+        startFern();        // Fern's guided tour (hidden while the main menu is open)
 
         // Start the game loop. The browser calls gameFrame about 60 times a second.
         requestAnimationFrame(gameFrame);
@@ -5703,6 +5861,7 @@
             caughtSpecies: [...state.caughtSpecies],
             carrier: state.carrier,
             explorer: state.explorer,
+            tour: state.tour,
             nextEntityId,
             grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow' }))),
             creatures: state.creatures.map(c => ({
@@ -5752,6 +5911,11 @@
         state.caughtSpecies = new Set(data.caughtSpecies || []);
         state.carrier = Array.isArray(data.carrier) ? data.carrier : [];
         state.explorer = { xp: 0, trips: 0, lantern: false, tripCost: 0, ...(data.explorer || {}) };
+        // Fern's tour is new too. Older parks skip it (it can be replayed from Help).
+        const t = data.tour;
+        state.tour = t && Array.isArray(t.done)
+            ? { active: !!t.active, done: t.done, exploreDone: !!t.exploreDone, tripBase: t.tripBase || 0, replay: !!t.replay, finished: !!t.finished }
+            : { active: false, done: [], exploreDone: false, tripBase: 0, finished: true };
 
         state.money = data.money ?? state.money;
         state.day = data.day ?? 1;
@@ -5981,6 +6145,7 @@
     }
 
     function showHelpFirstTime() {
+        if (state.tour && state.tour.active) return;     // Fern is showing them around instead
         let seenHelp = false;
         try { seenHelp = localStorage.getItem('mm-seen-help') === '1'; } catch (e) {}
         if (!seenHelp) toggleHelpModal(true);
@@ -7125,6 +7290,628 @@
         if (!exp || !exp.enc) return;
         exp.enc.trust = 100;
         befriended();
+    }
+
+    /* =========================================================================
+       FERN'S GUIDED TOUR 🌿
+       Fern, the head ranger, walks new keepers through the basics.
+
+       HOW IT WORKS
+       - FERN_STEPS (below) is the script: one entry per thing Fern says.
+       - Steps are grouped into 3 chapters: build → explore → care.
+       - Every quarter second fernTick() asks "which step should be showing
+         right now?" and redraws Fern's card if it changed.
+       - A step finishes in one of two ways:
+           next: '...'    you tap Fern's button (for explanations)
+           goal: () => …  the game checks the park, e.g. "is there a closed pen?"
+       - Progress lives in state.tour and saves with the park, so closing the
+         game mid-tour picks up where you left off.
+
+       EDITING STEPS
+       Each step can have:
+         id       a short unique name (saved, so don't rename old ones)
+         chapter  'build', 'explore' or 'care'
+         screen   where it shows: 'park', 'tent', 'desert', 'encounter',
+                  'naming', 'desert-home' or 'result'
+         say      what Fern says (text, or a function that returns text)
+         target   the button/square to ring: a CSS selector, a function that
+                  returns an element, or nothing
+         marks    a function returning map squares to draw dashed outlines on
+         goal     a function that's true once the player has done the step
+         cheer    what Fern says when the goal is reached
+       When the walking Keeper arrives, the 'feed' and 'clean' steps are the
+       ones to update (look for "KEEPER" below).
+       ========================================================================= */
+    const FERN_CHAPTERS = {
+        build:   { label: '🔨 Build' },
+        explore: { label: '🏕️ Explore' },
+        care:    { label: '💚 Care' }
+    };
+
+    /* Where Fern suggests building in a brand-new park. The starter path runs
+       right from the gate at (0,7); the pen sits just above it, so guests on the
+       path can see inside. Squares are { x, y } with (0,0) at the top-left. */
+    const FERN_PLAN = {
+        path: [3, 4, 5, 6, 7, 8].map(x => ({ x, y: 7 })),
+        pen: { left: 3, top: 2, right: 7, bottom: 6 },      // the fence outline (3 x 3 inside = 9 squares)
+        gate: { x: 5, y: 6 },                               // middle of the bottom fence, right on the path
+        trough: { x: 6, y: 3 },
+        restroom: { x: 4, y: 8 }
+    };
+
+    const isTouch = () => window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const toolSel = tool => `#tool-${tool}`;
+
+    // Point at a tool button until it's picked, then at nothing (the map marks take over)
+    function toolOrMap(tool) {
+        return () => state.selectedTool === tool ? null : $(`tool-${tool}`);
+    }
+
+    const FERN_STEPS = [
+        /* ----- Chapter 1: build a path and a pen ----- */
+        {
+            id: 'welcome', chapter: 'build', screen: 'park',
+            say: () => state.tour.replay
+                ? "Back for a refresher? Happy to help! I'll walk you through the basics again. If you've already done a step, just tap <b>Next</b>."
+                : "Hi, I'm <b>Fern</b>, the head ranger here! Your park is brand new, so let's get it ready for its very first magical resident. I'll show you each step. It only takes a few minutes.",
+            next: 'Show me around!', alt: { label: 'Skip the tour', action: () => fernSkip() }
+        },
+        {
+            id: 'controls', chapter: 'build', screen: 'park', target: '.mode-toggle',
+            say: () => isTouch()
+                ? "Quick tip first. <b>One finger</b> builds, and you can drag it to paint. <b>Two fingers</b> slide the map and pinch to zoom. Want to slide with one finger? Tap <b>✋ Move</b>."
+                : "Quick tip first. <b>Click</b> to build, and drag to paint. <b>Scroll</b> to zoom, and <b>right-drag</b> (or Space + drag) to slide the map. <b>✋ Move</b> lets you slide with a normal drag too.",
+            next: 'Got it'
+        },
+        {
+            id: 'path', chapter: 'build', screen: 'park', target: toolOrMap('path'),
+            say: () => state.selectedTool !== 'path'
+                ? "Guests come in through the ⛩️ <b>gate</b> and follow paths. Pick the <b>Path</b> tool down below."
+                : `Now ${isTouch() ? 'drag your finger' : 'drag'} along the glowing squares to lay a path. Each square is $5. <small>(${fernCount('path')}/6 squares)</small>`,
+            marks: () => fernPlanMarks(FERN_PLAN.path, 'path'),
+            goal: () => fernCount('path') >= 6,
+            frame: () => FERN_PLAN.path,
+            cheer: 'Lovely path! Guests can stroll right in.'
+        },
+        {
+            id: 'fence', chapter: 'build', screen: 'park', target: toolOrMap('fence'),
+            say: () => state.selectedTool !== 'fence'
+                ? "Next, a pen! Creatures need a fence <b>all the way around</b>. Pick the <b>Fence</b> tool."
+                : 'Paint fence over every glowing square to close the pen. A jackalope needs at least <b>6 squares</b> inside. Missed a spot? A pen only works when it\'s fully closed.',
+            marks: () => fernPlanMarks(fernPenRing(), 'fence', ['pengate']),
+            goal: () => fernPens().some(p => p.length >= 6),
+            frame: () => fernPenRing().concat(FERN_PLAN.path),
+            cheer: 'Snug and fully closed. Perfect pen!'
+        },
+        {
+            id: 'gate', chapter: 'build', screen: 'park', target: toolOrMap('pengate'),
+            say: () => state.selectedTool !== 'pengate'
+                ? 'Every pen needs a <b>gate</b> so keepers and robots can get in to feed and clean. Pick the <b>Gate</b> tool.'
+                : 'Tap a fence square to turn it into a gate. The glowing one opens right onto your path. (Creatures can\'t open gates, don\'t worry!)',
+            marks: () => { const g = fernGateSpot(); return g ? [{ ...g, kind: 'gate' }] : []; },
+            goal: () => fernPenGates().length > 0,
+            frame: () => { const g = fernGateSpot(); return g ? [g] : null; },
+            cheer: 'A gate! Now you can get in and out.'
+        },
+        {
+            id: 'trough', chapter: 'build', screen: 'park', target: toolOrMap('food'),
+            say: () => state.selectedTool !== 'food'
+                ? 'A hungry creature is a grumpy creature. Pick <b>Food</b> 🍎. It\'s a fruit trough, and jackalopes love fruit.'
+                : 'Tap a square <b>inside</b> the pen to set the trough down.',
+            marks: () => { const t = fernTroughSpot(); return t ? [{ ...t, kind: 'spot' }] : []; },
+            goal: () => fernPens().some(p => p.some(t => state.grid[t.y][t.x].type === 'food')),
+            frame: () => { const t = fernTroughSpot(); return t ? [t] : null; },
+            cheer: 'Fruit is served! Your pen is ready for a guest of honor.'
+        },
+
+        /* ----- Chapter 2: go on an expedition and befriend a jackalope ----- */
+        {
+            id: 'tent', chapter: 'explore', screen: 'park',
+            target: () => fernTentTile(),
+            say: () => state.explorer.trips > state.tour.tripBase
+                ? "No jackalope last time? It happens to every explorer! Tap the 🏕️ <b>Explorer's Tent</b> to try again. Tip: take a couple of carrots."
+                : "Now the fun part! A wild <b>jackalope</b> lives out in the Whispering Dunes. Tap the 🏕️ <b>Explorer's Tent</b> by the gate to go and find it.",
+            alt: () => state.creatures.length ? { label: 'Skip this part', action: () => { state.tour.exploreDone = true; fernTick(true); } } : null,
+            frame: () => { const t = fernTentPos(); return t ? [t] : null; }
+        },
+        {
+            id: 'pack', chapter: 'explore', screen: 'tent', target: '#exp-body button[onclick="setOff()"]',
+            say: '<b>Pack your bag</b> here. Water lets you walk (1 sip per step, 2 on dunes) and carrots win a jackalope\'s trust fast. The amounts already set are a good start. Tap <b>Set off</b> when you\'re ready!'
+        },
+        {
+            id: 'tracks', chapter: 'explore', screen: 'desert', target: '#desert',
+            say: 'Welcome to the dunes! <b>Tap a square</b> to walk there. Follow the 🐾 <b>paw prints</b>: darker prints are fresher, so they lead to the right burrow. Watch your 💧 water, and grab any treasure you spot!',
+            next: "Let's find it!"
+        },
+        {
+            id: 'befriend', chapter: 'explore', screen: 'encounter', target: '.enc-actions',
+            say: 'There it is! Fill its 💛 <b>Trust</b> before its 💨 <b>Nerve</b> runs out. 🥕 Carrots work best, 🤫 sitting still calms it, and 🎵 humming is a gamble. Watch its mood, then <b>Reach out</b> once trust is high.'
+        },
+        {
+            id: 'name', chapter: 'explore', screen: 'naming', target: '#catch-name',
+            say: 'It trusts you! 💛 Give your new friend a name (or keep mine), then pop it in the carrier.'
+        },
+        {
+            id: 'home', chapter: 'explore', screen: 'desert-home', target: '#exp-home',
+            say: () => `${exp && exp.caught ? exp.caught.nickname : 'Your jackalope'} is snug in the carrier. Tap <b>Head home</b> whenever you're ready. You can grab treasure on the way if you have water left.`
+        },
+        {
+            id: 'result', chapter: 'explore', screen: 'result', target: '#exp-body .big-btn',
+            say: () => state.carrier.length
+                ? "Welcome back, explorer! Let's take your new friend to its pen."
+                : "No luck this time, but anything you found was sold and the dunes aren't going anywhere. Let's head back."
+        },
+
+        /* ----- Chapter 3: settle the creature in and look after it ----- */
+        {
+            id: 'place', chapter: 'care', screen: 'park',
+            target: () => placingCatch ? null : state.carrier.length ? $('catch-pill') : fernTentTile(),
+            say: () => !state.carrier.length
+                ? state.creatures.length
+                    ? 'Creatures always go <b>inside a pen</b>. Catch new ones at the 🏕️ tent, or buy unlocked ones from the shop at the bottom (shop creatures arrive as eggs).'
+                    : "Your carrier is empty. Tap the 🏕️ <b>Explorer's Tent</b> to find a creature."
+                : placingCatch
+                    ? `Now tap a square <b>inside your pen</b> to let ${state.carrier[0].nickname} out.`
+                    : `Tap <b>Place ${state.carrier[0].nickname}</b> at the top of the map.`,
+            marks: () => placingCatch ? fernPens().filter(p => p.length >= 6).flat()
+                .filter(t => state.grid[t.y][t.x].type === 'grass').map(t => ({ ...t, kind: 'spot' })) : [],
+            goal: () => state.creatures.length > 0,
+            frame: () => placingCatch ? (fernPens().find(p => p.length >= 6) || null) : null,
+            cheer: () => { const c = state.creatures.find(c => c.nickname) || state.creatures[0]; return `Look at ${c.nickname || 'it'} go! Welcome home, little one.`; }
+        },
+        {
+            // KEEPER: once the Keeper walks around, explain walking over to refill here
+            id: 'feed', chapter: 'care', screen: 'park', target: () => fernTroughTile(),
+            say: 'Creatures eat from their trough by themselves. Troughs slowly empty, and an empty one shows <b>EMPTY</b>. <b>Tap a trough</b> with any tool to refill it. Fed creatures are happy creatures, and happy creatures stay put!',
+            next: 'Will do',
+            frame: () => { const t = fernTroughTile(); return t ? [fernTileXY(t)] : null; }
+        },
+        {
+            id: 'open', chapter: 'care', screen: 'park', target: '#btn-view',
+            say: () => state.parkOpen
+                ? 'Your park is <b>open</b>! 🎉 Guests can only see creatures within 3 squares of a path (2 at night). Tap 👁️ any time to see what they can see.'
+                : 'Guests only come once they can <b>see</b> a creature from a path: 3 squares away by day, 2 at night. Tap 👁️ to see what they see. Your gates open as soon as a creature is in view!',
+            goal: () => state.parkOpen,
+            cheer: 'Grand opening! 🎉 Here come your first guests!'
+        },
+        {
+            id: 'restroom', chapter: 'care', screen: 'park', target: toolOrMap('restroom'),
+            say: () => state.selectedTool !== 'restroom'
+                ? 'Guests will need a restroom! Pick <b>Restroom</b> 🚻 ($150).'
+                : 'Put it <b>right next to a path</b>, or guests can\'t reach it.',
+            marks: () => { const r = fernRestroomSpot(); return r ? [{ ...r, kind: 'spot' }] : []; },
+            goal: () => fernCount('restroom') > 0,
+            frame: () => { const r = fernRestroomSpot(); return r ? [r] : null; },
+            cheer: 'Ahh, much better. Your guests thank you!'
+        },
+        {
+            // KEEPER: once the Keeper walks around, explain walking over to clean here
+            id: 'clean', chapter: 'care', screen: 'park', target: () => fernRestroomTile(),
+            say: 'Every visit makes a restroom a little dirtier. <b>Tap it</b> to clean it. Guests also drop litter on paths sometimes: <b>tap it</b> to pick it up. Later on, Robot Workers can do these chores for you.',
+            next: 'Got it'
+        },
+        {
+            id: 'rating', chapter: 'care', screen: 'park', target: '#hud .stat.tappable',
+            say: 'This is your ⭐ <b>rating</b>. Happy creatures, happy guests and tidy facilities push it up. Tap it to see what\'s helping or hurting. A higher rating unlocks new creatures, like <b>Fairies</b> and <b>Unicorns</b>!',
+            next: 'Next'
+        },
+        {
+            id: 'finish', chapter: 'care', screen: 'park', target: '#hud .hud-buttons button:last-child',
+            say: "That's the tour! Tap ❓ for help any time, and you can replay my tour from there too. Now go make this the most magical park around. I'll be cheering you on! 🌿",
+            next: 'Thanks, Fern!'
+        }
+    ];
+
+    /* ----- Tour progress -----
+       state.tour = { active, done: [step ids], exploreDone, tripBase, replay }
+       It's saved with the park. Parks from before Fern arrived load with
+       active: false, so she never interrupts an old save. */
+    function freshTour(replay = false) {
+        return { active: true, done: [], exploreDone: false, tripBase: state.explorer.trips, replay };
+    }
+
+    let fernStepId = null;          // the step on screen now
+    let fernStartedDone = false;    // was the goal already met when the step appeared?
+    let fernCheering = null;        // { id, until } while Fern celebrates a finished goal
+    let fernCollapsed = false;
+    let fernLastHtml = '';
+    let fernFramed = null;          // the step we last moved the camera for
+
+    function fernScreen() {
+        if (menuOpen) return 'menu';
+        if (!expeditionOpen) return 'park';
+        if (!exp) return 'tent';
+        if (exp.phase === 'encounter') return 'encounter';
+        if (exp.phase === 'naming') return 'naming';
+        if (exp.phase === 'result') return 'result';
+        return exp.caught ? 'desert-home' : 'desert';
+    }
+
+    function fernStepDone(step) {
+        return state.tour.done.includes(step.id);
+    }
+
+    // Is a whole chapter finished?
+    function fernChapterDone(ch) {
+        if (ch === 'explore') {
+            // Done once you're home from a trip with a creature (or the park already has some and you skipped it)
+            if (state.tour.exploreDone) return true;
+            const caught = state.explorer.trips > state.tour.tripBase && (state.carrier.length > 0 || state.creatures.length > 0);
+            if (caught && !expeditionOpen) { state.tour.exploreDone = true; return true; }
+            return false;
+        }
+        return FERN_STEPS.filter(s => s.chapter === ch).every(fernStepDone);
+    }
+
+    /* Which step should be showing right now?
+       1. Find the first chapter that isn't finished.
+       2. Show its first unfinished step for the screen you're on.
+       3. Visiting the tent early? Then Fern jumps ahead to the explore tips. */
+    function fernCurrentStep() {
+        const screen = fernScreen();
+        if (screen === 'menu') return null;
+        const chapters = Object.keys(FERN_CHAPTERS);
+        const active = chapters.find(ch => !fernChapterDone(ch));
+        if (!active) return null;
+        const pick = ch => FERN_STEPS.find(s => s.chapter === ch && s.screen === screen && !fernStepDone(s));
+        let step = pick(active);
+        if (!step && screen !== 'park') {
+            for (const ch of chapters.slice(chapters.indexOf(active) + 1)) {
+                step = pick(ch);
+                if (step) break;
+            }
+        }
+        // In the park, a chapter's steps go in order: don't jump past an unfinished one
+        if (step && screen === 'park') {
+            const firstUndone = FERN_STEPS.find(s => s.chapter === active && !fernStepDone(s));
+            if (firstUndone && firstUndone.screen !== 'park') return null;
+        }
+        return step || null;
+    }
+
+    const fernText = v => typeof v === 'function' ? v() : v;
+
+    function fernTick(force = false) {
+        const tour = state.tour;
+        if (!tour || !tour.active) { fernHide(); return; }
+        if (Object.keys(FERN_CHAPTERS).every(fernChapterDone)) { fernFinish(); return; }
+
+        // Celebrating a finished step? Keep the cheer on screen for a moment.
+        if (fernCheering) {
+            if (Date.now() < fernCheering.until) return;
+            if (!tour.done.includes(fernCheering.id)) tour.done.push(fernCheering.id);
+            fernCheering = null;
+            saveGame(false);
+            force = true;
+        }
+
+        const step = fernCurrentStep();
+        if (!step) { fernHide(); return; }
+        if (step.id !== fernStepId) {
+            fernStepId = step.id;
+            fernStartedDone = !!(step.goal && step.goal());
+            fernCollapsed = false;
+            fernFramed = null;
+            force = true;
+            const t = fernTargetEl(step);
+            if (t && t.closest && t.closest('#toolbar')) t.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+
+        // Did the player just do what Fern asked?
+        if (step.goal && !fernStartedDone && step.goal()) {
+            fernCheering = { id: step.id, until: Date.now() + 1800 };
+            playSound('coin');
+            fernRender(step, fernText(step.cheer) || 'Nice work!');
+            return;
+        }
+        fernRender(step, null, force);
+        fernFrameCamera(step);
+    }
+
+    function fernRender(step, cheer, force = false) {
+        const card = $('tour-card');
+        const ch = FERN_CHAPTERS[step.chapter];
+        const parkSteps = FERN_STEPS.filter(s => s.chapter === step.chapter);
+        const num = parkSteps.indexOf(step) + 1;
+        let buttons = '';
+        if (!cheer) {
+            if (step.next) buttons += `<button class="t-next" onclick="fernNext()">${step.next}</button>`;
+            else if (step.goal && fernStartedDone) buttons += `${state.tour.replay ? '<span class="done-tag">✓ Already done</span>' : ''}<button class="t-next" onclick="fernNext()">Next</button>`;
+            else if (!step.goal) buttons += '<button class="t-alt" onclick="fernCollapse()">Got it</button>';   // hides Fern until the next step
+            const alt = fernText(step.alt);
+            if (alt) buttons += `<button class="t-alt" onclick="fernAlt()">${alt.label}</button>`;
+            if (step.id !== 'welcome') buttons += '<button class="t-skip" onclick="fernSkip()">End tour</button>';
+        }
+        const html = `
+            <div class="fern-face"><svg class="art"><use href="#art-fern"/></svg></div>
+            <div>
+                <div class="who"><b>Fern</b><span class="role">Head Ranger</span>
+                    <span class="fern-chip">${ch.label} · ${num}/${parkSteps.length}</span>
+                    <button class="min-btn" onclick="fernCollapse()" title="Hide Fern for now" aria-label="Hide Fern">–</button></div>
+                <div class="say ${cheer ? 'cheer' : ''}">${cheer || fernText(step.say)}</div>
+                <div class="tour-btns">${buttons}</div>
+            </div>`;
+        if (html !== fernLastHtml || force) {
+            if (html !== fernLastHtml) card.innerHTML = html;
+            fernLastHtml = html;
+        }
+        if (fernCollapsed) {
+            card.classList.remove('show');
+            $('tour-mini').classList.add('show');
+        } else {
+            card.classList.add('show');
+            $('tour-mini').classList.remove('show');
+        }
+        fernDrawMarks(cheer ? [] : (step.marks ? step.marks() : []));
+    }
+
+    function fernHide() {
+        fernStepId = null;
+        fernLastHtml = '';
+        $('tour-card').classList.remove('show');
+        $('tour-mini').classList.remove('show');
+        $('tour-ring').classList.remove('show');
+        fernDrawMarks([]);
+    }
+
+    /* ----- Buttons on Fern's card ----- */
+    function fernNext() {
+        const step = FERN_STEPS.find(s => s.id === fernStepId);
+        if (!step) return;
+        playSound('build');
+        if (!state.tour.done.includes(step.id)) state.tour.done.push(step.id);
+        if (step.id === 'finish') { fernFinish(); return; }
+        saveGame(false);
+        fernTick(true);
+    }
+    function fernAlt() {
+        const step = FERN_STEPS.find(s => s.id === fernStepId);
+        const alt = step && fernText(step.alt);
+        if (alt) alt.action();
+    }
+    function fernSkip() {
+        state.tour.active = false;
+        fernHide();
+        saveGame(false);
+        logMessage("🌿 Fern: Have fun! You can replay my tour from Help ❓ any time.");
+    }
+    function fernFinish() {
+        state.tour.active = false;
+        state.tour.finished = true;
+        fernHide();
+        saveGame(false);
+        playSound('unlock');
+        logMessage('🌿 Tour complete! Fern believes in you.');
+    }
+    function fernCollapse() {
+        fernCollapsed = true;
+        fernTick(true);
+    }
+    function fernExpand() {
+        fernCollapsed = false;
+        playSound('build');
+        fernTick(true);
+    }
+    // From Help or the main menu: start the tour again on this park
+    function fernReplay() {
+        toggleHelpModal(false);
+        if (menuOpen) closeMainMenu();
+        state.tour = freshTour(true);
+        fernStepId = null;
+        fernCheering = null;
+        fernTick(true);
+        saveGame(false);
+    }
+
+    /* ----- Ring and card position (runs every frame while Fern is talking) ----- */
+    function fernTargetEl(step) {
+        const t = typeof step.target === 'function' ? step.target() : step.target;
+        if (!t) return null;
+        return typeof t === 'string' ? document.querySelector(t) : t;
+    }
+
+    function fernPlace() {
+        const card = $('tour-card'), ring = $('tour-ring'), mini = $('tour-mini');
+        const step = fernStepId && !fernCheering ? FERN_STEPS.find(s => s.id === fernStepId) : null;
+        const el = step && !fernCollapsed ? fernTargetEl(step) : null;
+        let rect = null;
+        if (el && el.getClientRects().length) {
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && r.bottom > 0 && r.top < window.innerHeight) rect = r;
+        }
+        if (rect) {
+            const pad = 5;
+            ring.style.left = `${rect.left - pad}px`;
+            ring.style.top = `${rect.top - pad}px`;
+            ring.style.width = `${rect.width + pad * 2}px`;
+            ring.style.height = `${rect.height + pad * 2}px`;
+            ring.classList.add('show');
+        } else {
+            ring.classList.remove('show');
+        }
+
+        /* Where should the card go? In the park it sits at the bottom of the map
+           (above the tool dock). If what Fern points at is down there, she moves up. */
+        const inPark = !expeditionOpen;
+        const area = inPark ? viewportRect() : { top: 0, bottom: window.innerHeight };
+        const h = card.offsetHeight || 140;
+        let top = area.bottom - h - 8;
+        if (rect && rect.bottom > top - 6 && rect.top < area.bottom) {
+            top = inPark ? area.top + 8 : 8 + (parseFloat(getComputedStyle($('expedition')).paddingTop) || 0);
+        }
+        card.style.top = `${Math.round(top)}px`;
+        mini.style.top = `${Math.round(inPark ? area.top + 48 : 10)}px`;
+        mini.style.right = '10px';
+    }
+
+    // Move the camera so the squares Fern talks about are in view (once per step)
+    function fernFrameCamera(step) {
+        if (fernFramed === step.id || fernScreen() !== 'park' || !step.frame) return;
+        const tiles = step.frame();
+        if (!tiles || !tiles.length) return;
+        fernFramed = step.id;
+        const xs = tiles.map(t => t.x), ys = tiles.map(t => t.y);
+        const cx = (Math.min(...xs) + Math.max(...xs) + 1) / 2, cy = (Math.min(...ys) + Math.max(...ys) + 1) / 2;
+        const r = viewportRect();
+        // Aim between the top of the map and the top of Fern's card
+        const cardTop = $('tour-card').getBoundingClientRect().top - r.top;
+        const aimY = Math.max(60, (cardTop > 80 ? cardTop : r.height) / 2);
+        const sx = r.width / 2 - cx * TILE * view.scale, sy = aimY - cy * TILE * view.scale;
+        // Only move if those squares are actually hidden or under the card
+        const left = Math.min(...xs) * TILE * view.scale + view.tx, right = (Math.max(...xs) + 1) * TILE * view.scale + view.tx;
+        const top = Math.min(...ys) * TILE * view.scale + view.ty, bottom = (Math.max(...ys) + 1) * TILE * view.scale + view.ty;
+        const visible = left >= 0 && right <= r.width && top >= 40 && bottom <= (cardTop > 80 ? cardTop : r.height);
+        if (visible) return;
+        view.tx = sx;
+        view.ty = sy;
+        applyView();
+    }
+
+    /* ----- Dashed "build here" squares on the map ----- */
+    let fernMarksKey = '';
+    function fernDrawMarks(marks) {
+        const key = marks.map(m => `${m.x},${m.y},${m.kind || ''}`).join('|');
+        if (key === fernMarksKey) return;
+        fernMarksKey = key;
+        $('tour-marks').innerHTML = marks.map(m =>
+            `<div class="tour-mark ${m.kind || ''}" style="left:${m.x * TILE}px;top:${m.y * TILE}px"></div>`).join('');
+    }
+
+    /* Squares from the plan that still need building. If something else is in
+       the way (an older park), Fern doesn't draw a plan at all: she just points
+       at the tool and lets you build wherever you like. */
+    function fernPlanMarks(tiles, type, alsoOk = []) {
+        const onMap = tiles.filter(t => t.x < GRID_SIZE.w && t.y < GRID_SIZE.h);
+        const blocked = onMap.some(t => {
+            const tt = state.grid[t.y][t.x].type;
+            return tt !== 'grass' && tt !== type && !alsoOk.includes(tt);
+        });
+        if (blocked) return [];
+        return onMap.filter(t => state.grid[t.y][t.x].type === 'grass').map(t => ({ ...t, kind: type }));
+    }
+
+    function fernPenRing() {
+        const { left, top, right, bottom } = FERN_PLAN.pen;
+        const ring = [];
+        for (let x = left; x <= right; x++) { ring.push({ x, y: top }); ring.push({ x, y: bottom }); }
+        for (let y = top + 1; y < bottom; y++) { ring.push({ x: left, y }); ring.push({ x: right, y }); }
+        return ring;
+    }
+
+    /* ----- Looking at the park ----- */
+    function fernCount(type) {
+        let n = 0;
+        forEachTile(t => { if (t.type === type) n++; });
+        return n;
+    }
+
+    // Every closed pen on the map, as lists of squares (the same rules a creature's pen uses)
+    function fernPens() {
+        const seen = new Set(), pens = [];
+        for (let y = 0; y < GRID_SIZE.h; y++) for (let x = 0; x < GRID_SIZE.w; x++) {
+            if (seen.has(`${x},${y}`) || WALL_TYPES.includes(state.grid[y][x].type)) continue;
+            const area = [], queue = [{ x, y }];
+            let open = false;
+            seen.add(`${x},${y}`);
+            while (queue.length) {
+                const p = queue.shift();
+                area.push(p);
+                if (p.x === 0 || p.y === 0 || p.x === GRID_SIZE.w - 1 || p.y === GRID_SIZE.h - 1) open = true;
+                for (const n of getNeighbors(p.x, p.y)) {
+                    const k = `${n.x},${n.y}`;
+                    if (seen.has(k) || WALL_TYPES.includes(state.grid[n.y][n.x].type)) continue;
+                    seen.add(k);
+                    queue.push(n);
+                }
+            }
+            if (!open && area.length <= 75) pens.push(area);
+        }
+        return pens;
+    }
+
+    // Gates that open into a closed pen
+    function fernPenGates() {
+        const inPen = new Set(fernPens().flat().map(t => `${t.x},${t.y}`));
+        const gates = [];
+        forEachTileXY((t, x, y) => {
+            if (t.type === 'pengate' && getNeighbors(x, y).some(n => inPen.has(`${n.x},${n.y}`))) gates.push({ x, y });
+        });
+        return gates;
+    }
+
+    // The best fence square for a gate: on a pen's edge, next to a path if possible
+    function fernGateSpot() {
+        const g = FERN_PLAN.gate;
+        const pens = fernPens().filter(p => p.length >= 6);
+        const inPen = new Set(pens.flat().map(t => `${t.x},${t.y}`));
+        if (state.grid[g.y] && state.grid[g.y][g.x] && state.grid[g.y][g.x].type === 'fence' && getNeighbors(g.x, g.y).some(n => inPen.has(`${n.x},${n.y}`))) return g;
+        let best = null, bestScore = -1;
+        forEachTileXY((t, x, y) => {
+            if (t.type !== 'fence') return;
+            const nb = getNeighbors(x, y);
+            if (!nb.some(n => inPen.has(`${n.x},${n.y}`))) return;
+            const score = (nb.some(n => state.grid[n.y][n.x].type === 'path') ? 100 : 0) - Math.abs(x - ENTRANCE_POS.x) - Math.abs(y - ENTRANCE_POS.y) * 0.5;
+            if (score > bestScore) { bestScore = score; best = { x, y }; }
+        });
+        return best;
+    }
+
+    // An empty square inside a pen for the trough (the plan's spot if it's free)
+    function fernTroughSpot() {
+        const pens = fernPens().filter(p => p.length >= 6);
+        if (!pens.length) return null;
+        const p = FERN_PLAN.trough;
+        if (pens.some(pen => pen.some(t => t.x === p.x && t.y === p.y)) && state.grid[p.y][p.x].type === 'grass') return p;
+        const pen = pens[0];
+        return pen.find(t => state.grid[t.y][t.x].type === 'grass' && !state.creatures.some(c => c.x === t.x && c.y === t.y)) || null;
+    }
+
+    // An empty square right next to a path, for the restroom
+    function fernRestroomSpot() {
+        if (fernCount('restroom')) return null;
+        const p = FERN_PLAN.restroom;
+        const okSpot = (x, y) => state.grid[y][x].type === 'grass' && !habitatTiles.has(`${x},${y}`)
+            && getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'path');
+        if (okSpot(p.x, p.y)) return p;
+        let found = null;
+        forEachTileXY((t, x, y) => { if (!found && x > 1 && okSpot(x, y)) found = { x, y }; });
+        return found;
+    }
+
+    function fernTentPos() {
+        let pos = null;
+        forEachTileXY((t, x, y) => { if (!pos && t.type === 'tent') pos = { x, y }; });
+        return pos;
+    }
+    function fernTileXY(el) {
+        for (let y = 0; y < GRID_SIZE.h; y++) { const x = tileElements[y].indexOf(el); if (x >= 0) return { x, y }; }
+        return { x: 0, y: 0 };
+    }
+    function fernTentTile() {
+        const p = fernTentPos();
+        return p ? tileElements[p.y][p.x] : null;
+    }
+    function fernTroughTile() {
+        let pos = null;
+        forEachTileXY((t, x, y) => { if (!pos && t.type === 'food' && habitatTiles.has(`${x},${y}`)) pos = { x, y }; });
+        if (!pos) forEachTileXY((t, x, y) => { if (!pos && t.type === 'food') pos = { x, y }; });
+        return pos ? tileElements[pos.y][pos.x] : null;
+    }
+    function fernRestroomTile() {
+        let pos = null;
+        forEachTileXY((t, x, y) => { if (!pos && t.type === 'restroom') pos = { x, y }; });
+        return pos ? tileElements[pos.y][pos.x] : null;
+    }
+
+    function startFern() {
+        setInterval(fernTick, 250);
+        const frame = () => {
+            if (state.tour && state.tour.active && fernStepId) fernPlace();
+            requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+        window.addEventListener('resize', () => { fernFramed = null; });
+        fernTick(true);
     }
 
     if (document.readyState === 'loading') {
