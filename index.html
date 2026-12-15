@@ -178,12 +178,13 @@
         /* Phones: squeeze the buttons so they stay on the same row as the title.
            The speed button shows just its icon (▶️ = 1x, ⏩ = 2x, ⏸️ = paused). */
         @media (max-width: 430px) {
-            .hud-buttons { gap: 4px; }
-            .hud-btn { padding: 0 6px; min-width: 34px; height: 34px; }
+            .hud-buttons { gap: 3px; }
+            .hud-btn { padding: 0 4px; min-width: 32px; height: 34px; }
+            .brand { font-size: 17px; }
             #speed-label { display: none; }
         }
         @media (max-width: 380px) {
-            .brand .title { font-size: 16px; }
+            .brand .title { font-size: 14px; }
             .stat { padding: 5px 5px; gap: 4px; }
             .stat .ico { font-size: 15px; }
         }
@@ -936,7 +937,7 @@
         }
         #help-modal.show { display: flex; }
         /* The Park menu (save / new park) uses the same window style as Help */
-        #park-modal, #robot-modal, #land-modal, #rating-modal, #creature-modal {
+        #park-modal, #robot-modal, #land-modal, #rating-modal, #creature-modal, #animals-modal {
             position: fixed; inset: 0;
             z-index: 100;
             display: none;
@@ -945,7 +946,29 @@
             background: rgba(10, 20, 14, 0.6);
             backdrop-filter: blur(3px);
         }
-        #park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show, #creature-modal.show { display: flex; }
+        #park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show, #creature-modal.show, #animals-modal.show { display: flex; }
+        #animals-modal .card { max-height: 88vh; display: flex; flex-direction: column; }
+        #animals-list { overflow-y: auto; margin: 8px -4px 0; padding: 0 4px; flex: 1; min-height: 0; }
+        .animal-row {
+            display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; width: 100%;
+            margin-top: 6px; padding: 6px 10px; border-radius: 12px; background: #fff; border: 2px solid var(--parchment-edge);
+            font: inherit; text-align: left; cursor: pointer; color: var(--ink);
+        }
+        .animal-row:active { transform: translateY(1px); }
+        .animal-row .pic { width: 44px; height: 44px; display: grid; place-items: center; }
+        .animal-row .pic .art { width: 40px; height: 40px; }
+        .animal-row .who b { font-size: 15px; }
+        .animal-row .who small { display: block; font-size: 12px; color: var(--muted); }
+        .animal-row .who .m { color: #2f6db0; font-weight: 800; }
+        .animal-row .who .f { color: #c03a80; font-weight: 800; }
+        .animal-row .nums { text-align: right; font-size: 12px; color: var(--muted); }
+        .animal-row .pill { display: inline-block; min-width: 44px; text-align: center; padding: 2px 6px; border-radius: 10px; color: #fff; font-weight: 800; font-size: 13px; }
+        .animal-row .alert { font-size: 15px; margin-right: 2px; }
+        .animals-empty { text-align: center; color: var(--muted); padding: 18px 6px; font-size: 14px; }
+        .cc-nav { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; margin-bottom: 10px; }
+        .cc-nav button { height: 40px; border-radius: 12px; border: 2px solid var(--parchment-edge); background: #fff; font: 800 20px/1 system-ui, sans-serif; color: var(--ink); cursor: pointer; }
+        .cc-nav button.all { font-size: 13px; font-weight: 700; }
+        .cc-nav button:disabled { opacity: .35; cursor: default; }
         /* Tap a creature: its card, with a Sell button */
         .cc-head { display: flex; gap: 12px; align-items: center; }
         .cc-pic { width: 72px; height: 72px; flex: none; border-radius: 16px; background: var(--cream); border: 2px solid var(--parchment-edge); display: grid; place-items: center; }
@@ -2349,6 +2372,7 @@
 <symbol id="ui-sound" viewBox="0 0 24 24"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="currentColor"/><path d="M16.5 8.5 Q19 12 16.5 15.5 M19 6 Q23.5 12 19 18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
 <symbol id="ui-mute" viewBox="0 0 24 24"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="currentColor"/><path d="M16.5 9.5 L21.5 14.5 M21.5 9.5 L16.5 14.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 <symbol id="ui-save" viewBox="0 0 24 24"><path d="M5 3 H16 L21 8 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="7" y="3" width="8" height="5" fill="currentColor"/><rect x="7" y="13" width="10" height="6" rx="1" fill="currentColor"/></symbol>
+<symbol id="ui-paw" viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="5.2" ry="4.4" fill="currentColor"/><ellipse cx="5.2" cy="10.6" rx="2.2" ry="2.8" fill="currentColor"/><ellipse cx="9.3" cy="6.2" rx="2.2" ry="2.9" fill="currentColor"/><ellipse cx="14.7" cy="6.2" rx="2.2" ry="2.9" fill="currentColor"/><ellipse cx="18.8" cy="10.6" rx="2.2" ry="2.8" fill="currentColor"/></symbol>
 <symbol id="ui-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 9.5 A3 3 0 1 1 13 12.3 C12.3 12.7 12 13.2 12 14" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.3" fill="currentColor"/></symbol>
 <!-- ===== Expedition drawings ===== -->
 <!-- Explorer's Tent: a striped canvas tent with a flag -->
@@ -2587,6 +2611,7 @@
             <button id="btn-speed" class="hud-btn" onclick="toggleSpeed()" title="Game speed">
                 <span id="speed-icon"><svg class="ui"><use href="#ui-play"/></svg></span><span id="speed-label">1x</span>
             </button>
+            <button id="btn-animals" class="hud-btn" onclick="openAnimalsMenu()" title="Your animals"><svg class="ui"><use href="#ui-paw"/></svg></button>
             <button id="btn-sound" class="hud-btn" onclick="toggleSound()" title="Sound"><svg class="ui"><use href="#ui-sound"/></svg></button>
             <button id="btn-park" class="hud-btn" onclick="toggleParkModal(true)" title="Save / new park"><svg class="ui"><use href="#ui-save"/></svg></button>
             <button class="hud-btn" onclick="toggleHelpModal(true)" title="How to play"><svg class="ui"><use href="#ui-help"/></svg></button>
@@ -2663,6 +2688,7 @@
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
                 <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
                 <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
+                <li><span class="e">🐾</span><div>The <b>🐾 button</b> at the top lists all your animals with their comfort and appeal. Tap one to open its card, and use the <b>‹ ›</b> arrows to flip through them.</div></li>
                 <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there. Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
                 <li><span class="e">💕</span><div>Every creature is <b>♂ male</b> or <b>♀ female</b>. A pen with a happy, fed pair of the same kind may, very rarely, lay a <b>captive-bred egg</b> at dawn. Tap it so the Keeper carries it to an <b>🥚 Incubator</b>. When it hatches, tap the incubator and release the park-born baby into a pen. Guests love them (+15% appeal).</div></li>
                 <li><span class="e">🏕️</span><div>A new park starts <b>empty</b>. Tap the <b>Explorer's Tent</b> by the gate to go on an expedition and befriend your first creature. Your park opens to guests once they can see a creature from a path.</div></li>
@@ -2930,6 +2956,15 @@
 </div>
 
 <!-- ===== Robot panel: give each robot its own job ===== -->
+<div id="animals-modal" onclick="if (event.target === this) closeAnimalsMenu()">
+    <div class="card">
+        <h2>🐾 Your Animals</h2>
+        <div id="animals-summary" class="cc-sub"></div>
+        <div id="animals-list"></div>
+        <button class="big-btn secondary" onclick="closeAnimalsMenu()">Done</button>
+    </div>
+</div>
+
 <div id="creature-modal" onclick="if (event.target === this) closeCreatureCard()">
     <div class="card">
         <div id="creature-card-body"></div>
@@ -3067,7 +3102,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.4.0';
+    const GAME_VERSION = 'v2.4.1';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -8950,6 +8985,7 @@
         const c = state.creatures.find(c => c.id === id);
         if (!c) return;
         cardCreatureId = id;
+        if (animalsOpen) closeAnimalsMenu();
         resetSellButton();
         renderCreatureCard();
         $('creature-modal').classList.add('show');
@@ -8970,7 +9006,14 @@
             : c.comfort === 'cramped' ? '😣 Cramped'
             : c.comfort === 'wrongHome' ? '😟 Wrong ground'
             : '😊 Happy';
-        $('creature-card-body').innerHTML = `
+        const order = animalOrder();
+        const at = order.indexOf(c.id);
+        const nav = `<div class="cc-nav">
+                <button onclick="stepCreatureCard(-1)" aria-label="Previous animal" ${order.length < 2 ? 'disabled' : ''}>‹</button>
+                <button class="all" onclick="closeCreatureCard(); openAnimalsMenu()">🐾 All animals · ${at + 1} of ${order.length}</button>
+                <button onclick="stepCreatureCard(1)" aria-label="Next animal" ${order.length < 2 ? 'disabled' : ''}>›</button>
+            </div>`;
+        $('creature-card-body').innerHTML = nav + `
             <div class="cc-head">
                 <div class="cc-pic" style="--egg:${def.egg[0]};--spot:${def.egg[1]}">${art(isEgg ? 'egg' : def.art)}</div>
                 <div>
@@ -9099,6 +9142,92 @@
             hasPond
         };
     }
+
+    /* =========================================================================
+       ANIMALS MENU 🐾
+       The 🐾 button in the top bar lists every animal in the park with its
+       comfort, mood and appeal. Tap a row to open that animal's card; the
+       ‹ › arrows on the card step through the same list.
+       ========================================================================= */
+    // The list order: grouped by species (in shop order), then by name
+    function animalOrder() {
+        const rank = name => CREATURES.findIndex(d => d.name === name);
+        return [...state.creatures]
+            .sort((a, b) => rank(a.name) - rank(b.name) || (a.nickname || a.name).localeCompare(b.nickname || b.name) || a.id - b.id)
+            .map(c => c.id);
+    }
+
+    function overallComfort(c) {
+        const s = comfortScores(c);
+        return Math.round((s.habitat + s.food + s.water) / 3);
+    }
+
+    // The one most important thing wrong with an animal (or '' if it's fine)
+    function animalAlert(c) {
+        if (c.hatchIn > 0) return '';
+        if (c.escaped) return '🚨';
+        if (!c.isEnclosed) return '❗';
+        if (c.hunger >= 60) return FOODS[dietOf(c)].icon;
+        if ((c.thirst || 0) >= 60) return '💧';
+        if (c.comfort === 'cramped') return '😣';
+        if (c.comfort === 'wrongHome') return '😟';
+        return '';
+    }
+
+    let animalsOpen = false;
+    function openAnimalsMenu() {
+        animalsOpen = true;
+        renderAnimalsMenu();
+        $('animals-modal').classList.add('show');
+        $('animals-list').scrollTop = 0;
+    }
+
+    function closeAnimalsMenu() {
+        animalsOpen = false;
+        $('animals-modal').classList.remove('show');
+    }
+
+    function renderAnimalsMenu() {
+        const list = animalOrder().map(id => state.creatures.find(c => c.id === id));
+        const hatched = list.filter(c => !(c.hatchIn > 0));
+        const appeal = hatched.reduce((n, c) => n + c.appeal, 0);
+        const upkeep = list.reduce((n, c) => n + c.upkeep, 0);
+        const needy = list.filter(c => animalAlert(c) && !(c.hatchIn > 0)).length;
+        $('animals-summary').innerHTML = list.length
+            ? `${list.length} animal${list.length === 1 ? '' : 's'} · ⭐ ${appeal} appeal · $${upkeep.toLocaleString()}/day upkeep${needy ? ` · <b style="color:#c2410c">${needy} need${needy === 1 ? 's' : ''} help</b>` : ''}`
+            : '';
+        if (!list.length) {
+            $('animals-list').innerHTML = `<div class="animals-empty">No animals yet! Tap the 🏕️ Explorer's Tent to go on an expedition and befriend one.</div>`;
+            return;
+        }
+        $('animals-list').innerHTML = list.map(c => {
+            const def = CREATURES.find(d => d.name === c.name);
+            const isEgg = c.hatchIn > 0;
+            const comfort = isEgg ? null : overallComfort(c);
+            const color = comfort === null ? '#b9a98a' : comfort >= 70 ? '#34c46e' : comfort >= 40 ? '#e0a92e' : '#e5484d';
+            const sex = c.sex === 'F' ? '<span class="f">♀</span>' : '<span class="m">♂</span>';
+            const kind = c.bred ? `Park-born ${c.name}` : c.wild ? variantName(c.name, c.golden) : c.name;
+            return `<button class="animal-row" onclick="openCreatureCard(${c.id})">
+                <span class="pic" style="--egg:${def.egg[0]};--spot:${def.egg[1]}">${art(isEgg ? 'egg' : def.art)}</span>
+                <span class="who"><b>${c.nickname || c.name}</b> ${sex}<small>${isEgg ? `Egg · hatches in ${c.hatchIn}s` : kind}</small></span>
+                <span class="nums"><span class="alert">${animalAlert(c)}</span><span class="pill" style="background:${color}">${comfort === null ? '🥚' : comfort + '%'}</span><br>⭐ ${c.appeal}</span>
+            </button>`;
+        }).join('');
+    }
+
+    // ‹ and › on a creature's card
+    function stepCreatureCard(dir) {
+        const order = animalOrder();
+        if (order.length < 2) return;
+        const at = order.indexOf(cardCreatureId);
+        const next = order[(at + dir + order.length) % order.length];
+        cardCreatureId = next;
+        resetSellButton();
+        renderCreatureCard();
+    }
+
+    // Keep the list fresh while it's open
+    setInterval(() => { if (animalsOpen) renderAnimalsMenu(); }, 1000);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
