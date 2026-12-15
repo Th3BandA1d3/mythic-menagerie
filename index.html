@@ -1515,7 +1515,7 @@
             display: none; align-items: center; gap: 6px;
             border: 2px solid #c98a1b; background: #fff6dc; color: var(--ink);
             border-radius: 999px; padding: 6px 12px; font: 700 13px var(--font-body);
-            box-shadow: 0 4px 10px rgba(0,0,0,0.25); z-index: 30;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25); z-index: 30; white-space: nowrap;
         }
         #catch-pill.show { display: flex; }
         #catch-pill.placing { background: var(--gold); animation: pillPulse 1.2s ease-in-out infinite; }
@@ -1800,6 +1800,11 @@
         .keeper .carry { display: none; position: absolute; right: 1px; top: 14px; z-index: 3; width: 14px; height: 14px; }
         .keeper .carry .art { width: 14px; height: 14px; }
         .keeper.carrying .carry { display: block; }
+        /* A creature being moved to a new pen rides in the Keeper's arms */
+        .keeper .hold { display: none; position: absolute; left: 50%; top: -12px; z-index: 4; width: 24px; height: 24px; transform: translateX(-50%); animation: holdBob .6s ease-in-out infinite; }
+        .keeper .hold .art { width: 24px; height: 24px; filter: drop-shadow(0 2px 1px rgba(0,0,0,0.35)); }
+        .keeper.holding .hold { display: block; }
+        @keyframes holdBob { 50% { transform: translate(-50%, -2px); } }
         .tile.incubator { cursor: pointer; }
         .incu { position: absolute; inset: -4px 1px 4px 1px; z-index: 2; filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)); }
         .incu > .art { width: 100%; height: 100%; }
@@ -2783,7 +2788,7 @@
                 <li><span class="e">🏡</span><div>Tap the <b>Keeper's Cottage</b> to tend your farm. Plant seeds, water them once, and harvest when ripe. <b>🫐 Moonberries</b> and <b>🍈 Meatmelons</b> refill troughs for free, and <b>🥕 Carrots</b> go on desert trips for free. Hire <b>Pip the farmhand</b> to do the farm work for you.</div></li>
                 <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
                 <li><span class="e">🐾</span><div>The <b>🐾 button</b> at the top lists all your animals with their comfort and appeal. Tap one to open its card, and use the <b>‹ ›</b> arrows to flip through them.</div></li>
-                <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there. Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
+                <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there, or tap <b>🚚 Move</b> and pick a square in another pen: the Keeper carries it over (the pen needs a 🚪 Gate). Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
                 <li><span class="e">💕</span><div>Every creature is <b>♂ male</b> or <b>♀ female</b>. A pen with a happy, fed pair of the same kind may, very rarely, lay a <b>captive-bred egg</b> at dawn. Tap it so the Keeper carries it to an <b>🥚 Incubator</b>. When it hatches, tap the incubator and release the park-born baby into a pen. Guests love them (+15% appeal).</div></li>
                 <li><span class="e">🏕️</span><div>A new park starts <b>empty</b>. Tap the <b>Explorer's Tent</b> by the gate to go on an expedition and befriend your first creature. Your park opens to guests once they can see a creature from a path.</div></li>
                 <li><span class="e">🌿</span><div><b>Fern</b>, the head ranger, can walk you through it all step by step. Replay her tour with the button below.</div></li>
@@ -2829,7 +2834,7 @@
                 <li><span class="e">✨</span><div>Wild creatures have <b>+25% appeal</b> (rare Golden-Antler jackalopes and Moonlit fairies +50%), and you get to name them. Shop creatures cost a lot, so catching is the best way to start.</div></li>
                 <li><span class="e">🌲</span><div>Reach <b>Explorer rank 2</b> (every trip earns XP) to open the <b>Mossglen Woods</b>. Follow the glowing lights to a mushroom ring and befriend a shy fairy. Fairies start out nervous, but they love a good tune.</div></li>
                 <li><span class="e">😣</span><div>Each creature needs a <b>big enough pen</b> on the <b>right ground</b>. Cramped or wrong ground makes them miserable (and guests won't tip).</div></li>
-                <li><span class="e">🚨</span><div>Big creatures that stay starving or unhappy get <b>stressed</b> (😤) and can <b>smash a fence</b>! Tap an escaped creature to recapture it, then fix the fence with the Fence tool.</div></li>
+                <li><span class="e">🚨</span><div>Big creatures that stay starving or unhappy get <b>stressed</b> (😤) and can <b>smash a fence</b>! Tap an escaped creature to recapture it, then fix the fence with the Fence tool. Or open its card and tap <b>🚚 Move</b> to give it a safer pen.</div></li>
             </ul>
             <div id="help-creature-list"></div>
         </div>
@@ -3065,6 +3070,7 @@
 <div id="creature-modal" onclick="if (event.target === this) closeCreatureCard()">
     <div class="card">
         <div id="creature-card-body"></div>
+        <button class="big-btn" id="btn-move" onclick="startTransfer()">🚚 Move to another pen</button>
         <button class="big-btn danger-btn" id="btn-sell" onclick="sellCreatureTap()">💰 Sell</button>
         <button class="big-btn secondary" onclick="closeCreatureCard()">Close</button>
     </div>
@@ -3216,7 +3222,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.5.0';
+    const GAME_VERSION = 'v2.6.0';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -3687,6 +3693,7 @@
     function handleTileInteract(x, y, opts = {}) {
         const dragging = !!opts.dragging;
         const tile = state.grid[y][x];
+        if (transfer && transfer.step === 'pick' && !dragging) { chooseTransferSpot(x, y); return; }
         if (placingCatch && !dragging) { placeCaught(x, y); return; }
         if (tile.type === 'tent') {
             if (!dragging) openExpedition();
@@ -3767,7 +3774,7 @@
         // TAPPING A CREATURE opens its card (where you can sell it).
         // Creature tools still place a new creature, and a drag never opens it.
         if (!dragging && !isCreatureTool && tool !== 'worker') {
-            const here = state.creatures.find(c => c.x === x && c.y === y && !c.escaped);
+            const here = state.creatures.find(c => c.x === x && c.y === y && !(c.escaped && !c.sedatedFor));
             if (here) { openCreatureCard(here.id); return; }
         }
 
@@ -4195,9 +4202,10 @@
        Spreads out from the creature like spilled paint. If the paint reaches
        the edge of the map (or gets huge), the pen isn't closed.
        ========================================================================= */
-    function evaluateCreatureEnclosure(creature) {
+    // Spill paint from one square: which squares does it reach, and is it a closed pen?
+    function penFrom(x, y) {
         const visited = new Set();
-        const queue = [{ x: creature.x, y: creature.y }];
+        const queue = [{ x, y }];
         const areaTiles = [];
         let touchesEdge = false;
         const MAX_ENCLOSURE_SIZE = 75;
@@ -4225,6 +4233,13 @@
                 }
             }
         }
+        return { tiles: areaTiles, closed: !touchesEdge && areaTiles.length >= 1 };
+    }
+
+    function evaluateCreatureEnclosure(creature) {
+        const pen = penFrom(creature.x, creature.y);
+        const areaTiles = pen.tiles;
+        const touchesEdge = !pen.closed;
 
         creature.isEnclosed = !touchesEdge && areaTiles.length >= 1;
         creature.enclosureTiles = areaTiles;
@@ -4593,7 +4608,7 @@
         spawnFloatingText(home.x, home.y, who === 'robot' ? '🛡️ Caught!' : `💤 -$${fee}`, '#6366f1');
         const broken = countBrokenFences();
         logMessage(broken > 0
-            ? `💤 ${creature.name} is back home, sleeping. Fix the broken fence before it wakes up!`
+            ? `💤 ${creature.name} is back home, sleeping. Fix the broken fence before it wakes up, or tap it and pick 🚚 Move to give it another pen!`
             : `💤 ${creature.name} is safely back home.`);
         updateUI();
     }
@@ -6477,7 +6492,7 @@
             tour: state.tour,
             nextEntityId,
             grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow', incubating: t.incubating || undefined }))),
-            creatures: state.creatures.map(c => ({
+            creatures: [...state.creatures, ...(keeper && keeper.holding ? [keeper.holding] : [])].map(c => ({
                 id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger, thirst: Math.round(c.thirst || 0),
                 hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0,
                 wild: c.wild || undefined, nickname: c.nickname || undefined, golden: c.golden || undefined,
@@ -7909,6 +7924,17 @@
     function updateCatchPill() {
         const pill = $('catch-pill');
         if (!pill) return;
+        if (transfer && !expeditionOpen) {
+            const who = transferCreature();
+            const name = who ? (who.nickname || 'the ' + who.name) : 'it';
+            const pic = who ? art(speciesArt(who.name)) : '🚚';
+            pill.classList.add('show');
+            pill.classList.toggle('placing', transfer.step === 'pick');
+            pill.innerHTML = transfer.step === 'pick' ? `${pic} Tap a new pen for ${name} · <u>Cancel</u>`
+                : transfer.step === 'fetch' ? `${pic} Fetching ${name}… · <u>Cancel</u>`
+                : `${pic} Carrying ${name}… · <u>Cancel</u>`;
+            return;
+        }
         const next = state.carrier[0];
         if (!next || expeditionOpen) { pill.classList.remove('show', 'placing'); placingCatch = false; return; }
         pill.classList.add('show');
@@ -7926,6 +7952,7 @@
     }
 
     function tapCatchPill() {
+        if (transfer) { cancelTransfer(); return; }
         if (placingCatch) { placingCatch = false; updateCatchPill(); return; }
         startPlacingCatch();
     }
@@ -8682,7 +8709,7 @@
         grassSpeed: 2.8,       // squares per second everywhere else
         workSeconds: 0.7       // how long a chore takes
     };
-    const CHORE_ICONS = { trough: '🍎', restroom: '🧽', litter: '🗑️', capture: '💤', tent: '🏕️', cottage: '🏡', egg: '🥚', incubator: '🐣', walk: '' };
+    const CHORE_ICONS = { trough: '🍎', restroom: '🧽', litter: '🗑️', capture: '💤', transfer: '🤲', drop: '🏡', tent: '🏕️', cottage: '🏡', egg: '🥚', incubator: '🐣', walk: '' };
     let keeper = null;
 
     function keeperCanEnter(x, y) {
@@ -8719,7 +8746,7 @@
     function taskGoal(task) {
         const next4 = (x, y) => Math.abs(x - task.x) + Math.abs(y - task.y) <= 1;
         if (task.kind === 'walk' || task.kind === 'litter') return (x, y) => x === task.x && y === task.y;
-        if (task.kind === 'capture') {
+        if (task.kind === 'capture' || task.kind === 'transfer') {
             const c = state.creatures.find(c => c.id === task.creatureId);
             return c ? (x, y) => Math.abs(x - c.x) <= 1 && Math.abs(y - c.y) <= 1 : () => false;
         }
@@ -8750,7 +8777,8 @@
         keeper = { x: spot.x, y: spot.y, route: [], t: 0, task: null, facing: 'right', working: 0,
                    carrying: (state.keeper && state.keeper.carrying) || null };   // a captive-bred egg in the Keeper's arms
         const el = makeEntityEl('keeper-el', 'keeper', art('keeper'));
-        el.insertAdjacentHTML('beforeend', `<i class="carry">${art('egg')}</i>`);
+        el.insertAdjacentHTML('beforeend', `<i class="carry">${art('egg')}</i><i class="hold"></i>`);
+        transfer = null;
         renderKeeperCarry();
         const mark = document.createElement('div');
         mark.id = 'keeper-target';
@@ -8761,6 +8789,15 @@
     /* ----- Giving the Keeper something to do ----- */
     function sendKeeper(task, quiet = false) {
         if (!keeper) return false;
+        // Arms full of creature: finish the move (or Cancel it) before doing anything else
+        if (keeper.holding && task.kind !== 'drop') {
+            spawnFloatingText(keeper.x, keeper.y, '🤲 Hands full!', '#ef4444');
+            logMessage(`🚚 The Keeper is carrying ${keeper.holding.nickname || 'the ' + keeper.holding.name}. Tap the pill at the top to cancel the move.`);
+            playSound('error');
+            return false;
+        }
+        // A new job while walking to fetch a creature means the move is off
+        if (transfer && transfer.step === 'fetch' && task.kind !== 'transfer') { transfer = null; updateCatchPill(); }
         // Mid-step? Finish stepping onto that square first, then head off from there.
         const mid = keeper.route.length && keeper.t > 0 ? keeper.route[0] : null;
         const route = keeperRoute(taskGoal(task), mid);
@@ -8790,7 +8827,7 @@
     function showKeeperTarget(task) {
         const mark = $('keeper-target');
         if (!mark) return;
-        if (!task || task.kind === 'capture') { mark.className = ''; return; }
+        if (!task || task.kind === 'capture' || task.kind === 'transfer') { mark.className = ''; return; }
         mark.style.transform = `translate(${task.x * TILE}px, ${task.y * TILE}px)`;
         mark.className = 'show';
     }
@@ -8809,7 +8846,12 @@
             if (!keeperCanEnter(next.x, next.y)) {         // something got built in the way: find a new route
                 const again = keeper.task ? keeperRoute(taskGoal(keeper.task)) : null;
                 keeper.t = 0;
-                if (!again) { keeper.route = []; keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), '❓'); return; }
+                if (!again) {
+                    keeper.route = []; keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), '❓');
+                    if (keeper.holding) { logMessage("🚧 Something blocked the way, so the Keeper took the creature back."); returnHeldCreature(); }
+                    else if (transfer && transfer.step === 'fetch') { transfer = null; updateCatchPill(); }
+                    return;
+                }
                 keeper.route = again;
                 continue;
             }
@@ -8823,7 +8865,7 @@
             keeper.route.shift();
             updateGateDoors();
             // Chasing a runaway: it moves, so aim again every square
-            if (keeper.task && keeper.task.kind === 'capture') {
+            if (keeper.task && (keeper.task.kind === 'capture' || keeper.task.kind === 'transfer')) {
                 const again = keeperRoute(taskGoal(keeper.task));
                 if (again) keeper.route = again;
             }
@@ -8842,7 +8884,7 @@
         if (task.kind === 'tent') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); openExpedition(); return; }
         if (task.kind === 'cottage') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); openFarm(); return; }
         keeper.working = KEEPER_RULES.workSeconds;      // a short pause while the chore gets done
-        const tx = task.kind === 'capture' ? (state.creatures.find(c => c.id === task.creatureId) || task).x : task.x;
+        const tx = task.kind === 'capture' || task.kind === 'transfer' ? (state.creatures.find(c => c.id === task.creatureId) || task).x : task.x;
         if (tx !== keeper.x) keeper.facing = tx > keeper.x ? 'right' : 'left';
         setBubble($('keeper-el'), CHORE_ICONS[task.kind]);
         $('keeper-el').classList.add('working');
@@ -8862,6 +8904,13 @@
         else if (task.kind === 'litter' && tile) pickUpLitter(task.x, task.y, 'player');
         else if (task.kind === 'egg') pickUpNestEgg(task.eggId);
         else if (task.kind === 'incubator' && tile && tile.type === 'incubator') useIncubator(task.x, task.y);
+        else if (task.kind === 'transfer') {
+            const c = state.creatures.find(c => c.id === task.creatureId);
+            if (!c || !transfer || transfer.id !== c.id) { transfer = null; updateCatchPill(); }
+            else if (Math.abs(c.x - keeper.x) <= 1 && Math.abs(c.y - keeper.y) <= 1) pickUpForTransfer(c);
+            else sendKeeper(task, true);               // it wandered off: follow it
+        }
+        else if (task.kind === 'drop') dropTransferred();
         else if (task.kind === 'capture') {
             const c = state.creatures.find(c => c.id === task.creatureId);
             if (c && c.escaped && !c.sedatedFor) {
@@ -8889,6 +8938,7 @@
     // A tap in Work mode
     function keeperTapTile(x, y) {
         if (!keeper || x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return;
+        if (transfer && transfer.step === 'pick') { chooseTransferSpot(x, y); return; }
         if (placingCatch) { placeCaught(x, y); return; }
         const chore = choreAt(x, y, null);
         if (chore) { sendKeeper(chore); return; }
@@ -9107,6 +9157,9 @@
         const el = $('keeper-el');
         if (!el || !keeper) return;
         el.classList.toggle('carrying', !!keeper.carrying);
+        el.classList.toggle('holding', !!keeper.holding);
+        const hold = el.querySelector('.hold');
+        if (hold) hold.innerHTML = keeper.holding ? art(speciesArt(keeper.holding.name)) : '';
         if (keeper.carrying) {
             const def = CREATURES.find(c => c.name === keeper.carrying.species);
             el.style.setProperty('--egg', def.egg[0]);
@@ -9207,6 +9260,8 @@
             <div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`;
         const btn = $('btn-sell');
         if (!btn.classList.contains('confirm')) btn.textContent = `💰 Sell for $${sellPrice(c).toLocaleString()}`;
+        const fee = transferFee(c);
+        $('btn-move').textContent = fee ? `🚚 Catch & move to a pen ($${fee.toLocaleString()})` : c.escaped ? '🚚 Move to a safe pen' : '🚚 Move to another pen';
     }
 
     function comfortBars(c) {
@@ -9256,6 +9311,7 @@
     }
 
     function sellCreature(c) {
+        if (transfer && transfer.id === c.id) cancelTransfer(true);
         const price = sellPrice(c);
         state.creatures = state.creatures.filter(o => o !== c);
         removeEntityDOM(`creature-${c.id}`);
@@ -9266,6 +9322,201 @@
         updateHabitats();
         updateUI();
         saveGame(false);
+    }
+
+    /* =========================================================================
+       MOVING A CREATURE TO ANOTHER PEN 🚚
+       1. Tap 🚚 Move on the creature card.
+       2. Tap a square inside the new pen (we warn if it's too small or the
+          wrong ground; tap the same pen again to move anyway).
+       3. The Keeper walks over, picks the creature up, carries it to the
+          new pen and lets it go. Pens need a 🚪 Gate so the Keeper can get in.
+       An escaped creature that's still running loose costs the normal
+       recapture fee. One that's already asleep (recaptured) moves for free.
+
+       transfer = null when nothing is moving, otherwise
+         { id, step: 'pick' | 'fetch' | 'carry', x, y, fee, warned }
+       While the creature is in the Keeper's arms (step 'carry') it's taken
+       out of state.creatures and kept in keeper.holding, so it doesn't walk,
+       eat or count for guests until it's let out.
+       ========================================================================= */
+    let transfer = null;
+
+    function transferCreature() {
+        if (!transfer) return null;
+        if (keeper && keeper.holding && keeper.holding.id === transfer.id) return keeper.holding;
+        return state.creatures.find(c => c.id === transfer.id) || null;
+    }
+
+    function transferFee(c) {
+        if (!c.escaped || c.sedatedFor > 0) return 0;
+        const def = CREATURES.find(d => d.name === c.name);
+        return Math.max(50, Math.round(def.cost * STRESS_RULES.captureFee));
+    }
+
+    function startTransfer() {
+        const c = state.creatures.find(c => c.id === cardCreatureId);
+        if (!c) return closeCreatureCard();
+        if (keeper && keeper.carrying) {
+            logMessage('🥚 The Keeper is holding an egg. Put it in an Incubator first, then move the creature.');
+            playSound('error');
+            return;
+        }
+        if (transfer) cancelTransfer(true);
+        placingCatch = false;
+        transfer = { id: c.id, step: 'pick' };
+        closeCreatureCard();
+        updateCatchPill();
+        playSound('build');
+        logMessage(`🚚 Tap a square inside the pen where ${c.nickname || 'the ' + c.name} should live.`);
+    }
+
+    // Step 2: the player tapped a square for the new home
+    function chooseTransferSpot(x, y) {
+        const c = state.creatures.find(c => c.id === transfer.id);
+        if (!c) { cancelTransfer(true); return; }
+        const name = c.nickname || 'the ' + c.name;
+        const tile = state.grid[y][x];
+        const nope = (text, msg) => { spawnFloatingText(x, y, text, '#ef4444'); if (msg) logMessage(msg); playSound('error'); };
+        if (tile.type !== 'grass' && tile.type !== 'food') return nope('Not here!', `🚚 Pick an open square of ground inside a pen for ${name}.`);
+        const pen = penFrom(x, y);
+        if (!pen.closed) return nope('🚧 No fence', "🚧 That square isn't inside a closed pen. Fence it in first!");
+        const penKeys = new Set(pen.tiles.map(p => `${p.x},${p.y}`));
+        if (c.isEnclosed && penKeys.has(`${c.x},${c.y}`)) return nope('Same pen', `🚚 ${name} already lives in this pen. Tap a square in a different one.`);
+
+        // Will it be comfy there? Warn once per pen, like a "are you sure?"
+        const trial = { name: c.name, isEnclosed: true, enclosureTiles: pen.tiles };
+        trial.comfort = penComfort(trial);
+        const penId = pen.tiles.map(p => p.y * 1000 + p.x).sort((a, b) => a - b)[0];
+        if (trial.comfort !== 'ok' && transfer.warned !== penId) {
+            transfer.warned = penId;
+            spawnFloatingText(x, y, 'Tap again?', '#f59e0b');
+            logMessage(`${comfortAdvice(trial)} Tap that pen again to move ${name} anyway.`);
+            playSound('error');
+            return;
+        }
+
+        const fee = transferFee(c);
+        if (state.money < fee) return nope('💸 Need cash', `💸 Catching ${name} costs $${fee.toLocaleString()}.`);
+
+        // Can the Keeper reach both the creature and the new pen?
+        if (keeper) {
+            const toPen = keeperRoute((rx, ry) => Math.abs(rx - x) + Math.abs(ry - y) <= 1);
+            if (toPen === null) return nope('🚫 No way in', "🚪 The Keeper can't get into that pen. Add a Gate to its fence!");
+            if (keeperRoute(taskGoal({ kind: 'transfer', creatureId: c.id })) === null) {
+                return nope('🚫 No way in', `🚪 The Keeper can't reach ${name}. Add a Gate to its pen's fence!`);
+            }
+        }
+
+        transfer.step = 'fetch';
+        transfer.x = x; transfer.y = y; transfer.fee = fee;
+        updateCatchPill();
+        spawnFloatingText(x, y, '🏡 New home', '#10b981');
+        if (!keeper) { pickUpForTransfer(c); return; }
+        logMessage(`🚚 The Keeper is off to fetch ${name}.`);
+        sendKeeper({ kind: 'transfer', creatureId: c.id, x: c.x, y: c.y });
+    }
+
+    // Step 3a: the Keeper is next to the creature and picks it up
+    function pickUpForTransfer(c) {
+        const fee = transferFee(c);
+        if (state.money < fee) {
+            logMessage(`💸 Need $${fee.toLocaleString()} to catch ${c.nickname || 'the ' + c.name}!`);
+            playSound('error');
+            cancelTransfer(true);
+            return;
+        }
+        state.money -= fee;
+        transfer.fee = fee;
+        state.creatures = state.creatures.filter(o => o !== c);
+        removeEntityDOM(`creature-${c.id}`);
+        updateHabitats();
+        if (fee) spawnFloatingText(c.x, c.y, `-$${fee.toLocaleString()}`, '#ef4444');
+        playSound('creature');
+        if (!keeper) { dropTransferredAt(c, transfer.x, transfer.y); return; }
+        keeper.holding = c;
+        transfer.step = 'carry';
+        renderKeeperCarry();
+        updateCatchPill();
+        logMessage(`🤲 Got ${c.nickname || 'the ' + c.name}! Carrying it to the new pen.`);
+        if (!sendKeeper({ kind: 'drop', x: transfer.x, y: transfer.y }, true)) returnHeldCreature();
+        updateUI();
+    }
+
+    // Step 3b: the Keeper reached the new pen
+    function dropTransferred() {
+        if (!keeper || !keeper.holding || !transfer) return;
+        const c = keeper.holding;
+        const tile = state.grid[transfer.y][transfer.x];
+        const pen = penFrom(transfer.x, transfer.y);
+        if ((tile.type !== 'grass' && tile.type !== 'food') || !pen.closed) {
+            logMessage('🚧 The new pen changed while the Keeper was walking, so the creature went back home.');
+            returnHeldCreature();
+            return;
+        }
+        keeper.holding = null;
+        renderKeeperCarry();
+        dropTransferredAt(c, transfer.x, transfer.y);
+    }
+
+    function dropTransferredAt(c, x, y) {
+        const wasLoose = c.escaped;
+        c.x = c.fromX = x;
+        c.y = c.fromY = y;
+        c.home = null;
+        if (wasLoose) c.stress = 0;          // a fresh, safe pen calms it down
+        transfer = null;
+        state.creatures.push(c);
+        createCreatureDOM(c);
+        evaluateCreatureEnclosure(c);
+        updateHabitats();
+        const name = c.nickname || 'The ' + c.name;
+        spawnFloatingText(x, y, `🏡 ${c.nickname || c.name}!`, '#f59e0b');
+        playSound('creature');
+        if (c.comfort !== 'ok') logMessage(comfortAdvice(c));
+        else logMessage(wasLoose ? `🏡 ${name} is safe in a new pen. Phew!` : `🏡 ${name} is settling into its new pen.`);
+        updateCatchPill();
+        updateUI();
+        saveGame(false);
+    }
+
+    // Put a creature from the Keeper's arms back where it was picked up (and refund any fee)
+    function returnHeldCreature() {
+        if (!keeper || !keeper.holding) return;
+        const c = keeper.holding;
+        keeper.holding = null;
+        renderKeeperCarry();
+        if (transfer && transfer.fee) state.money += transfer.fee;
+        transfer = null;
+        state.creatures.push(c);
+        createCreatureDOM(c);
+        evaluateCreatureEnclosure(c);
+        updateHabitats();
+        updateCatchPill();
+        updateUI();
+    }
+
+    function cancelTransfer(quiet = false) {
+        if (!transfer) return;
+        if (keeper && keeper.holding) {
+            const name = keeper.holding.nickname || 'the ' + keeper.holding.name;
+            keeper.task = null;
+            keeper.route = keeper.route.length && keeper.t > 0 ? [keeper.route[0]] : [];
+            showKeeperTarget(null);
+            setBubble($('keeper-el'), '');
+            returnHeldCreature();
+            if (!quiet) logMessage(`🚚 Move cancelled. ${name} is back where it was.`);
+            return;
+        }
+        if (keeper && keeper.task && keeper.task.kind === 'transfer') {
+            keeper.task = null;
+            keeper.route = keeper.route.length && keeper.t > 0 ? [keeper.route[0]] : [];
+            showKeeperTarget(null);
+            setBubble($('keeper-el'), '');
+        }
+        transfer = null;
+        updateCatchPill();
+        if (!quiet) logMessage('🚚 Move cancelled.');
     }
 
     // Keep the card's numbers fresh while it's open
