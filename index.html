@@ -1428,6 +1428,162 @@
         @media (prefers-reduced-motion: reduce) {
             #clouds i, .entity .sprite, .entity .shadow { animation: none !important; }
         }
+
+        /* =====================================================================
+           EXPEDITIONS: the Explorer's Tent, the desert map and the encounter
+           ===================================================================== */
+        .tile.tent .tent-art { position: absolute; inset: -6px -4px 2px -4px; z-index: 2; filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)); }
+        .tile.tent .tent-art .art { width: 100%; height: 100%; }
+        .tile.tent { cursor: pointer; }
+        .soon-sign {
+            position: absolute; left: 1px; top: -15px; transform: rotate(-4deg);
+            z-index: 5; white-space: nowrap;
+            background: #fff6dc; color: #9a5d2e; border: 2px solid #9a5d2e; border-radius: 6px;
+            font: 700 8px/1 var(--font-body); padding: 3px 4px; letter-spacing: .5px;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.25);
+        }
+        .creature.wild .sprite .art { filter: sepia(0.35) saturate(1.25) brightness(1.04); }
+        .creature.golden .sprite .art { filter: sepia(0.6) saturate(2.2) hue-rotate(-8deg) brightness(1.1) drop-shadow(0 0 4px #ffd34d); }
+        #catch-pill {
+            position: absolute; left: 50%; top: 52px; transform: translateX(-50%);
+            display: none; align-items: center; gap: 6px;
+            border: 2px solid #c98a1b; background: #fff6dc; color: var(--ink);
+            border-radius: 999px; padding: 6px 12px; font: 700 13px var(--font-body);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25); z-index: 30;
+        }
+        #catch-pill.show { display: flex; }
+        #catch-pill.placing { background: var(--gold); animation: pillPulse 1.2s ease-in-out infinite; }
+        #catch-pill .art { width: 22px; height: 22px; }
+        @keyframes pillPulse { 50% { transform: translateX(-50%) scale(1.05); } }
+
+        #expedition {
+            position: fixed; inset: 0; z-index: 96;
+            display: none; flex-direction: column; align-items: center;
+            overflow-y: auto;
+            padding: calc(10px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom));
+            background:
+                radial-gradient(ellipse at 20% 108%, #d9a55c 0 30%, transparent 31%),
+                radial-gradient(ellipse at 85% 112%, #c99049 0 34%, transparent 35%),
+                linear-gradient(180deg, #f6a96b 0%, #f7cf8d 38%, #efc07a 100%);
+        }
+        #expedition.show { display: flex; }
+        #expedition .big-btn:disabled { opacity: .5; }
+        .exp-card { position: relative; width: 100%; max-width: 430px; margin: auto 0; background: var(--cream); border-radius: 22px; border: 3px solid var(--parchment-edge); box-shadow: 0 18px 40px rgba(90,50,10,0.35); padding: 16px 16px 14px; animation: fadeUp .35s ease-out; }
+        .exp-card.still { animation: none; }
+        .exp-card h2 { margin: 0 0 2px; font-family: var(--font-fun); font-size: 24px; color: var(--wood-dark); }
+        .exp-card h3 { margin: 14px 0 4px; font-family: var(--font-fun); font-size: 16px; color: var(--ink); }
+        .exp-rank { font-size: 12px; color: var(--muted); }
+        .xpbar { height: 6px; border-radius: 3px; background: #eadfc6; margin-top: 4px; overflow: hidden; }
+        .xpbar i { display: block; height: 100%; background: linear-gradient(90deg, #f2b84b, #e08a2c); border-radius: 3px; }
+        .exp-dest { display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: center; margin-top: 12px; padding: 10px; border-radius: 16px; background: linear-gradient(135deg, #ffe7b8, #f7cf8d); border: 2px solid #e8b96a; font-size: 13px; color: #6e4a1a; }
+        .exp-dest b { display: block; font-family: var(--font-fun); font-size: 17px; color: #5a3510; }
+        .exp-dest .pic .art { width: 58px; height: 58px; }
+        .pack-row .pic .art { width: 34px; height: 34px; }
+        .result-row .pic .art { width: 38px; height: 38px; }
+        .exp-dest .pic { width: 58px; height: 58px; }
+        .pack-row { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; margin-top: 6px; padding: 8px 10px; border-radius: 14px; background: #fff; border: 2px solid var(--parchment-edge); }
+        .pack-row .pic { width: 36px; height: 36px; display: grid; place-items: center; font-size: 24px; }
+        .pack-row b { display: block; font-size: 14px; }
+        .pack-row small { font-size: 12px; color: var(--muted); }
+        .pack-row.team { opacity: .7; }
+        .stepper { display: flex; align-items: center; gap: 6px; }
+        .stepper button, .mini-btn { min-width: 34px; height: 34px; border-radius: 10px; border: 2px solid var(--parchment-edge); background: var(--cream); font: 700 18px var(--font-fun); color: var(--ink); }
+        .mini-btn { font-size: 14px; padding: 0 10px; background: var(--forest-700); color: var(--cream); border-color: var(--forest-700); }
+        .stepper b { min-width: 24px; text-align: center; font-family: var(--font-fun); font-size: 18px; }
+        .owned { color: var(--ok); font-weight: 700; font-size: 13px; }
+        .exp-warn { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #fff1d6; color: #8a5a12; font-size: 12px; }
+        .exp-note { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: center; }
+
+        /* ----- The desert map ----- */
+        .exp-top { width: 100%; max-width: 440px; display: flex; align-items: center; gap: 6px; }
+        .exp-stat { display: flex; align-items: center; gap: 4px; padding: 4px 10px 4px 6px; border-radius: 999px; background: rgba(255,250,236,0.92); border: 2px solid #e2b86e; font: 700 15px var(--font-fun); color: var(--ink); }
+        .exp-stat .art { width: 22px; height: 22px; }
+        .exp-stat.low { background: #ffe1dc; border-color: var(--danger); color: var(--danger); animation: pillPulse2 .8s ease-in-out infinite; }
+        @keyframes pillPulse2 { 50% { transform: scale(1.08); } }
+        .exp-home { margin-left: auto; border: none; border-radius: 999px; padding: 8px 12px; background: var(--forest-700); color: var(--cream); font: 600 14px var(--font-fun); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3); }
+        .exp-home.pulse { background: var(--ok); animation: pillPulse2 1.1s ease-in-out infinite; }
+        .exp-hint { width: 100%; max-width: 440px; margin: 8px 0; padding: 7px 12px; border-radius: 12px; background: rgba(90,53,16,0.82); color: #fff6dc; font-size: 13px; text-align: center; min-height: 34px; }
+        .desert {
+            position: relative;
+            width: min(96vw, 440px, calc((100dvh - 150px) * 0.6923));
+            aspect-ratio: 9 / 13;
+            display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(13, 1fr);
+            border-radius: 14px; overflow: hidden;
+            border: 3px solid #b9813d;
+            box-shadow: 0 10px 30px rgba(90,50,10,0.35);
+            background: #efcf8f;
+        }
+        .dcell { position: relative; border: none; padding: 0; margin: 0; background: transparent; -webkit-tap-highlight-color: transparent; }
+        .dcell .art { position: absolute; inset: 6%; width: 88%; height: 88%; }
+        .dcell.d-sand { background: radial-gradient(circle at 30% 30%, #f6dca3, #edca86); }
+        .dcell.d-sand.g1 { background: radial-gradient(circle at 70% 60%, #f4d79a, #eac482); }
+        .dcell.d-sand.g2 { background: radial-gradient(circle at 40% 80%, #f7dea8, #ecc884); }
+        .dcell.d-dune { background: repeating-radial-gradient(ellipse at 50% 130%, #e2b36a 0 6px, #ecc27c 6px 11px); }
+        .dcell.d-cactus, .dcell.d-rock, .dcell.d-burrow { background: radial-gradient(circle at 40% 40%, #f4d698, #e8c27e); }
+        .dcell.d-oasis { background: radial-gradient(circle at 50% 60%, #9fd8c4, #e8c27e 75%); }
+        .dcell.d-oasis.used .art { filter: saturate(0.3); opacity: .7; }
+        .dcell .paw { position: absolute; inset: 18%; width: 64%; height: 64%; }
+        .dcell .treasure { animation: twinkle 1.6s ease-in-out infinite; }
+        @keyframes twinkle { 50% { transform: scale(1.12); filter: brightness(1.25); } }
+        .dcell.checked .art { filter: grayscale(.6); opacity: .65; }
+        .desert .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #c9a06a, #b98b52); }
+        .dcell.fog > * { display: none; }
+        .dcell.fog::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 30% 40%, rgba(255,236,200,0.25), transparent 60%); }
+        .dcell.reach { cursor: pointer; }
+        .dcell.target { box-shadow: inset 0 0 0 3px rgba(255,255,255,0.8); }
+        .dkeeper {
+            position: absolute; z-index: 3;
+            width: calc(100% / 9); height: calc(100% / 13);
+            left: calc(var(--x) * 100% / 9); top: calc(var(--y) * 100% / 13);
+            transition: left .16s linear, top .16s linear;
+            pointer-events: none;
+        }
+        .dkeeper .art { position: absolute; inset: -12% 0 8% 0; width: 100%; height: 104%; filter: drop-shadow(1px 3px 1px rgba(0,0,0,0.3)); }
+        .dkeeper.flip .art { transform: scaleX(-1); }
+        .dkeeper.walking .art { animation: hopWalk .32s ease-in-out infinite; }
+        @keyframes hopWalk { 50% { translate: 0 -8%; } }
+        .exp-dev { display: none; margin-top: 6px; gap: 6px; }
+        body.dev-on .exp-dev { display: flex; }
+        .exp-dev button { border: 1px solid #3a4656; background: #2a3442; color: #e8eef6; border-radius: 8px; padding: 6px 8px; font-size: 12px; }
+
+        /* ----- Encounter ----- */
+        .enc-scene { position: relative; height: 150px; margin: 6px -4px 4px; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 118%, #d9a55c 0 45%, transparent 46%), linear-gradient(180deg, #ffd9a3, #f7c47c); }
+        .enc-burrow { position: absolute; left: 50%; bottom: -4px; width: 160px; height: 70px; transform: translateX(-50%); }
+        .enc-burrow .art { width: 100%; height: 100%; }
+        .enc-jack { position: absolute; left: 50%; bottom: 16px; width: 104px; height: 104px; transform: translateX(-50%); transition: bottom .3s; }
+        .enc-jack .art { width: 100%; height: 100%; filter: drop-shadow(0 4px 3px rgba(0,0,0,0.25)); }
+        .enc-jack.mood-curious .art { animation: tilt 2s ease-in-out infinite; transform-origin: 50% 90%; }
+        .enc-jack.mood-nervous .art { animation: thump .45s ease-in-out infinite; }
+        .enc-jack.mood-sniffing .art { animation: sniff .7s ease-in-out infinite; }
+        .enc-jack.golden .art { filter: sepia(0.6) saturate(2.2) hue-rotate(-8deg) brightness(1.1) drop-shadow(0 0 8px #ffd34d); }
+        .enc-jack.hidden { bottom: -30px; }
+        @keyframes tilt { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+        @keyframes thump { 0%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } 60% { transform: translateY(2px); } }
+        @keyframes sniff { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04, .97); } }
+        .enc-bubble { position: absolute; top: -8px; right: -18px; min-width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 3px 6px rgba(0,0,0,0.2); font-size: 20px; animation: popIn .3s ease-out; }
+        .enc-mood { text-align: center; font-size: 14px; color: var(--ink); min-height: 20px; }
+        .meter { display: grid; grid-template-columns: 80px 1fr 34px; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; font-weight: 700; }
+        .meter > div { height: 12px; border-radius: 6px; background: #eadfc6; overflow: hidden; }
+        .meter i { display: block; height: 100%; border-radius: 6px; transition: width .4s; }
+        .meter.trust i { background: linear-gradient(90deg, #ffd34d, #f2a71b); }
+        .meter.nerve i { background: linear-gradient(90deg, #9fc5ff, #e5484d); }
+        .meter b { text-align: right; font-family: var(--font-fun); }
+        .enc-msg { margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 2px solid var(--parchment-edge); font-size: 13px; min-height: 40px; }
+        .enc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .enc-actions button { border: 2px solid var(--parchment-edge); background: #fff; border-radius: 14px; padding: 8px 6px; font: 600 15px var(--font-fun); color: var(--ink); box-shadow: inset 0 -3px 0 var(--parchment-edge); }
+        .enc-actions button small { display: block; font: 500 11px var(--font-body); color: var(--muted); }
+        .enc-actions button:active:not(:disabled) { transform: translateY(1px); }
+        .enc-actions button:disabled { opacity: .45; }
+        .enc-actions button.finish { border-color: #e8b96a; background: #fff6dc; }
+        .enc-actions button.ghost { grid-column: 1 / -1; background: transparent; box-shadow: none; border-style: dashed; }
+        .name-input { width: 100%; margin-top: 10px; height: 48px; border: 2px solid var(--parchment-edge); border-radius: 14px; text-align: center; font: 700 22px var(--font-fun); background: #fff; color: var(--ink); }
+        .result-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; margin-top: 6px; padding: 8px 10px; border-radius: 14px; background: #fff; border: 2px solid var(--parchment-edge); font-size: 13px; color: var(--muted); }
+        .result-row .pic { width: 40px; height: 40px; display: grid; place-items: center; font-size: 26px; }
+                .result-row b { display: block; font-size: 14px; color: var(--ink); }
+        .result-row .val { font-family: var(--font-fun); font-size: 17px; font-weight: 700; color: var(--ok); }
+        .result-hero { width: 120px; height: 120px; margin: 4px auto 0; animation: popIn .5s ease-out; }
+        .result-hero .art { width: 100%; height: 100%; }
+        .result-hero.golden .art { filter: sepia(0.6) saturate(2.2) hue-rotate(-8deg) brightness(1.1) drop-shadow(0 0 8px #ffd34d); }
     </style>
 </head>
 <body>
@@ -1943,6 +2099,116 @@
 <symbol id="ui-mute" viewBox="0 0 24 24"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="currentColor"/><path d="M16.5 9.5 L21.5 14.5 M21.5 9.5 L16.5 14.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 <symbol id="ui-save" viewBox="0 0 24 24"><path d="M5 3 H16 L21 8 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="7" y="3" width="8" height="5" fill="currentColor"/><rect x="7" y="13" width="10" height="6" rx="1" fill="currentColor"/></symbol>
 <symbol id="ui-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 9.5 A3 3 0 1 1 13 12.3 C12.3 12.7 12 13.2 12 14" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.3" fill="currentColor"/></symbol>
+<!-- ===== Expedition drawings ===== -->
+<!-- Explorer's Tent: a striped canvas tent with a flag -->
+<symbol id="art-tent" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M32 5 V14" fill="none"/>
+        <path d="M32 5 L44 8 L32 11 Z" fill="#e5484d"/>
+        <path d="M4 58 L32 14 L60 58 Z" fill="#e9c98f"/>
+        <path d="M18 36 L32 14 L24 58 Z M46 36 L32 14 L40 58 Z" fill="#c98a4b" stroke-width="2"/>
+        <path d="M24 58 L32 34 L40 58 Z" fill="#5a3510"/>
+    </g>
+    <path d="M32 38 L36 56 H28 Z" fill="#7a4a1c"/>
+    <circle cx="32" cy="20" r="2" fill="#fff6dc"/>
+</symbol>
+<!-- The Keeper: an explorer with a sun hat and a backpack -->
+<symbol id="art-keeper" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="35" y="31" width="13" height="17" rx="4" fill="#9a5d2e"/>
+        <path d="M24 58 V50 M38 58 V50" fill="none" stroke-width="5"/>
+        <path d="M20 52 C19 38 23 31 31 31 C39 31 43 38 42 52 Z" fill="#2fa866"/>
+        <path d="M26 31 L31 40 L36 31" fill="#f3dcc0" stroke-width="2"/>
+        <circle cx="31" cy="22" r="9.5" fill="#f6c9a0"/>
+        <path d="M14 19 C20 16 42 16 48 19 C44 21 18 21 14 19 Z" fill="#e0b84a"/>
+        <path d="M22 18 C22 9 40 9 40 18 Z" fill="#f2cf6a"/>
+    </g>
+    <path d="M23 16 H39" stroke="#9a5d2e" stroke-width="2.5"/>
+    <circle cx="27.5" cy="23.5" r="1.6" fill="#2b2140"/><circle cx="34.5" cy="23.5" r="1.6" fill="#2b2140"/>
+    <path d="M28.5 27.5 Q31 29.5 33.5 27.5" stroke="#2b2140" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <circle cx="25" cy="26.5" r="1.8" fill="#ff9fb0" opacity=".6"/><circle cx="37" cy="26.5" r="1.8" fill="#ff9fb0" opacity=".6"/>
+</symbol>
+<symbol id="art-cactus" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="58" rx="16" ry="3.5" fill="#000" opacity=".15"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="#3f9a5a">
+        <path d="M12 34 C12 28 18 28 18 34 V40 H25 V44 H16 C13 44 12 42 12 40 Z"/>
+        <path d="M52 26 C52 20 46 20 46 26 V34 H39 V38 H48 C51 38 52 36 52 34 Z"/>
+        <path d="M24 58 V14 C24 6 40 6 40 14 V58 Z"/>
+    </g>
+    <path d="M30 14 V54 M34 18 V50" stroke="#2f7a4a" stroke-width="1.6"/>
+    <circle cx="32" cy="9" r="3.2" fill="#ff7ac8" stroke="#2b2140" stroke-width="1.5"/>
+</symbol>
+<symbol id="art-rock" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="55" rx="24" ry="4" fill="#000" opacity=".15"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M6 54 L12 30 L26 18 L42 20 L56 34 L58 54 Z" fill="#b98c5a"/>
+        <path d="M26 18 L30 34 L12 30 M30 34 L42 20 M30 34 L44 54" fill="none" stroke-width="1.8"/>
+    </g>
+    <path d="M16 30 L26 22" stroke="#e8c79a" stroke-width="2.5" stroke-linecap="round"/>
+</symbol>
+<symbol id="art-oasis" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="34" cy="50" rx="24" ry="9" fill="#5cc3e0"/>
+        <path d="M18 50 C20 38 18 26 14 18" fill="none" stroke="#9a5d2e" stroke-width="4"/>
+        <path d="M14 18 C8 14 2 16 0 20 C6 18 10 20 14 18 C12 12 6 8 2 8 C8 10 12 14 14 18 C16 10 22 6 28 6 C22 10 18 14 14 18 C22 14 28 16 30 22 C24 18 18 18 14 18 Z" fill="#3f9a5a"/>
+    </g>
+    <ellipse cx="30" cy="47" rx="9" ry="2.5" fill="#fff" opacity=".55"/>
+</symbol>
+<symbol id="art-burrow" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M4 52 C8 30 56 30 60 52 Z" fill="#d39a52"/>
+        <ellipse cx="32" cy="49" rx="15" ry="8" fill="#3b2410"/>
+    </g>
+    <path d="M14 40 C20 35 28 34 34 34" stroke="#f2cf8f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <circle cx="8" cy="56" r="2" fill="#c08440"/><circle cx="57" cy="56" r="2.5" fill="#c08440"/>
+</symbol>
+<symbol id="art-paw" viewBox="0 0 64 64">
+    <g fill="#7a4a1c">
+        <ellipse cx="22" cy="40" rx="7" ry="10"/><ellipse cx="42" cy="40" rx="7" ry="10"/>
+        <ellipse cx="18" cy="16" rx="4.5" ry="7"/><ellipse cx="28" cy="10" rx="4" ry="6.5"/>
+        <ellipse cx="38" cy="16" rx="4.5" ry="7"/><ellipse cx="46" cy="22" rx="4" ry="6"/>
+    </g>
+</symbol>
+<symbol id="art-glass" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M32 8 L50 26 L32 58 L14 26 Z" fill="#7fe0e8"/>
+        <path d="M14 26 H50 M32 8 L24 26 L32 58 L40 26 Z" fill="none" stroke-width="1.6"/>
+    </g>
+    <path d="M22 24 L30 14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <path d="M52 8 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5 -3.5 -3.5 -1.5 3.5 -1.5 Z" fill="#fff6a8"/>
+</symbol>
+<symbol id="art-fossil" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <circle cx="32" cy="34" r="22" fill="#e8dcc4"/>
+        <path d="M32 34 m0 -4 a4 4 0 1 1 -4 4 a8 8 0 1 1 8 8 a12 12 0 1 1 -12 -12 a16 16 0 1 1 16 16" fill="none" stroke="#9a7a52" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <path d="M52 8 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5 -3.5 -3.5 -1.5 3.5 -1.5 Z" fill="#fff6a8"/>
+</symbol>
+<symbol id="art-water" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <rect x="26" y="4" width="12" height="8" rx="2" fill="#9a5d2e"/>
+        <path d="M22 12 H42 L46 22 V54 C46 58 44 60 40 60 H24 C20 60 18 58 18 54 V22 Z" fill="#5cc3e0"/>
+        <path d="M18 30 H46" fill="none"/>
+    </g>
+    <path d="M24 36 V52" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+</symbol>
+<symbol id="art-carrot" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M36 18 C30 8 34 4 38 4 C38 10 40 12 42 16 C46 10 52 10 56 12 C52 16 48 18 44 22 Z" fill="#3fbf6b"/>
+        <path d="M44 22 C40 16 32 16 28 22 L8 56 C10 58 12 58 14 56 L46 32 C50 28 48 24 44 22 Z" fill="#ff9f43"/>
+    </g>
+    <path d="M24 32 L30 34 M18 42 L24 44 M14 50 L18 51" stroke="#c8661a" stroke-width="2" stroke-linecap="round"/>
+</symbol>
+<symbol id="art-lantern" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M24 10 C24 2 40 2 40 10" fill="none"/>
+        <rect x="20" y="10" width="24" height="7" rx="2" fill="#6e3d1a"/>
+        <rect x="22" y="17" width="20" height="32" rx="4" fill="#ffd34d"/>
+        <rect x="18" y="49" width="28" height="8" rx="2" fill="#6e3d1a"/>
+    </g>
+    <ellipse cx="32" cy="33" rx="5" ry="9" fill="#fff6c8"/>
+</symbol>
+
 </svg>
 
 
@@ -1995,7 +2261,8 @@
 
         <div class="dev-badge">DEV</div>
         <div id="toast" class="map-ui"></div>
-        <button id="goal-pill" class="map-ui" onclick="toggleParkModal(true)" title="Your next big goal"></button>
+        <button id="goal-pill" class="map-ui" onclick="goalPillTap()" title="Your next big goal"></button>
+        <button id="catch-pill" class="map-ui" onclick="tapCatchPill()" title="Let your caught creature out"></button>
 
         <div class="map-ui mode-toggle" role="group" aria-label="Touch mode">
             <button id="mode-build" class="active" onclick="setInputMode('build')"><span class="emo">🔨</span><span class="lbl">Build</span></button>
@@ -2048,6 +2315,7 @@
             <ul>
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
                 <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
+                <li><span class="e">🏕️</span><div>A new park starts <b>empty</b>. Tap the <b>Explorer's Tent</b> by the gate to go on an expedition and befriend your first creature. Your park opens to guests once they can see a creature from a path.</div></li>
             </ul>
             <h3>Controls</h3>
             <ul>
@@ -2083,7 +2351,9 @@
 
         <div class="help-page" id="help-creatures">
             <ul>
-                <li><span class="e">🥚</span><div>New creatures arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
+                <li><span class="e">🥚</span><div>Creatures from the shop arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
+                <li><span class="e">🏜️</span><div>Some creatures must be <b>found in the wild first</b>. In the desert, follow paw tracks to the right burrow, then win the jackalope's trust: carrots work best when its nose twitches, humming when its ears are up, and sitting still calms it when it thumps. Fill <b>💛 Trust</b> before <b>💨 Nerve</b> fills up!</div></li>
+                <li><span class="e">✨</span><div>Wild creatures have <b>+25% appeal</b> (rare Golden-Antler ones +50%), and you get to name them.</div></li>
                 <li><span class="e">😣</span><div>Each creature needs a <b>big enough pen</b> on the <b>right ground</b>. Cramped or wrong ground makes them miserable (and guests won't tip).</div></li>
                 <li><span class="e">🚨</span><div>Big creatures that stay starving or unhappy get <b>stressed</b> (😤) and can <b>smash a fence</b>! Tap an escaped creature to recapture it, then fix the fence with the Fence tool.</div></li>
             </ul>
@@ -2193,6 +2463,14 @@
             <button onclick="devRecaptureAll()">💤 Recapture all</button>
         </div>
 
+        <h3>🏕️ Expeditions</h3>
+        <div class="dev-row">
+            <button onclick="devOpenTent()">🏕️ Open tent</button>
+            <button id="dev-free-trips" onclick="devToggleFreeTrips()">🆓 Free supplies</button>
+            <button onclick="devGiveJackalope()">🐇 Get a jackalope</button>
+        </div>
+        <div class="dev-note">In the desert, dev buttons under the map reveal it, add water, or jump to the jackalope.</div>
+
         <h3>🧹 Park</h3>
         <div class="dev-row">
             <button onclick="devCleanAll()">🧽 Clean restrooms</button>
@@ -2231,6 +2509,10 @@
     <button id="version-label" onclick="tapVersion()"><span class="game-version"></span></button>
 </div>
 
+<!-- ===== Expedition (the Explorer's Tent and the desert) =====
+     Filled in by renderPacking(), renderExplore() and friends. -->
+<div id="expedition"><div id="exp-body"></div></div>
+
 <!-- ===== Park menu: save / new park ===== -->
 <div id="park-modal" onclick="if (event.target === this) toggleParkModal(false)">
     <div class="card">
@@ -2244,7 +2526,8 @@
         <h3>Goals</h3>
         <div class="goal-list" id="goal-list"></div>
         <div class="save-note" id="save-note">Not saved yet</div>
-        <button class="big-btn" onclick="saveGame(true)">💾 Save now</button>
+        <button class="big-btn" onclick="toggleParkModal(false); openExpedition()">🏕️ Go on an expedition</button>
+        <button class="big-btn secondary" onclick="saveGame(true)">💾 Save now</button>
         <button class="big-btn danger-btn" id="btn-new-park" onclick="startNewPark()">🌱 Start a new park</button>
         <button class="big-btn secondary" onclick="openMainMenu()">🏠 Main menu</button>
         <button class="big-btn secondary" onclick="toggleParkModal(false)">Back to my park</button>
@@ -2318,7 +2601,7 @@
     const PAINT_TOOLS = ['fence', 'path', 'clear'];
 
     // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
-    const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom'];
+    const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom', 'tent'];
 
     /* ----- Guest & restroom balance -----
        Tweak these numbers to make the park easier or harder. */
@@ -2406,7 +2689,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.0.1';
+    const GAME_VERSION = 'v2.1.0';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -2424,8 +2707,8 @@
        emoji   = still used in little text messages
        diet    = 'meat' for meat-eaters (everyone else eats fruit) */
     const CREATURES = [
-        { name: 'Gnome',     cost: 100,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: null, hatch: 8, strong: false },
-        { name: 'Jackalope', cost: 150,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { stars: 1.5 }, hatch: 10, strong: false },
+        { name: 'Gnome',     cost: 100,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: { firstCatch: true }, hatch: 8, strong: false },
+        { name: 'Jackalope', cost: 150,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { caught: 'Jackalope' }, hatch: 10, strong: false },
         { name: 'Fairy',     cost: 250,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { stars: 2.0, guests: 40 }, hatch: 15, strong: false },
         { name: 'Unicorn',   cost: 600,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 1125, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
         // New-land creatures
@@ -2509,7 +2792,7 @@
 
     // Core Game State
     let state = {
-        money: 1000,
+        money: 1500,       // a new park: enough for a pen, a path and a few expeditions
         day: 1,
         dayTimer: 0,
         dayDuration: 15 * 60, // seconds per in-game day (15 real minutes)
@@ -2528,7 +2811,11 @@
         recentIncomeLog: [],
         rating: 1.0,
         recentMoods: [],   // moods of the last guests who went home (feeds the park rating)
-        unlockedCreatures: new Set(['Gnome']),   // creatures you're allowed to buy
+        unlockedCreatures: new Set(),   // creatures you're allowed to buy (catch one in the wild first)
+        caughtSpecies: new Set(),       // species you've befriended on an expedition
+        carrier: [],                    // caught creatures waiting to be let out: { species, nickname, golden }
+        explorer: { xp: 0, trips: 0, lantern: false, tripCost: 0 },
+        parkOpen: false,                // guests only come once they can see a creature
         totalGuests: 0,    // every guest who ever bought a ticket
         mapExpanded: false
     };
@@ -2647,6 +2934,7 @@
             state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 1].type = 'path';
             state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 2].type = 'path';
         }
+        ensureTent();       // every park has an Explorer's Tent (older saves get one too)
 
         renderGrid();
         recheckAllEnclosures();
@@ -2662,6 +2950,7 @@
         updateRobotUI();
         updateCreatureButtons();
         updateGoalPill();
+        updateCatchPill();
         applySpeedUI();
         $('btn-sound').innerHTML = uiIcon(state.soundEnabled ? 'sound' : 'mute');
         setTool('fence');
@@ -2669,7 +2958,7 @@
         if (loaded) {
             logMessage(`👋 Welcome back, Keeper! Your park is just how you left it (Day ${state.day}).`);
         } else {
-            logMessage('Welcome! Build paths from the ⛩️ gate and fence in your creatures.');
+            logMessage("Welcome! Build a pen with a gate, then tap the 🏕️ Explorer's Tent by the entrance to find your first creature.");
         }
 
         // Show the version everywhere it appears
@@ -2772,7 +3061,7 @@
     function setTool(tool) {
         const lockedCreature = CREATURES.find(c => c.name === tool && !state.unlockedCreatures.has(c.name));
         if (lockedCreature) {
-            logMessage(`🔒 ${lockedCreature.name} unlocks at ${requirementText(lockedCreature, true)}`);
+            logMessage(`🔒 ${lockedCreature.name} unlocks with ${requirementText(lockedCreature, true)}`);
             playSound('error');
             return;
         }
@@ -2849,6 +3138,11 @@
     function handleTileInteract(x, y, opts = {}) {
         const dragging = !!opts.dragging;
         const tile = state.grid[y][x];
+        if (placingCatch && !dragging) { placeCaught(x, y); return; }
+        if (tile.type === 'tent') {
+            if (!dragging) openExpedition();
+            return;
+        }
         if (tile.type === 'entrance') {
             if (!dragging) {
                 logMessage("⛩️ That's the main Park Entrance!");
@@ -3163,6 +3457,8 @@
        ========================================================================= */
     function requirementMet(rule) {
         if (!rule) return true;
+        if (rule.caught) return state.caughtSpecies.has(rule.caught);
+        if (rule.firstCatch) return state.caughtSpecies.size > 0;
         if (rule.land && !state.mapExpanded) return false;
         if (rule.stars && state.rating < rule.stars) return false;
         if (rule.guests && state.totalGuests < rule.guests) return false;
@@ -3172,6 +3468,8 @@
     // e.g. "⭐ 2.0 and 40 guests (now ⭐ 1.6, 22 guests)"
     function requirementText(def, withProgress = false) {
         const r = def.unlock || {};
+        if (r.caught) return `your first wild ${r.caught} (🏕️ Explorer's Tent)`;
+        if (r.firstCatch) return 'your first expedition catch (🏕️ Explorer\'s Tent)';
         const finale = r.land && (r.stars || r.guests);      // the Dragon: new land AND more
         if (r.land && !finale) return `🗺️ the new land (⭐ ${LAND_GOAL.stars} and $${LAND_GOAL.money.toLocaleString()})`;
         const parts = [];
@@ -3209,6 +3507,7 @@
             btn.classList.toggle('locked', locked);
             const r = def.unlock || {};
             btn.querySelector('.price').textContent = !locked ? `$${def.cost.toLocaleString()}`
+                : (r.caught || r.firstCatch) ? '🏕️ Explore'
                 : r.land && (!r.stars || !state.mapExpanded) ? '🗺️ New land'
                 : `⭐ ${r.stars.toFixed(1)}`;
         });
@@ -3253,6 +3552,14 @@
     // The little pill at the top-left of the map: progress toward the new land
     function updateGoalPill() {
         const pill = $('goal-pill');
+        if (!state.parkOpen) {
+            const html = state.creatures.length || state.carrier.length
+                ? '🎉 Opening soon: let guests see a creature from a path'
+                : "🏕️ Find your first creature at the Explorer's Tent";
+            if (pill.innerHTML !== html) pill.innerHTML = html;
+            pill.classList.add('show');
+            return;
+        }
         if (state.mapExpanded) { pill.classList.remove('show'); return; }
         const p = landGoalProgress();
         const money = state.money >= 1000 ? `$${(state.money / 1000).toFixed(1)}k` : `$${state.money}`;
@@ -3278,7 +3585,7 @@
         }
         CREATURES.forEach(def => {
             if (state.unlockedCreatures.has(def.name) || !def.unlock || (def.unlock.land && !def.unlock.stars)) return;
-            rows.push(`<div class="goal"><span class="e">${art(def.art)}</span><div><b>${def.name}</b>Unlocks at ${requirementText(def, true)}</div></div>`);
+            rows.push(`<div class="goal"><span class="e">${art(def.art)}</span><div><b>${def.name}</b>Unlocks with ${requirementText(def, true)}</div></div>`);
         });
         $('goal-list').innerHTML = rows.join('');
     }
@@ -3402,7 +3709,7 @@
         const realDt = Math.min(0.25, (now - lastFrameTime) / 1000);
         lastFrameTime = now;
 
-        const gameDt = menuOpen ? 0 : realDt * state.gameSpeed;   // 0 when paused or in the menu, double at 2x
+        const gameDt = (menuOpen || expeditionOpen) ? 0 : realDt * state.gameSpeed;   // 0 when paused or in the menu, double at 2x
         state.dayTimer += gameDt;
         stepClock += gameDt;
 
@@ -3718,7 +4025,7 @@
        same "breadth-first search" idea guests use (see stepToward). */
     function robotCanEnter(x, y) {
         const t = state.grid[y][x].type;
-        return t !== 'fence' && t !== 'restroom';      // gates, paths, grass, food and broken fences are fine
+        return t !== 'fence' && t !== 'restroom' && t !== 'tent';      // gates, paths, grass, food and broken fences are fine
     }
 
     // Returns 'here' if the robot is already at a goal square, the next {x, y} step, or null if no route.
@@ -4201,6 +4508,7 @@
        GUEST AI: WALKING PATHS, VIEWING CREATURES, & PAYING TIPS
        ========================================================================= */
     function maybeSpawnGuest() {
+        if (!state.parkOpen && !checkGrandOpening()) return;      // no guests until there's a creature to see
         const maxGuests = Math.min(25, Math.floor(state.rating * 4) + 1);
         if (state.guests.length >= maxGuests) return;
 
@@ -4823,8 +5131,11 @@
             const flies = dirt >= 70 ? '<span class="fly" style="left:2px;top:4px">🪰</span><span class="fly f2" style="left:20px;top:0">🪰</span>' : '';
             html = `<i class="hut">${art('restroom')}${grime}</i>${flies}<span class="dirt-meter"><i style="width:${Math.max(6, dirt)}%;background:${color}"></i></span>`;
             el.title = `Restroom: ${Math.round(dirt)}% dirty. Tap to clean.`;
+        } else if (tile.type === 'tent') {
+            html = `<span class="tent-art">${art('tent')}</span>`;
+            el.title = "Explorer's Tent: tap to go on an expedition";
         } else if (tile.type === 'entrance') {
-            html = `<span class="gate">${art('gate')}</span>`;
+            html = `<span class="gate">${art('gate')}</span>` + (state.parkOpen ? '' : '<span class="soon-sign">OPENING SOON</span>');
             el.title = 'Park Entrance Gate';
         }
 
@@ -4930,6 +5241,8 @@
         const def = CREATURES.find(c => c.name === creature.name);
         const el = makeEntityEl(`creature-${creature.id}`, 'creature', '');
         el.classList.add(`c-${def.art}`);                        // lets CSS size each creature
+        if (creature.wild) el.classList.add(creature.golden ? 'golden' : 'wild');   // wild ones get a sandy (or golden) coat
+        if (creature.nickname) el.title = `${creature.nickname} the ${creature.golden ? 'Golden-Antler' : 'Dune'} ${creature.name}`;
         el.style.setProperty('--egg', def.egg[0]);               // the egg drawing reads these colors
         el.style.setProperty('--spot', def.egg[1]);
         updateCreatureDOM(creature);      // also picks the egg or creature drawing
@@ -5386,11 +5699,16 @@
             unlockedCreatures: [...state.unlockedCreatures],
             totalGuests: state.totalGuests,
             mapExpanded: state.mapExpanded,
+            parkOpen: state.parkOpen,
+            caughtSpecies: [...state.caughtSpecies],
+            carrier: state.carrier,
+            explorer: state.explorer,
             nextEntityId,
             grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow' }))),
             creatures: state.creatures.map(c => ({
                 id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger,
-                hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0
+                hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0,
+                wild: c.wild || undefined, nickname: c.nickname || undefined, golden: c.golden || undefined
             })),
             workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing, upgrades: w.upgrades || {} }))
         };
@@ -5429,6 +5747,11 @@
             buildGrid(BIG_MAP);
         }
         state.totalGuests = data.totalGuests || 0;
+        // Expeditions are new. Parks from before them are already open, and keep what they had.
+        state.parkOpen = data.parkOpen ?? true;
+        state.caughtSpecies = new Set(data.caughtSpecies || []);
+        state.carrier = Array.isArray(data.carrier) ? data.carrier : [];
+        state.explorer = { xp: 0, trips: 0, lantern: false, tripCost: 0, ...(data.explorer || {}) };
 
         state.money = data.money ?? state.money;
         state.day = data.day ?? 1;
@@ -5454,7 +5777,8 @@
             const def = CREATURES.find(c => c.name === saved.name);
             if (!def) return;   // a creature that no longer exists in the game
             const creature = {
-                id: saved.id, name: def.name, emoji: def.emoji, appeal: def.appeal, upkeep: def.upkeep,
+                id: saved.id, name: def.name, emoji: def.emoji, appeal: wildAppeal(def, saved), upkeep: def.upkeep,
+                wild: !!saved.wild, nickname: saved.nickname || null, golden: !!saved.golden,
                 x: saved.x, y: saved.y, facing: saved.facing || 'left', hunger: saved.hunger ?? 15,
                 hatchIn: saved.hatchIn || 0, stress: saved.stress || 0, escaped: !!saved.escaped,
                 home: saved.home || null, sedatedFor: saved.sedatedFor || 0,
@@ -5485,6 +5809,13 @@
         /* Which creatures can you buy? Older saves didn't track this, so we unlock
            every species you already own or have ever fenced in. Nobody loses a creature. */
         state.unlockedCreatures = new Set(data.unlockedCreatures || ['Gnome']);
+        // The game closed in the middle of an expedition: give the supplies money back
+        if (state.explorer.tripCost > 0) {
+            const refund = state.explorer.tripCost;
+            state.money += refund;
+            state.explorer.tripCost = 0;
+            setTimeout(() => logMessage(`🏕️ Your last expedition was cut short, so the supplies ($${refund}) were refunded.`), 1200);
+        }
         state.creatures.forEach(c => state.unlockedCreatures.add(c.name));
         state.enclosedSpeciesEver.forEach(name => state.unlockedCreatures.add(name));
 
@@ -5958,6 +6289,842 @@
 
     function dist(a, b) {
         return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+
+    /* =========================================================================
+       EXPEDITIONS 🏕️
+       Walk into the Explorer's Tent, pack a bag, and explore the Whispering
+       Dunes to befriend a wild jackalope.
+
+       A trip moves through "phases". Game makers call this a state machine:
+         'explore'   walking the desert map
+         'encounter' face to face with the jackalope
+         'naming'    you befriended it, now give it a name
+         'result'    back home, counting up what you found
+       The packing screen shows when there is no trip yet (exp === null).
+       ========================================================================= */
+    const EXPEDITION = {
+        waterPrice: 6,  maxWater: 30, startWater: 18,     // 1 water per step (2 on a dune)
+        carrotPrice: 12, maxCarrots: 5, startCarrots: 2,
+        lanternPrice: 60,
+        mapW: 9, mapH: 13,
+        oasisWater: 8,              // an oasis refills this much, once
+        glassValue: 40,             // desert glass sells for this
+        fossilValue: 150,           // a museum buys fossils for this
+        wildBonus: 0.25,            // wild-caught creatures: +25% appeal
+        goldenBonus: 0.5,           // Golden-Antler: +50% appeal
+        goldenChance: 0.1,          // 1 in 10
+        maxBolts: 2,                // the jackalope can run to a new burrow twice; the third time it's gone for the day
+        xpTrip: 10, xpCatch: 30, xpTreasure: 5, xpPerRank: 100
+    };
+    const TENT_POS = { x: 0, y: 5 };            // next to the park entrance
+    const JACKALOPE_NAMES = ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'];
+
+    let exp = null;                  // the trip in progress. Not saved: closing the game cancels it (and refunds the supplies)
+    let expeditionOpen = false;      // pauses the park, like the main menu
+    let expWalkTimer = null;
+    let packing = { water: EXPEDITION.startWater, carrots: EXPEDITION.startCarrots };
+    let placingCatch = false;        // true while the next tap on the map places a caught creature
+    let devFreeTrips = false;
+
+    const rnd = n => Math.floor(Math.random() * n);
+    const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));   // "king moves" distance
+
+    // Appeal of a creature caught in the wild (a bit more than a shop one)
+    function wildAppeal(def, c) {
+        if (!c.wild) return def.appeal;
+        return Math.round(def.appeal * (1 + (c.golden ? EXPEDITION.goldenBonus : EXPEDITION.wildBonus)));
+    }
+    function explorerRank() { return 1 + Math.floor(state.explorer.xp / EXPEDITION.xpPerRank); }
+
+    /* ----- The tent on the park map ----- */
+    // Every park gets one tent. New parks put it next to the gate; older saves get it on the nearest free square.
+    function ensureTent() {
+        let has = false;
+        forEachTile(t => { if (t.type === 'tent') has = true; });
+        if (has) return;
+        const spots = [TENT_POS, { x: 0, y: 9 }, { x: 1, y: 5 }, { x: 1, y: 9 }, { x: 0, y: 4 }, { x: 0, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 11 }];
+        let spot = spots.find(p => state.grid[p.y][p.x].type === 'grass');
+        if (!spot) {
+            outer: for (let x = 0; x < GRID_SIZE.w; x++) for (let y = 0; y < GRID_SIZE.h; y++) {
+                if (state.grid[y][x].type === 'grass') { spot = { x, y }; break outer; }
+            }
+        }
+        if (spot) state.grid[spot.y][spot.x].type = 'tent';
+    }
+
+    /* ----- Opening and closing the tent screen ----- */
+    function openExpedition() {
+        if (menuOpen || expeditionOpen) return;
+        ['park-modal', 'robot-modal', 'rating-modal'].forEach(id => $(id).classList.remove('show'));
+        placingCatch = false;
+        expeditionOpen = true;
+        exp = null;
+        renderPacking();
+        $('expedition').classList.add('show');
+        $('expedition').scrollTop = 0;
+        playSound('build');
+    }
+
+    function closeExpedition() {
+        clearInterval(expWalkTimer);
+        expeditionOpen = false;
+        exp = null;
+        $('expedition').classList.remove('show');
+        lastFrameTime = null;          // so the park clock doesn't jump forward
+        updateUI();
+        updateCatchPill();
+        updateGoalPill();
+    }
+
+    /* ----- Packing screen ----- */
+    function packCost() {
+        if (devFreeTrips) return 0;
+        return packing.water * EXPEDITION.waterPrice + packing.carrots * EXPEDITION.carrotPrice;
+    }
+
+    function stepperRow(item, pic, name, note, value) {
+        return `<div class="pack-row">
+            <span class="pic">${art(pic)}</span>
+            <div><b>${name}</b><small>${note}</small></div>
+            <div class="stepper">
+                <button onclick="changePack('${item}', -1)" aria-label="Less ${name}">−</button>
+                <b>${value}</b>
+                <button onclick="changePack('${item}', 1)" aria-label="More ${name}">+</button>
+            </div></div>`;
+    }
+
+    function renderPacking() {
+        const e = state.explorer;
+        const cost = packCost();
+        const xpIn = e.xp % EXPEDITION.xpPerRank;
+        const warnings = [];
+        if (packing.water < 12) warnings.push('💧 That\'s not much water. The dunes are thirsty work!');
+        if (packing.carrots === 0) warnings.push('🥕 No carrots. Winning a jackalope\'s trust will be slow.');
+        if (state.money < cost) warnings.push(`💸 You need $${cost} but have $${state.money.toLocaleString()}. Pack a little less.`);
+        const waiting = state.carrier.length
+            ? `<div class="exp-warn">🐇 <b>${state.carrier[0].nickname}</b> is still waiting in the carrier. Tap <b>Place</b> at the top of the park map.</div>` : '';
+        $('exp-body').innerHTML = `
+            <div class="exp-card">
+                <h2>🏕️ Explorer's Tent</h2>
+                <div class="exp-rank">Explorer rank ${explorerRank()} · ${e.trips} trip${e.trips === 1 ? '' : 's'} · ${xpIn}/${EXPEDITION.xpPerRank} XP to the next rank
+                    <div class="xpbar"><i style="width:${xpIn}%"></i></div></div>
+                <div class="exp-dest">
+                    <div class="pic">${art('jackalope')}</div>
+                    <div><b>🏜️ Whispering Dunes</b>A wild jackalope lives out here. Follow its tracks to the right burrow, then win its trust.</div>
+                </div>
+                ${waiting}
+                <h3>Pack your bag</h3>
+                ${stepperRow('water', 'water', 'Water', `$${EXPEDITION.waterPrice} each · 1 per step, 2 on dunes`, packing.water)}
+                ${stepperRow('carrots', 'carrot', 'Carrots', `$${EXPEDITION.carrotPrice} each · jackalopes love them`, packing.carrots)}
+                <div class="pack-row">
+                    <span class="pic">${art('lantern')}</span>
+                    <div><b>Lantern</b><small>Clears the sandy fog 2 squares away instead of 1. Yours to keep.</small></div>
+                    ${e.lantern ? '<span class="owned">✓ Owned</span>' : `<button class="mini-btn" onclick="buyLantern()">$${EXPEDITION.lanternPrice}</button>`}
+                </div>
+                <div class="pack-row team">
+                    <span class="pic">🐾</span>
+                    <div><b>Team</b><small>Bringing up to 6 of your creatures comes in a later update. This trip, it's just you.</small></div>
+                    <span></span>
+                </div>
+                ${warnings.map(w => `<div class="exp-warn">${w}</div>`).join('')}
+                <button class="big-btn" ${state.money < cost ? 'disabled' : ''} onclick="setOff()">🧭 Set off · ${cost ? '$' + cost : 'Free'}</button>
+                <button class="big-btn secondary" onclick="closeExpedition()">Back to the park</button>
+                <div class="exp-note">The park pauses while you're away.${devFreeTrips ? ' <b>DEV: free trips on.</b>' : ''}</div>
+            </div>`;
+    }
+
+    function changePack(item, delta) {
+        const max = item === 'water' ? EXPEDITION.maxWater : EXPEDITION.maxCarrots;
+        packing[item] = clamp(packing[item] + delta, 0, max);
+        playSound('build');
+        renderPacking();
+    }
+
+    function buyLantern() {
+        if (state.money < EXPEDITION.lanternPrice) { playSound('error'); return; }
+        state.money -= EXPEDITION.lanternPrice;
+        state.explorer.lantern = true;
+        playSound('coin');
+        renderPacking();
+        updateUI();
+    }
+
+    function setOff() {
+        const cost = packCost();
+        if (state.money < cost) { playSound('error'); return; }
+        if (packing.water < 1) { playSound('error'); return; }
+        state.money -= cost;
+        state.explorer.tripCost = cost;          // refunded if the game closes mid-trip
+        saveGame(false);
+        exp = makeDesert();
+        exp.water = packing.water;
+        exp.carrots = packing.carrots;
+        exp.found = { glass: 0, fossil: 0 };
+        exp.phase = 'explore';
+        exp.bolts = 0;
+        exp.caught = null;
+        exp.enc = null;
+        exp.hint = '🐾 Find the jackalope\'s tracks. Fresher (darker) tracks mean you\'re getting close.';
+        revealAround();
+        renderExplore();
+        playSound('unlock');
+    }
+
+    /* ----- Making a new random desert -----
+       1. Put 3 burrows in the top half, spread apart.
+       2. Sprinkle cacti, rocks and dunes (never right next to the start).
+       3. Check every burrow can be reached. If not, try again with fewer obstacles.
+       4. Pick which burrow the jackalope is in, and lay a winding trail of tracks to it.
+       5. Add an oasis and some treasure. */
+    function makeDesert() {
+        const W = EXPEDITION.mapW, H = EXPEDITION.mapH;
+        const start = { x: Math.floor(W / 2), y: H - 1 };
+        for (let tries = 0; ; tries++) {
+            const obstacleRate = 0.15 * Math.max(0, 1 - tries / 40);
+            const cells = [];
+            for (let y = 0; y < H; y++) {
+                cells[y] = [];
+                for (let x = 0; x < W; x++) cells[y][x] = { type: 'sand', seen: false, track: null, treasure: null, g: rnd(3) };
+            }
+            const burrows = [];
+            for (let guard = 0; burrows.length < 3 && guard < 300; guard++) {
+                const b = { x: rnd(W), y: rnd(7) };
+                if (!burrows.some(o => cheb(o, b) < 3)) burrows.push(b);
+            }
+            if (burrows.length < 3) continue;
+            burrows.forEach(b => { cells[b.y][b.x].type = 'burrow'; });
+
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const c = cells[y][x];
+                if (c.type !== 'sand' || cheb({ x, y }, start) <= 1) continue;
+                const r = Math.random();
+                if (r < obstacleRate) c.type = Math.random() < 0.6 ? 'cactus' : 'rock';
+                else if (r < obstacleRate + 0.18) c.type = 'dune';
+            }
+            const d = { W, H, cells, start, burrows, pos: { ...start }, facing: 'right' };
+            const dist = desertDistances(d, start);
+            if (burrows.some(b => dist[b.y][b.x] === undefined)) continue;
+
+            d.home = burrows[rnd(3)];       // where the jackalope is hiding
+            layTrail(d, start);
+
+            // An oasis 4 to 9 steps from the start
+            const free = [];
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const c = cells[y][x];
+                if ((c.type === 'sand' || c.type === 'dune') && !c.track && cheb({ x, y }, start) > 1) free.push({ x, y, dist: dist[y][x] });
+            }
+            const oasisSpots = free.filter(p => p.dist >= 4 && p.dist <= 9);
+            if (oasisSpots.length) {
+                const o = oasisSpots[rnd(oasisSpots.length)];
+                cells[o.y][o.x].type = 'oasis';
+                free.splice(free.findIndex(p => p.x === o.x && p.y === o.y), 1);
+            }
+            // Treasure: 3 bits of desert glass, and a fossil half the time
+            const loot = ['glass', 'glass', 'glass'];
+            if (Math.random() < 0.5) loot.push('fossil');
+            loot.forEach(kind => {
+                const spots = free.filter(p => p.dist !== undefined && !cells[p.y][p.x].treasure && cells[p.y][p.x].type !== 'oasis');
+                if (!spots.length) return;
+                const p = spots[rnd(spots.length)];
+                cells[p.y][p.x].treasure = kind;
+            });
+            return d;
+        }
+    }
+
+    function walkable(c) { return c.type !== 'cactus' && c.type !== 'rock'; }
+    function stepCost(c) { return c.type === 'dune' ? 2 : 1; }
+
+    // How many steps from "from" to every square (undefined = can't get there)
+    function desertDistances(d, from) {
+        const dist = d.cells.map(row => row.map(() => undefined));
+        dist[from.y][from.x] = 0;
+        const queue = [from];
+        while (queue.length) {
+            const p = queue.shift();
+            for (const n of desertNeighbors(d, p)) {
+                if (dist[n.y][n.x] !== undefined || !walkable(d.cells[n.y][n.x])) continue;
+                dist[n.y][n.x] = dist[p.y][p.x] + 1;
+                queue.push(n);
+            }
+        }
+        return dist;
+    }
+
+    function desertNeighbors(d, p) {
+        return [[0, -1], [1, 0], [0, 1], [-1, 0]]
+            .map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy }))
+            .filter(n => n.x >= 0 && n.y >= 0 && n.x < d.W && n.y < d.H);
+    }
+
+    /* Lays paw tracks from "from" to the jackalope's burrow. Each square gets a random
+       "cost" so the trail wanders instead of going in a straight line (this is
+       Dijkstra's algorithm: always grow the cheapest route found so far). */
+    function layTrail(d, from) {
+        d.cells.forEach(row => row.forEach(c => { c.track = null; }));
+        const key = p => p.y * d.W + p.x;
+        const weight = d.cells.map(row => row.map(c => 1 + Math.random() * 3 + (c.type === 'dune' ? 1.5 : 0)));
+        const best = new Map([[key(from), 0]]);
+        const prev = new Map();
+        const open = [from];
+        while (open.length) {
+            open.sort((a, b) => best.get(key(a)) - best.get(key(b)));
+            const p = open.shift();
+            if (p.x === d.home.x && p.y === d.home.y) break;
+            for (const n of desertNeighbors(d, p)) {
+                if (!walkable(d.cells[n.y][n.x])) continue;
+                const cost = best.get(key(p)) + weight[n.y][n.x];
+                if (!best.has(key(n)) || cost < best.get(key(n))) {
+                    best.set(key(n), cost);
+                    prev.set(key(n), p);
+                    if (!open.some(o => o.x === n.x && o.y === n.y)) open.push(n);
+                }
+            }
+        }
+        // Walk back from the burrow to build the trail in order
+        const trail = [];
+        let p = d.home;
+        while (p && !(p.x === from.x && p.y === from.y)) { trail.unshift(p); p = prev.get(key(p)); }
+        trail.unshift(from);
+        // Tracks start a couple of squares out, with a few gaps (but never right before the burrow)
+        for (let i = 2; i < trail.length - 1; i++) {
+            if (i < trail.length - 3 && Math.random() < 0.2) continue;
+            const here = trail[i], next = trail[i + 1];
+            const c = d.cells[here.y][here.x];
+            if (c.type === 'burrow') continue;
+            const angle = { '0,-1': 0, '1,0': 90, '0,1': 180, '-1,0': 270 }[`${next.x - here.x},${next.y - here.y}`];
+            c.track = { angle, fresh: i / (trail.length - 1) };
+        }
+    }
+
+    function revealAround() {
+        const r = state.explorer.lantern ? 2 : 1;
+        const d = exp;
+        for (let y = d.pos.y - r; y <= d.pos.y + r; y++) for (let x = d.pos.x - r; x <= d.pos.x + r; x++) {
+            if (x >= 0 && y >= 0 && x < d.W && y < d.H) d.cells[y][x].seen = true;
+        }
+    }
+
+    /* ----- Drawing the desert ----- */
+    function renderExplore() {
+        const d = exp;
+        let cells = '';
+        for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++) {
+            cells += `<button class="dcell" id="dc-${x}-${y}" onclick="tapDesert(${x},${y})" aria-label="Desert square"></button>`;
+        }
+        $('exp-body').innerHTML = `
+            <div class="exp-top">
+                <div class="exp-stat" id="exp-water" title="Water">${art('water')}<b>0</b></div>
+                <div class="exp-stat" id="exp-carrots" title="Carrots">${art('carrot')}<b>0</b></div>
+                <div class="exp-stat" id="exp-loot" title="Treasure found">${art('glass')}<b>0</b></div>
+                <button class="exp-home" id="exp-home" onclick="headHome()">🏕️ Head home</button>
+            </div>
+            <div class="exp-hint" id="exp-hint"></div>
+            <div class="desert" id="desert">${cells}<div class="dkeeper" id="dkeeper">${art('keeper')}</div></div>
+            <div class="exp-dev">DEV:
+                <button onclick="devRevealDesert()">Reveal map</button>
+                <button onclick="devDesertWater()">+10 water</button>
+                <button onclick="devGoToBurrow()">Go to jackalope</button>
+            </div>`;
+        refreshExplore();
+    }
+
+    function refreshExplore() {
+        const d = exp;
+        if (!d || d.phase !== 'explore') return;
+        $('exp-water').querySelector('b').textContent = d.water;
+        $('exp-water').classList.toggle('low', d.water <= 3);
+        $('exp-carrots').querySelector('b').textContent = d.carrots;
+        $('exp-loot').querySelector('b').textContent = d.found.glass + d.found.fossil;
+        $('exp-home').classList.toggle('pulse', !!d.caught);
+        $('exp-hint').innerHTML = d.hint;
+        const dist = desertDistances(d, d.pos);
+        for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++) {
+            const c = d.cells[y][x];
+            const el = $(`dc-${x}-${y}`);
+            let cls = `dcell d-${c.type} g${c.g}`;
+            if (!c.seen) cls += ' fog';
+            else if (walkable(c) && dist[y][x] !== undefined) cls += ' reach';
+            if (c.checked) cls += ' checked';
+            if (c.used) cls += ' used';
+            let html = '';
+            if (c.type === 'cactus' || c.type === 'rock' || c.type === 'oasis' || c.type === 'burrow') html += art(c.type);
+            if (c.track) html += `<svg class="art paw" style="transform:rotate(${c.track.angle}deg);opacity:${(0.3 + c.track.fresh * 0.7).toFixed(2)}"><use href="#art-paw"/></svg>`;
+            if (c.treasure) html += art(c.treasure, 'treasure');
+            if (el.className !== cls) el.className = cls;
+            if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+        }
+        const k = $('dkeeper');
+        k.style.setProperty('--x', d.pos.x);
+        k.style.setProperty('--y', d.pos.y);
+        k.classList.toggle('flip', d.facing === 'left');
+    }
+
+    function setHint(text) {
+        exp.hint = text;
+        if ($('exp-hint')) $('exp-hint').innerHTML = text;
+    }
+
+    /* ----- Walking -----
+       Tap any square you can see. The Keeper walks there one step at a time
+       (shortest route through squares you've already seen), drinking water as they go. */
+    function tapDesert(x, y) {
+        const d = exp;
+        if (!d || d.phase !== 'explore' || d.walking) return;
+        const c = d.cells[y][x];
+        if (x === d.pos.x && y === d.pos.y) {
+            if (c.type === 'burrow') arriveAtBurrow(x, y);
+            return;
+        }
+        if (!c.seen || !walkable(c)) {
+            playSound('error');
+            setHint(!c.seen ? '🌫️ Too foggy to see. Walk closer first.' : `${c.type === 'cactus' ? '🌵 Ouch! Cacti' : '🪨 Rocks'} block the way.`);
+            return;
+        }
+        const route = desertRoute(d, d.pos, { x, y });
+        if (!route) { playSound('error'); setHint("🚫 You can't find a way there yet."); return; }
+        walkRoute(route);
+    }
+
+    // Shortest route through squares the Keeper has already seen
+    function desertRoute(d, from, to) {
+        const key = p => `${p.x},${p.y}`;
+        const prev = new Map([[key(from), null]]);
+        const queue = [from];
+        while (queue.length) {
+            const p = queue.shift();
+            if (p.x === to.x && p.y === to.y) break;
+            for (const n of desertNeighbors(d, p)) {
+                const c = d.cells[n.y][n.x];
+                if (prev.has(key(n)) || !c.seen || !walkable(c)) continue;
+                prev.set(key(n), p);
+                queue.push(n);
+            }
+        }
+        if (!prev.has(key(to))) return null;
+        const route = [];
+        for (let p = to; p && key(p) !== key(from); p = prev.get(key(p))) route.unshift(p);
+        return route;
+    }
+
+    function walkRoute(route) {
+        const d = exp;
+        d.walking = true;
+        $('dkeeper').classList.add('walking');
+        let i = 0;
+        const stop = () => {
+            clearInterval(expWalkTimer);
+            d.walking = false;
+            if ($('dkeeper')) $('dkeeper').classList.remove('walking');
+        };
+        const takeStep = () => {
+            if (exp !== d || d.phase !== 'explore') { stop(); return; }
+            const next = route[i++];
+            if (!next) { stop(); refreshExplore(); return; }
+            const c = d.cells[next.y][next.x];
+            const cost = stepCost(c);
+            if (d.water < cost) { stop(); finishTrip('rescue'); return; }
+            d.water -= cost;
+            if (next.x !== d.pos.x) d.facing = next.x > d.pos.x ? 'right' : 'left';
+            d.pos = { x: next.x, y: next.y };
+            revealAround();
+            if (stepEvents(c, next)) { stop(); refreshExplore(); return; }
+            refreshExplore();
+        };
+        takeStep();
+        expWalkTimer = setInterval(takeStep, 190);
+    }
+
+    // Things that happen when you step on a square. Returns true to stop walking.
+    function stepEvents(c, p) {
+        const d = exp;
+        if (c.treasure) {
+            d.found[c.treasure]++;
+            setHint(c.treasure === 'fossil' ? '🦴 A fossil! A museum will pay well for this.' : '✨ Desert glass! It sparkles like a jewel.');
+            c.treasure = null;
+            playSound('coin');
+            return true;
+        }
+        if (c.type === 'oasis' && !c.used) {
+            c.used = true;
+            d.water += EXPEDITION.oasisWater;
+            setHint(`🌴 An oasis! You refill your water (+${EXPEDITION.oasisWater}).`);
+            playSound('unlock');
+            return true;
+        }
+        if (c.type === 'burrow') {
+            arriveAtBurrow(p.x, p.y);
+            return true;
+        }
+        if (d.water === 0) setHint('⚠️ Out of water! One more step and you\'ll need rescuing.');
+        else if (d.water <= 3) setHint(`💧 Only ${d.water} water left. Find the oasis or head home soon.`);
+        else if (c.track) setHint(c.track.fresh > 0.7 ? '🐾 These tracks are really fresh. It\'s close!' : '🐾 Tracks! Follow the way the toes point.');
+        return false;
+    }
+
+    function arriveAtBurrow(x, y) {
+        const d = exp;
+        const c = d.cells[y][x];
+        if (d.home && d.home.x === x && d.home.y === y && !d.caught) {
+            startEncounter();
+            return;
+        }
+        c.checked = true;
+        playSound('clear');
+        setHint(d.caught ? '🕳️ An empty burrow. Your jackalope is safe in the carrier.'
+            : !d.home ? '🕳️ Empty. The jackalope has gone for today. Head home and try again tomorrow.'
+            : '🕳️ Just an empty burrow. Look for fresher tracks!');
+        refreshExplore();
+    }
+
+    /* ----- Encounter: befriending the jackalope -----
+       Trust (fill it to win) and Nerve (fill it and it bolts).
+       Its mood each turn hints at what will work:
+         curious  (ears up)        humming works well
+         sniffing (nose twitching) carrots work extra well
+         nervous  (thumping)       go slow: sit still */
+    const MOODS = {
+        curious:  { icon: '👂', text: '<b>Ears up.</b> It\'s curious about you.' },
+        sniffing: { icon: '👃', text: '<b>Nose twitching.</b> It can smell your carrots!' },
+        nervous:  { icon: '💢', text: '<b>Thump, thump!</b> It\'s nervous. Don\'t rush it.' }
+    };
+
+    function startEncounter() {
+        const d = exp;
+        d.phase = 'encounter';
+        if (!d.enc) {
+            d.enc = { trust: d.trustCarry || 0, nerve: 15, mood: 'curious', msg: 'A twitchy nose and two little antlers poke out of the burrow...' };
+            d.trustCarry = 0;
+        } else {
+            d.enc.msg = 'The jackalope peeks out again. It remembers you.';
+        }
+        d.enc.mood = pickMood();
+        playSound('creature');
+        renderEncounter();
+    }
+
+    function pickMood() {
+        const e = exp.enc;
+        const r = Math.random();
+        if (e.nerve >= 60) return r < 0.6 ? 'nervous' : r < 0.85 ? 'curious' : 'sniffing';
+        if (r < 0.45) return 'curious';
+        if (r < 0.75 && exp.carrots > 0) return 'sniffing';
+        return r < 0.8 ? 'curious' : 'nervous';
+    }
+
+    function renderEncounter(anim = null) {      // null = first look (card slides in); '' or 'shake' = after an action
+        const d = exp, e = d.enc;
+        const m = MOODS[e.mood];
+        $('exp-body').innerHTML = `
+            <div class="exp-card ${anim === null ? '' : 'still'}">
+                <h2>🐇 A wild jackalope!</h2>
+                <div class="enc-scene ${anim || ''}">
+                    <div class="enc-burrow">${art('burrow')}</div>
+                    <div class="enc-jack mood-${e.mood}" id="enc-jack">${art('jackalope')}<span class="enc-bubble">${m.icon}</span></div>
+                </div>
+                <div class="enc-mood">${m.text}</div>
+                <div class="meter trust"><span>💛 Trust</span><div><i style="width:${e.trust}%"></i></div><b>${Math.round(e.trust)}</b></div>
+                <div class="meter nerve"><span>💨 Nerve</span><div><i style="width:${e.nerve}%"></i></div><b>${Math.round(e.nerve)}</b></div>
+                <div class="enc-msg">${e.msg}</div>
+                <div class="enc-actions">
+                    <button onclick="encAct('carrot')" ${d.carrots ? '' : 'disabled'}>🥕 Offer a carrot<small>${d.carrots} left · big trust</small></button>
+                    <button onclick="encAct('sit')">🤫 Sit still<small>Safe · calms it down</small></button>
+                    <button onclick="encAct('hum')">🎵 Hum a tune<small>A gamble</small></button>
+                    <button class="finish" onclick="encAct('reach')">🤲 Reach out<small>Catch it! Needs high trust</small></button>
+                    <button disabled>🥊 Spar<small>Needs a team (coming soon)</small></button>
+                    <button onclick="leaveEncounter()">↩️ Back away<small>Return to the map</small></button>
+                </div>
+                <div class="exp-dev">DEV: <button onclick="devFullTrust()">Trust 100</button></div>
+            </div>`;
+    }
+
+    function encAct(action) {
+        const d = exp, e = d.enc;
+        if (!e || d.phase !== 'encounter') return;
+        const mood = e.mood;
+        let anim = '';
+        if (action === 'carrot') {
+            if (!d.carrots) return;
+            d.carrots--;
+            const gain = mood === 'sniffing' ? 35 : 22;
+            e.trust += gain; e.nerve -= 10;
+            e.msg = mood === 'sniffing' ? `🥕 Crunch crunch! It gobbles the carrot. <b>+${gain} trust</b>` : `🥕 It nibbles the carrot. <b>+${gain} trust</b>`;
+            playSound('coin');
+        } else if (action === 'sit') {
+            const gain = mood === 'nervous' ? 8 : 12;
+            e.trust += gain; e.nerve -= 18;
+            e.msg = `🤫 You sit very still. It relaxes a little. <b>+${gain} trust</b>`;
+            playSound('build');
+        } else if (action === 'hum') {
+            const chance = mood === 'curious' ? 0.8 : mood === 'sniffing' ? 0.55 : 0.25;
+            if (Math.random() < chance) {
+                e.trust += 25; e.nerve -= 5;
+                e.msg = '🎵 Its ears swivel toward your tune. It loves it! <b>+25 trust</b>';
+                playSound('unlock');
+            } else {
+                e.nerve += 30;
+                e.msg = '🎵 Eek! It does NOT like that tune. <b>+30 nerve</b>';
+                playSound('error'); anim = 'shake';
+            }
+        } else if (action === 'reach') {
+            let chance = e.trust / 100 + (mood === 'curious' ? 0.15 : mood === 'nervous' ? -0.25 : 0);
+            if (Math.random() < chance) { befriended(); return; }
+            e.nerve += 35; e.trust -= 10;
+            e.msg = '🤲 Too soon! It hops back into the burrow. <b>+35 nerve</b>';
+            playSound('error'); anim = 'shake';
+        }
+        if (action !== 'sit') e.nerve += 6;          // it gets antsy the longer this takes
+        e.trust = clamp(e.trust, 0, 100);
+        e.nerve = clamp(e.nerve, 0, 100);
+        if (e.trust >= 100) { befriended(); return; }
+        if (e.nerve >= 100) { bolt(); return; }
+        e.mood = pickMood();
+        renderEncounter(anim || '');
+    }
+
+    function leaveEncounter() {
+        exp.phase = 'explore';
+        renderExplore();
+        setHint('↩️ You back away quietly. Tap the burrow to try again.');
+    }
+
+    // Nerve full: it runs to another burrow (or is gone for the day)
+    function bolt() {
+        const d = exp;
+        d.bolts++;
+        const trust = d.enc.trust;
+        d.enc = null;
+        d.phase = 'explore';
+        d.cells[d.pos.y][d.pos.x].checked = true;
+        playSound('error');
+        if (d.bolts > EXPEDITION.maxBolts) {
+            d.home = null;
+            d.cells.forEach(row => row.forEach(c => { c.track = null; }));
+            renderExplore();
+            setHint('💨 Zoom! It vanished into the dunes for good today. Grab any treasure and head home.');
+            return;
+        }
+        const others = d.burrows.filter(b => !(b.x === d.pos.x && b.y === d.pos.y));
+        d.home = others[rnd(others.length)];
+        d.cells[d.home.y][d.home.x].checked = false;
+        layTrail(d, d.pos);
+        d.trustCarry = Math.floor(trust / 2);
+        renderExplore();
+        setHint('💨 Zoom! It bolted to another burrow. Follow the fresh tracks!');
+    }
+
+    function befriended() {
+        const d = exp;
+        d.phase = 'naming';
+        d.golden = Math.random() < EXPEDITION.goldenChance;
+        const name = JACKALOPE_NAMES[rnd(JACKALOPE_NAMES.length)];
+        playSound('unlock');
+        $('exp-body').innerHTML = `
+            <div class="exp-card" style="text-align:center">
+                <h2>💛 It trusts you!</h2>
+                <div class="result-hero ${d.golden ? 'golden' : ''}">${art('jackalope')}</div>
+                <div style="font-size:14px;color:var(--muted)">${d.golden
+                    ? '✨ Wow, a rare <b>Golden-Antler Jackalope</b>! Guests will love it (+50% appeal).'
+                    : 'A wild <b>Dune Jackalope</b>. Guests love creatures from the wild (+25% appeal).'}</div>
+                <h3>Give it a name</h3>
+                <input id="catch-name" class="name-input" maxlength="14" value="${name}" autocomplete="off">
+                <button class="big-btn" onclick="nameCatch()">🐇 Into the carrier</button>
+            </div>`;
+    }
+
+    function nameCatch() {
+        const d = exp;
+        const raw = ($('catch-name').value || '').trim().replace(/[<>&"]/g, '');
+        d.caught = { species: 'Jackalope', nickname: raw || 'Dusty', golden: !!d.golden };
+        d.enc = null;
+        d.cells[d.pos.y][d.pos.x].checked = true;
+        d.cells.forEach(row => row.forEach(c => { c.track = null; }));
+        d.phase = 'explore';
+        renderExplore();
+        setHint(`🐇 ${d.caught.nickname} is snug in your carrier. Head home whenever you're ready!`);
+    }
+
+    /* ----- Coming home ----- */
+    function headHome() {
+        if (!exp || exp.walking) return;
+        finishTrip('home');
+    }
+
+    function finishTrip(how) {
+        clearInterval(expWalkTimer);
+        const d = exp;
+        let { glass, fossil } = d.found;
+        if (how === 'rescue') { glass = Math.floor(glass / 2); fossil = Math.floor(fossil / 2); }
+        const coins = glass * EXPEDITION.glassValue + fossil * EXPEDITION.fossilValue;
+        if (coins) earnMoney(coins);
+
+        const rankBefore = explorerRank();
+        const xp = EXPEDITION.xpTrip + (d.caught ? EXPEDITION.xpCatch : 0) + (glass + fossil) * EXPEDITION.xpTreasure;
+        state.explorer.xp += xp;
+        state.explorer.trips++;
+        state.explorer.tripCost = 0;
+        const rankUp = explorerRank() > rankBefore;
+
+        let firstCatch = false;
+        if (d.caught) {
+            firstCatch = state.caughtSpecies.size === 0;
+            state.carrier.push(d.caught);
+            state.caughtSpecies.add(d.caught.species);
+            checkCreatureUnlocks();
+        }
+        d.phase = 'result';
+        saveGame(false);
+
+        const rows = [];
+        if (d.caught) rows.push(`<div class="result-row"><span class="pic">${art('jackalope')}</span><div><b>${d.caught.nickname} the ${d.caught.golden ? 'Golden-Antler' : 'Dune'} Jackalope</b>Waiting in the carrier</div><span class="val">🐇</span></div>`);
+        if (glass) rows.push(`<div class="result-row"><span class="pic">${art('glass')}</span><div><b>Desert glass × ${glass}</b>Sold at the gift shop</div><span class="val">+$${glass * EXPEDITION.glassValue}</span></div>`);
+        if (fossil) rows.push(`<div class="result-row"><span class="pic">${art('fossil')}</span><div><b>Fossil × ${fossil}</b>Sold to the museum</div><span class="val">+$${fossil * EXPEDITION.fossilValue}</span></div>`);
+        rows.push(`<div class="result-row"><span class="pic">🎖️</span><div><b>Explorer XP</b>${rankUp ? `Rank up! You're now rank ${explorerRank()}.` : `Rank ${explorerRank()}`}</div><span class="val">+${xp}</span></div>`);
+
+        const title = how === 'rescue' ? '🐫 Rescued!' : d.caught ? '🎉 Back with a new friend!' : '🏕️ Back at the park';
+        const intro = how === 'rescue'
+            ? 'You ran out of water. A friendly camel caravan carried you home, but half your treasure fell out on the way.'
+            : d.caught ? 'What a trip! Build it a cozy pen (6+ squares) and guests will come running.' : 'No jackalope this time, but the dunes will still be there tomorrow.';
+        const unlockNote = firstCatch ? '<div class="exp-warn">🔓 Your first catch! <b>Gnomes</b> and <b>Jackalopes</b> can now be bought in the shop too.</div>' : '';
+        const nextBtn = d.caught
+            ? `<button class="big-btn" onclick="closeExpedition(); startPlacingCatch()">🐇 Place ${d.caught.nickname} in a pen</button>`
+            : '<button class="big-btn" onclick="closeExpedition()">Back to the park</button>';
+        $('exp-body').innerHTML = `
+            <div class="exp-card">
+                <h2>${title}</h2>
+                <div style="font-size:14px;color:var(--muted)">${intro}</div>
+                ${rows.join('')}
+                ${unlockNote}
+                ${nextBtn}
+            </div>`;
+        playSound(how === 'rescue' ? 'error' : 'unlock');
+    }
+
+    /* ----- Placing a caught creature in the park ----- */
+    function updateCatchPill() {
+        const pill = $('catch-pill');
+        if (!pill) return;
+        const next = state.carrier[0];
+        if (!next || expeditionOpen) { pill.classList.remove('show', 'placing'); placingCatch = false; return; }
+        pill.classList.add('show');
+        pill.classList.toggle('placing', placingCatch);
+        pill.innerHTML = placingCatch
+            ? `${art('jackalope')} Tap a square inside a pen for ${next.nickname} · <u>Cancel</u>`
+            : `${art('jackalope')} Place ${next.nickname}${state.carrier.length > 1 ? ` (+${state.carrier.length - 1})` : ''}`;
+    }
+
+    function startPlacingCatch() {
+        if (!state.carrier.length) return;
+        placingCatch = true;
+        updateCatchPill();
+        logMessage(`🐇 Tap a square inside a fenced pen to let ${state.carrier[0].nickname} out.`);
+    }
+
+    function tapCatchPill() {
+        if (placingCatch) { placingCatch = false; updateCatchPill(); return; }
+        startPlacingCatch();
+    }
+
+    function placeCaught(x, y) {
+        const tile = state.grid[y][x];
+        const wild = state.carrier[0];
+        const def = CREATURES.find(c => c.name === wild.species);
+        if (['fence', 'pengate', 'tent', 'restroom', 'entrance', 'broken'].includes(tile.type)) {
+            spawnFloatingText(x, y, 'Blocked!', '#ef4444');
+            playSound('error');
+            return;
+        }
+        const creature = {
+            id: nextEntityId++, name: def.name, emoji: def.emoji, upkeep: def.upkeep,
+            x, y, facing: 'left', hunger: 15, hatchIn: 0, stress: 0,
+            isEnclosed: false, enclosureTiles: [],
+            wild: true, nickname: wild.nickname, golden: !!wild.golden
+        };
+        creature.appeal = wildAppeal(def, creature);
+        state.carrier.shift();
+        placingCatch = false;
+        state.creatures.push(creature);
+        createCreatureDOM(creature);
+        evaluateCreatureEnclosure(creature);
+        updateHabitats();
+        spawnFloatingText(x, y, `🐇 ${creature.nickname}!`, '#f59e0b');
+        playSound('creature');
+        if (!creature.isEnclosed) logMessage(`❗ ${creature.nickname} isn't fenced in! Surround it with Fences.`);
+        else if (creature.comfort !== 'ok') logMessage(comfortAdvice(creature));
+        else logMessage(`🏡 ${creature.nickname} hops around its new home.${state.parkOpen ? '' : ' Make sure guests can see it from a path, and your park will open!'}`);
+        updateCatchPill();
+        updateGoalPill();
+        updateUI();
+        saveGame(false);
+    }
+
+    /* ----- Grand opening: guests only come once there's a creature to see ----- */
+    function creatureOnShow() {
+        const seen = computeVisibleTiles(GUEST_RULES.viewRange);
+        return state.creatures.some(c => c.isEnclosed && !(c.hatchIn > 0) && c.enclosureTiles.some(p => seen.has(`${p.x},${p.y}`)));
+    }
+
+    function checkGrandOpening() {
+        if (state.parkOpen || !creatureOnShow()) return false;
+        state.parkOpen = true;
+        renderTile(ENTRANCE_POS.x, ENTRANCE_POS.y);
+        playSound('unlock');
+        logMessage('🎉 Grand opening! Guests can see a creature from the path, so the gates are open.');
+        updateGoalPill();
+        return true;
+    }
+
+    function goalPillTap() {
+        if (!state.parkOpen) {
+            if (state.creatures.length || state.carrier.length) toggleHelpModal(true);
+            else openExpedition();
+            return;
+        }
+        toggleParkModal(true);
+    }
+
+    /* ----- Dev tools for expeditions ----- */
+    function devToggleFreeTrips() {
+        devFreeTrips = !devFreeTrips;
+        $('dev-free-trips').classList.toggle('on', devFreeTrips);
+        devDone(devFreeTrips ? '🏕️ Expedition supplies are free' : '🏕️ Supplies cost money again');
+    }
+    function devOpenTent() {
+        toggleDevMenu(false);
+        if (menuOpen) closeMainMenu();
+        openExpedition();
+    }
+    function devGiveJackalope() {
+        state.carrier.push({ species: 'Jackalope', nickname: JACKALOPE_NAMES[rnd(JACKALOPE_NAMES.length)], golden: Math.random() < EXPEDITION.goldenChance });
+        state.caughtSpecies.add('Jackalope');
+        checkCreatureUnlocks();
+        updateCatchPill();
+        devDone('🐇 A jackalope is in your carrier');
+    }
+    function devRevealDesert() {
+        if (!exp) return;
+        exp.cells.forEach(row => row.forEach(c => { c.seen = true; }));
+        refreshExplore();
+    }
+    function devDesertWater() {
+        if (!exp) return;
+        exp.water += 10;
+        refreshExplore();
+    }
+    function devGoToBurrow() {
+        if (!exp || !exp.home || exp.walking) return;
+        exp.pos = { ...exp.home };
+        revealAround();
+        refreshExplore();
+        startEncounter();
+    }
+    function devFullTrust() {
+        if (!exp || !exp.enc) return;
+        exp.enc.trust = 100;
+        befriended();
     }
 
     if (document.readyState === 'loading') {
