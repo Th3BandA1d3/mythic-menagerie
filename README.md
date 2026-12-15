@@ -23,6 +23,7 @@ Open `index.html` in any modern browser. You don't need to install anything.
 
 ## Growing your park
 
+- **Fern, the head ranger,** gives every new park a guided tour: building a path, a fenced pen with a gate and a trough, the desert expedition, letting your jackalope out, and looking after it. She highlights each button and draws glowing squares where to build. Tap **–** to tuck her away, **End tour** to stop, or replay the tour any time from **❓ Help** or the main menu. Parks saved before Fern arrived don't get the tour automatically.
 - A new park starts with **$1,500**, no creatures and no guests. Guests start coming once they can see a creature from a path (the gate shows **Opening soon** until then).
 - Your first creature comes from an **expedition**. Tap the 🏕️ **Explorer's Tent** next to the gate, pack water and carrots, and explore the **Whispering Dunes**: follow paw tracks to the right burrow, then win the jackalope's 💛 trust before its 💨 nerve runs out. Wild creatures get +25% appeal (rare Golden-Antler ones +50%) and you get to name them.
 - Your first catch unlocks **Gnomes** and **Jackalopes** in the shop. Other creatures **unlock** as your ⭐ rating and total guests grow (tap a locked 🔒 creature to see what it needs, or check **Goals** in the 💾 menu).
