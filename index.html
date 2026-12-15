@@ -936,7 +936,7 @@
         }
         #help-modal.show { display: flex; }
         /* The Park menu (save / new park) uses the same window style as Help */
-        #park-modal, #robot-modal, #land-modal, #rating-modal {
+        #park-modal, #robot-modal, #land-modal, #rating-modal, #creature-modal {
             position: fixed; inset: 0;
             z-index: 100;
             display: none;
@@ -945,7 +945,43 @@
             background: rgba(10, 20, 14, 0.6);
             backdrop-filter: blur(3px);
         }
-        #park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show { display: flex; }
+        #park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show, #creature-modal.show { display: flex; }
+        /* Tap a creature: its card, with a Sell button */
+        .cc-head { display: flex; gap: 12px; align-items: center; }
+        .cc-pic { width: 72px; height: 72px; flex: none; border-radius: 16px; background: var(--cream); border: 2px solid var(--parchment-edge); display: grid; place-items: center; }
+        .cc-pic .art { width: 58px; height: 58px; }
+        .cc-head h2 { margin: 0; }
+        .cc-sub { font-size: 13px; color: var(--muted); }
+        .cc-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+        .cc-tags span { background: var(--cream); border-radius: 8px; padding: 2px 7px; font-size: 12px; font-weight: 700; color: var(--ink); }
+        .cc-tags .m { background: #dbeafe; color: #1e4f8a; }
+        .cc-tags .f { background: #fce1ef; color: #9b2c63; }
+        .cc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+        .cc-stats div { background: #fff; border: 2px solid var(--parchment-edge); border-radius: 12px; padding: 6px 10px; font-size: 12px; color: var(--muted); }
+        .cc-stats b { display: block; font-size: 15px; color: var(--ink); }
+        .cc-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+        .cc-comfort { margin-top: 10px; background: #fff; border: 2px solid var(--parchment-edge); border-radius: 12px; padding: 8px 10px; }
+        .cc-overall { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+        .cc-overall b { color: var(--ink); font-size: 14px; }
+        .cc-bar { display: grid; grid-template-columns: 82px 1fr; align-items: center; column-gap: 8px; margin-top: 5px; font-size: 13px; font-weight: 700; color: var(--ink); }
+        .cc-bar i { height: 10px; border-radius: 6px; background: #eee6d3; overflow: hidden; display: block; }
+        .cc-bar i b { display: block; height: 100%; border-radius: 6px; transition: width .4s; }
+        .cc-bar small { grid-column: 2; font-size: 11px; font-weight: 600; color: var(--muted); }
+        /* ----- Ponds ----- */
+        .tile.pond .water {
+            position: absolute; z-index: 1;
+            background: #4aa6d8;
+            border: 0 solid #a8855a;
+        }
+        .tile.pond .lily {
+            position: absolute; z-index: 2; left: 9px; top: 12px; width: 13px; height: 10px; border-radius: 50%;
+            background: #5fb35f; border: 1.5px solid #2b6b33; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 55%, 50% 50%, 0 45%);
+        }
+        .tile.pond .ripple {
+            position: absolute; z-index: 2; left: 18px; top: 18px; width: 10px; height: 5px; border-radius: 50%;
+            border: 1.5px solid rgba(255,255,255,0.7); animation: ripple 3s infinite ease-out;
+        }
+        @keyframes ripple { 0% { transform: scale(0.3); opacity: 0.9; } 100% { transform: scale(2.2); opacity: 0; } }
         .stat.tappable { cursor: pointer; }
         .stat.tappable:active { transform: translateY(1px); }
         .big-stars { text-align: center; font-family: var(--font-fun); font-size: 40px; font-weight: 700; color: var(--gold-dark); margin: 4px 0 2px; }
@@ -1718,6 +1754,67 @@
         .mode-toggle button#mode-work.active { background: #2f7fb8; }   /* blue = "doing chores, not building" */
         #viewport.mode-work { cursor: pointer; }
         #toolbar.resting .tool { opacity: 0.6; }
+
+
+        /* ----- Captive breeding: M/F badges, nest eggs, incubators ----- */
+        .creature .sex {
+            position: absolute; left: 2px; bottom: 2px; z-index: 3;
+            width: 12px; height: 12px; border-radius: 50%;
+            font: 800 9px/12px system-ui, sans-serif; font-style: normal; text-align: center; color: #fff;
+            border: 1.5px solid #2b2140; pointer-events: none;
+        }
+        .creature .sex.m { background: #3b82c4; }
+        .creature .sex.f { background: #e0559a; }
+        .creature.egg .sex { display: none; }
+        .creature.bred .sprite { filter: drop-shadow(0 0 4px rgba(255, 150, 200, 0.9)); }
+        .nest-egg { cursor: pointer; }
+        .nest-egg .sprite { animation: wobble 1.6s infinite ease-in-out; }
+        .nest-egg .sprite .art { width: 22px; height: 22px; margin-top: 8px; }
+        .nest-egg::before {
+            content: ''; position: absolute; left: 7px; right: 7px; bottom: 4px; height: 10px;
+            border-radius: 50%; background: #d9b26a; border: 2px solid #9a6b2e;   /* a little straw nest */
+        }
+        .keeper .carry { display: none; position: absolute; right: 1px; top: 14px; z-index: 3; width: 14px; height: 14px; }
+        .keeper .carry .art { width: 14px; height: 14px; }
+        .keeper.carrying .carry { display: block; }
+        .tile.incubator { cursor: pointer; }
+        .incu { position: absolute; inset: -4px 1px 4px 1px; z-index: 2; filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)); }
+        .incu > .art { width: 100%; height: 100%; }
+        .incu.warm::after {
+            content: ''; position: absolute; left: 22%; right: 22%; top: 20%; bottom: 38%; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 190, 90, 0.55), rgba(255, 190, 90, 0) 70%);
+            animation: incuGlow 1.8s infinite ease-in-out; pointer-events: none;
+        }
+        @keyframes incuGlow { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+        .incu-egg, .incu-baby { position: absolute; left: 32%; right: 32%; top: 26%; bottom: 36%; }
+        .incu-egg .art, .incu-baby .art { width: 100%; height: 100%; }
+        .incu-egg { animation: wobble 0.9s infinite ease-in-out; }
+        .incu-baby { left: 24%; right: 24%; top: 18%; bottom: 32%; animation: bob 1s infinite ease-in-out; }
+        .incu-meter i { background: #f2b84b; }
+        .incu-sign {
+            position: absolute; left: 50%; top: -13px; transform: translateX(-50%) rotate(-3deg); z-index: 5;
+            background: #fff6dc; color: #c2410c; border: 2px solid #c2410c; border-radius: 6px;
+            font: 800 8px/1 system-ui, sans-serif; padding: 2px 4px; white-space: nowrap;
+            animation: bob 1.2s infinite ease-in-out;
+        }
+        /* ----- Destination cards and the Mossglen Woods look ----- */
+        #expedition.woods { background: radial-gradient(ellipse at 20% 108%, #3f7a45 0 30%, transparent 31%), radial-gradient(ellipse at 85% 112%, #2f6a3a 0 34%, transparent 35%), linear-gradient(180deg, #5d8f6a 0%, #8cc08f 45%, #6fa36f 100%); }
+        button.exp-dest { width: 100%; text-align: left; margin-top: 6px; font: inherit; cursor: pointer; opacity: .75; }
+        button.exp-dest.chosen { opacity: 1; box-shadow: 0 0 0 3px #c98a1b; }
+        button.exp-dest.locked { filter: grayscale(.8); opacity: .55; cursor: default; }
+        button.exp-dest.woods { background: linear-gradient(135deg, #d8f0c8, #9fd39a); border-color: #6fb36a; color: #2f5a2a; }
+        button.exp-dest.woods b { color: #234431; }
+        .desert.woods { background: #3f7a45; border-color: #2f5a2a; }
+        .desert.woods .dcell.d-sand { background: radial-gradient(circle at 30% 30%, #8fcf7a, #6fb35e); }
+        .desert.woods .dcell.d-sand.g1 { background: radial-gradient(circle at 70% 60%, #86c872, #66aa58); }
+        .desert.woods .dcell.d-sand.g2 { background: radial-gradient(circle at 40% 80%, #94d47f, #70b45f); }
+        .desert.woods .dcell.d-dune { background: radial-gradient(circle at 30% 40%, #3f7a45 0 3px, transparent 4px), radial-gradient(circle at 70% 70%, #3f7a45 0 3px, transparent 4px), repeating-linear-gradient(45deg, #5a9a4c 0 4px, #6fb35e 4px 8px); }
+        .desert.woods .dcell.d-cactus, .desert.woods .dcell.d-rock, .desert.woods .dcell.d-burrow { background: radial-gradient(circle at 40% 40%, #86c872, #62a654); }
+        .desert.woods .dcell.d-oasis { background: radial-gradient(circle at 50% 60%, #a8e0ef, #6fb35e 75%); }
+        .desert.woods .dcell .paw { animation: twinkle 1.8s ease-in-out infinite; }
+        .desert.woods .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #44704a, #2f5a36); }
+        .enc-scene.woods { background: radial-gradient(ellipse at 50% 118%, #4f9a52 0 45%, transparent 46%), linear-gradient(180deg, #b8e3c0, #7cc08a); }
+        .enc-actions button .art { width: 18px; height: 18px; vertical-align: -3px; }
     </style>
 </head>
 <body>
@@ -1991,6 +2088,17 @@
 </symbol>
 
 <!-- Egg: base and spot colors come from each creature (--egg, --spot) -->
+<symbol id="art-incubator" viewBox="0 0 64 64">
+    <rect x="9" y="40" width="46" height="17" rx="3" fill="#b9773e" stroke="#2b2140" stroke-width="2.5"/>
+    <path d="M11 46 H53" stroke="#8a5428" stroke-width="2"/>
+    <circle cx="18" cy="51" r="2.4" fill="#ffd34d" stroke="#2b2140" stroke-width="1.3"/>
+    <rect x="25" y="49" width="16" height="4" rx="2" fill="#7a4a22"/>
+    <ellipse cx="32" cy="38" rx="15" ry="4.5" fill="#e2b56b" stroke="#9a6b2e" stroke-width="1.5"/>
+    <path d="M13 40 C13 22 21 12 32 12 C43 12 51 22 51 40 Z" fill="#cdeefc" fill-opacity=".55" stroke="#2b2140" stroke-width="2.5"/>
+    <path d="M19 24 C21 18 25 15 28 14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>
+    <rect x="27" y="5" width="10" height="8" rx="2.5" fill="#e5484d" stroke="#2b2140" stroke-width="2"/>
+    <circle cx="32" cy="9" r="1.6" fill="#ffe08a"/>
+</symbol>
 <symbol id="art-egg" viewBox="0 0 64 64">
     <path d="M32 7 C44 7 52 27 52 40 C52 52 43 58 32 58 C21 58 12 52 12 40 C12 27 20 7 32 7 Z" fill="var(--egg, #fff3d6)" stroke="#2b2140" stroke-width="2.5"/>
     <g fill="var(--spot, #f2b84b)">
@@ -2143,6 +2251,15 @@
 </symbol>
 
 <!-- Meat tool icon: a stone tray of drumsticks (for Yeti, Imp and Dragon) -->
+<symbol id="art-pond" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="38" rx="26" ry="17" fill="#c9a36a" stroke="#2b2140" stroke-width="2.5"/>
+    <ellipse cx="32" cy="37" rx="21" ry="12.5" fill="#4aa6d8"/>
+    <ellipse cx="26" cy="33" rx="9" ry="4" fill="#8fd3f4"/>
+    <path d="M38 40 c3 -2 7 -2 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M40 31 a5 3.5 0 1 0 0.1 0 Z" fill="#5fb35f" stroke="#2b6b33" stroke-width="1.5"/>
+    <circle cx="14" cy="27" r="3.5" fill="#8a8a8a" stroke="#2b2140" stroke-width="1.5"/>
+    <path d="M50 22 v-10 M53 24 v-8" stroke="#3f8f3a" stroke-width="2.5" stroke-linecap="round"/>
+</symbol>
 <symbol id="art-meat" viewBox="0 0 64 64">
     <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
         <path d="M20 26 L12 12" stroke-width="7"/><path d="M20 26 L12 12" stroke="#fff6e8" stroke-width="2.5"/>
@@ -2384,6 +2501,59 @@
     <path d="M45.5 55.5 L50 51" stroke="#c98a1b" stroke-width="1"/>
 </symbol>
 
+<!-- ===== Mossglen Woods drawings ===== -->
+<symbol id="art-tree" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="58" rx="18" ry="4" fill="#000" opacity=".18"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M28 58 V40 H36 V58 Z" fill="#7a4a1c"/>
+        <circle cx="32" cy="24" r="18" fill="#2f7a4a"/>
+        <circle cx="20" cy="32" r="11" fill="#3f9a5a"/>
+        <circle cx="44" cy="32" r="11" fill="#3f9a5a"/>
+    </g>
+    <circle cx="26" cy="16" r="5" fill="#6cc27c" opacity=".7"/>
+</symbol>
+<symbol id="art-stump" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="56" rx="22" ry="4" fill="#000" opacity=".15"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M14 26 V50 C14 56 50 56 50 50 V26 Z" fill="#8a5a2b"/>
+        <ellipse cx="32" cy="26" rx="18" ry="7" fill="#d9a56a"/>
+    </g>
+    <ellipse cx="32" cy="26" rx="9" ry="3.5" fill="none" stroke="#9a6a3a" stroke-width="1.8"/>
+    <path d="M14 40 C22 36 26 44 34 40 C40 37 44 42 50 38 V46 C44 50 36 46 30 50 C22 53 18 48 14 50 Z" fill="#4cc38a" opacity=".85"/>
+</symbol>
+<symbol id="art-spring" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <ellipse cx="32" cy="44" rx="24" ry="12" fill="#8a8f98"/>
+        <ellipse cx="32" cy="42" rx="18" ry="8" fill="#5cc3e0"/>
+    </g>
+    <ellipse cx="27" cy="40" rx="7" ry="2.2" fill="#fff" opacity=".6"/>
+    <path d="M16 30 C14 22 18 18 20 14 M48 30 C50 22 46 18 46 12" stroke="#3f9a5a" stroke-width="3" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="art-shroomring" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="46" rx="26" ry="11" fill="#2f7a4a" opacity=".35"/>
+    <g stroke="#2b2140" stroke-width="2" stroke-linejoin="round">
+        <path d="M10 46 V40 M54 46 V40 M22 54 V48 M42 54 V48 M18 38 V34 M46 38 V34" stroke="#fff6dc" stroke-width="4"/>
+        <path d="M5 41 C5 34 15 34 15 41 Z M49 41 C49 34 59 34 59 41 Z M17 49 C17 42 27 42 27 49 Z M37 49 C37 42 47 42 47 49 Z M13 35 C13 29 23 29 23 35 Z M41 35 C41 29 51 29 51 35 Z" fill="#e5484d"/>
+    </g>
+    <circle cx="9" cy="37" r="1.2" fill="#fff"/><circle cx="21" cy="45" r="1.2" fill="#fff"/><circle cx="41" cy="45" r="1.2" fill="#fff"/><circle cx="53" cy="37" r="1.2" fill="#fff"/>
+    <circle cx="32" cy="40" r="5" fill="#fff6a8" opacity=".55"/>
+</symbol>
+<symbol id="art-glow" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="16" fill="#fff6a8" opacity=".35"/>
+    <circle cx="32" cy="32" r="8" fill="#ffe36b"/>
+    <circle cx="16" cy="18" r="4" fill="#fff6a8"/>
+    <circle cx="48" cy="44" r="3.5" fill="#fff6a8"/>
+    <path d="M32 18 V24 M32 40 V46 M18 32 H24 M40 32 H46" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+</symbol>
+<symbol id="art-honey" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M18 24 H46 L50 52 C50 58 14 58 14 52 Z" fill="#f2b84b"/>
+        <rect x="16" y="14" width="32" height="10" rx="3" fill="#c98a1b"/>
+    </g>
+    <path d="M22 30 C22 38 26 38 26 32 C26 38 32 40 32 32" stroke="#e08a2c" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M20 46 V36" stroke="#fff6c8" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+</symbol>
+
 </svg>
 
 
@@ -2492,6 +2662,9 @@
             <ul>
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
                 <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
+                <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
+                <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there. Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
+                <li><span class="e">💕</span><div>Every creature is <b>♂ male</b> or <b>♀ female</b>. A pen with a happy, fed pair of the same kind may, very rarely, lay a <b>captive-bred egg</b> at dawn. Tap it so the Keeper carries it to an <b>🥚 Incubator</b>. When it hatches, tap the incubator and release the park-born baby into a pen. Guests love them (+15% appeal).</div></li>
                 <li><span class="e">🏕️</span><div>A new park starts <b>empty</b>. Tap the <b>Explorer's Tent</b> by the gate to go on an expedition and befriend your first creature. Your park opens to guests once they can see a creature from a path.</div></li>
                 <li><span class="e">🌿</span><div><b>Fern</b>, the head ranger, can walk you through it all step by step. Replay her tour with the button below.</div></li>
             </ul>
@@ -2532,7 +2705,8 @@
             <ul>
                 <li><span class="e">🥚</span><div>Creatures from the shop arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
                 <li><span class="e">🏜️</span><div>Some creatures must be <b>found in the wild first</b>. In the desert, follow paw tracks to the right burrow, then win the jackalope's trust: carrots work best when its nose twitches, humming when its ears are up, and sitting still calms it when it thumps. Fill <b>💛 Trust</b> before <b>💨 Nerve</b> fills up!</div></li>
-                <li><span class="e">✨</span><div>Wild creatures have <b>+25% appeal</b> (rare Golden-Antler ones +50%), and you get to name them.</div></li>
+                <li><span class="e">✨</span><div>Wild creatures have <b>+25% appeal</b> (rare Golden-Antler jackalopes and Moonlit fairies +50%), and you get to name them. Shop creatures cost a lot, so catching is the best way to start.</div></li>
+                <li><span class="e">🌲</span><div>Reach <b>Explorer rank 2</b> (every trip earns XP) to open the <b>Mossglen Woods</b>. Follow the glowing lights to a mushroom ring and befriend a shy fairy. Fairies start out nervous, but they love a good tune.</div></li>
                 <li><span class="e">😣</span><div>Each creature needs a <b>big enough pen</b> on the <b>right ground</b>. Cramped or wrong ground makes them miserable (and guests won't tip).</div></li>
                 <li><span class="e">🚨</span><div>Big creatures that stay starving or unhappy get <b>stressed</b> (😤) and can <b>smash a fence</b>! Tap an escaped creature to recapture it, then fix the fence with the Fence tool.</div></li>
             </ul>
@@ -2645,6 +2819,8 @@
             <button onclick="devStarveAll()">😫 Make all hungry</button>
             <button onclick="devHatchAll()">🐣 Hatch eggs</button>
             <button onclick="devRecaptureAll()">💤 Recapture all</button>
+            <button onclick="devBreedNow()">💕 Lay bred eggs</button>
+            <button onclick="devFinishIncubators()">🐣 Finish incubators</button>
         </div>
 
         <h3>🏕️ Expeditions</h3>
@@ -2652,6 +2828,7 @@
             <button onclick="devOpenTent()">🏕️ Open tent</button>
             <button id="dev-free-trips" onclick="devToggleFreeTrips()">🆓 Free supplies</button>
             <button onclick="devGiveJackalope()">🐇 Get a jackalope</button>
+            <button onclick="devRankUp()">🎖️ +1 Explorer rank</button>
         </div>
         <div class="dev-note">In the desert, dev buttons under the map reveal it, add water, or jump to the jackalope.</div>
 
@@ -2753,6 +2930,14 @@
 </div>
 
 <!-- ===== Robot panel: give each robot its own job ===== -->
+<div id="creature-modal" onclick="if (event.target === this) closeCreatureCard()">
+    <div class="card">
+        <div id="creature-card-body"></div>
+        <button class="big-btn danger-btn" id="btn-sell" onclick="sellCreatureTap()">💰 Sell</button>
+        <button class="big-btn secondary" onclick="closeCreatureCard()">Close</button>
+    </div>
+</div>
+
 <div id="robot-modal" onclick="if (event.target === this) toggleRobotModal(false)">
     <div class="card">
         <h2>🤖 Your Robots</h2>
@@ -2783,16 +2968,18 @@
         path:   { name: 'Path',         cost: 5,     icon: '🛤️', art: 'path' },
         food:   { name: 'Food',         cost: 25,    icon: '🍎', art: 'food' },
         meat:   { name: 'Meat',         cost: 40,    icon: '🍖', art: 'meat' },     // also a trough, but full of meat
+        pond:   { name: 'Pond',         cost: 30,    icon: '💧', art: 'pond' },     // drinking water (paint several squares for a bigger pond)
         restroom: { name: 'Restroom',   cost: 150,   icon: '🚻', art: 'restroom' },
+        incubator: { name: 'Incubator', cost: 400,   icon: '🥚', art: 'incubator' },   // keeps captive-bred eggs warm
         clear:  { name: 'Clear',        cost: 0,     icon: '🧹', art: 'clear' },
         worker: { name: 'Robot',        cost: 10000, icon: '🤖', art: 'robot' }
     };
 
     // Tools you can drag your finger to "paint" with. Everything else is tap-to-place.
-    const PAINT_TOOLS = ['fence', 'path', 'clear'];
+    const PAINT_TOOLS = ['fence', 'path', 'pond', 'clear'];
 
     // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
-    const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom', 'tent'];
+    const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom', 'tent', 'incubator'];
 
     /* ----- Guest & restroom balance -----
        Tweak these numbers to make the park easier or harder. */
@@ -2880,7 +3067,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.3.1';
+    const GAME_VERSION = 'v2.4.0';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -2898,17 +3085,17 @@
        emoji   = still used in little text messages
        diet    = 'meat' for meat-eaters (everyone else eats fruit) */
     const CREATURES = [
-        { name: 'Gnome',     cost: 100,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: { firstCatch: true }, hatch: 8, strong: false },
-        { name: 'Jackalope', cost: 150,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { caught: 'Jackalope' }, hatch: 10, strong: false },
-        { name: 'Fairy',     cost: 250,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { stars: 2.0, guests: 40 }, hatch: 15, strong: false },
-        { name: 'Unicorn',   cost: 600,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 1125, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
+        { name: 'Gnome',     cost: 600,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: { firstCatch: true }, hatch: 8, strong: false },
+        { name: 'Jackalope', cost: 900,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { caught: 'Jackalope' }, hatch: 10, strong: false },
+        { name: 'Fairy',     cost: 1500,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { caught: 'Fairy' }, hatch: 15, strong: false },
+        { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 1125, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
         // New-land creatures
-        { name: 'Imp',       cost: 2000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1800, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true, diet: 'meat' },
-        { name: 'Yeti',      cost: 3000, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2700, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true, diet: 'meat' },
-        { name: 'Centaur',   cost: 4500, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 3600, minPen: 20, habitat: 'meadow', unlock: { land: true }, hatch: 50, strong: true },
+        { name: 'Imp',       cost: 5000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1800, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true, diet: 'meat' },
+        { name: 'Yeti',      cost: 7500, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2700, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true, diet: 'meat' },
+        { name: 'Centaur',   cost: 11000, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 3600, minPen: 20, habitat: 'meadow', unlock: { land: true }, hatch: 50, strong: true },
         // The grand finale: the Dragon is the LAST creature you unlock.
         // It needs the new land AND a 4-star park that 600 guests have visited.
-        { name: 'Dragon',    cost: 8000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 5400, minPen: 20, habitat: 'any', unlock: { land: true, stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat' }
+        { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 5400, minPen: 20, habitat: 'any', unlock: { land: true, stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat' }
     ];
     // The starter species (everything before the new land) must all be enclosed to unlock Robot Workers
     const STARTER_CREATURES = CREATURES.filter(c => !c.unlock || !c.unlock.land);
@@ -3005,6 +3192,7 @@
         unlockedCreatures: new Set(),   // creatures you're allowed to buy (catch one in the wild first)
         caughtSpecies: new Set(),       // species you've befriended on an expedition
         carrier: [],                    // caught creatures waiting to be let out: { species, nickname, golden }
+        nestEggs: [],                   // rare captive-bred eggs lying in pens: { id, species, sex, x, y }
         explorer: { xp: 0, trips: 0, lantern: false, tripCost: 0 },
         parkOpen: false,                // guests only come once they can see a creature
         totalGuests: 0,    // every guest who ever bought a ticket
@@ -3235,7 +3423,7 @@
             bar.appendChild(s);
         };
 
-        ['fence', 'pengate', 'path', 'food', 'meat', 'restroom'].forEach(id => {
+        ['fence', 'pengate', 'path', 'food', 'meat', 'pond', 'restroom', 'incubator'].forEach(id => {
             const t = TOOLS[id];
             addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
         });
@@ -3358,6 +3546,31 @@
             }
         }
 
+        // TAPPING A CAPTIVE-BRED EGG sends the Keeper to pick it up
+        const nest = nestEggAt(x, y);
+        if (nest && tool !== 'clear') {
+            if (!dragging) sendKeeper({ kind: 'egg', eggId: nest.id, x, y });
+            return;
+        }
+
+        // TAPPING AN INCUBATOR: the Keeper puts an egg in, checks on it, or collects the baby.
+        // It can't be removed or replaced while an egg is inside.
+        if (tile.type === 'incubator') {
+            const replacing = state.inputMode === 'remodel' && TOOLS[tool] && tool !== 'incubator' && tool !== 'worker';
+            if (tool !== 'clear' && !replacing) {
+                if (!dragging) sendKeeper({ kind: 'incubator', x, y });
+                return;
+            }
+            if (tile.incubating) {
+                if (!dragging) {
+                    logMessage("🥚 There's an egg inside! Wait for it to hatch first.");
+                    spawnFloatingText(x, y, '🥚 Busy', '#c2410c');
+                    playSound('error');
+                }
+                return;
+            }
+        }
+
         // TAPPING A RESTROOM cleans it (with any tool except Clear, which removes it).
         // Dragging across it does nothing, so painting a fence can't wreck it.
         const replacingRestroom = state.inputMode === 'remodel' && TOOLS[tool] && tool !== 'restroom' && tool !== 'worker';
@@ -3379,6 +3592,13 @@
         if (tile.type === 'food' && tool !== 'clear' && tool !== 'worker' && !isCreatureTool && !replacingTrough) {
             if (!dragging) sendKeeper({ kind: 'trough', x, y, tool });
             return;
+        }
+
+        // TAPPING A CREATURE opens its card (where you can sell it).
+        // Creature tools still place a new creature, and a drag never opens it.
+        if (!dragging && !isCreatureTool && tool !== 'worker') {
+            const here = state.creatures.find(c => c.x === x && c.y === y && !c.escaped);
+            if (here) { openCreatureCard(here.id); return; }
         }
 
         // CLEAR / DEMOLISH TOOL
@@ -3403,12 +3623,13 @@
                 if (creatureIdx !== -1) {
                     const removed = state.creatures.splice(creatureIdx, 1)[0];
                     const def = CREATURES.find(c => c.name === removed.name);
-                    const refund = Math.floor((def?.cost || 50) * 0.5);
+                    // Shop creatures give half their price back. Wild ones cost nothing, so they're set free instead.
+                    const refund = removed.wild ? 0 : Math.floor((def?.cost || 50) * 0.5);
                     state.money += refund;
                     removeEntityDOM(`creature-${removed.id}`);
-                    spawnFloatingText(x, y, `+$${refund}`, '#10b981');
+                    spawnFloatingText(x, y, refund ? `+$${refund}` : '🌿 Free!', '#10b981');
                     playSound('clear');
-                    logMessage(`Rehomed ${removed.name} (+$${refund} refund).`);
+                    logMessage(removed.wild ? `🌿 ${removed.nickname || removed.name} hopped back to the wild.` : `Rehomed ${removed.name} (+$${refund} refund).`);
                     updateHabitats();
                     updateUI();
                     return;
@@ -3420,6 +3641,7 @@
                 tile.type = 'grass';
                 tile.foodLevel = 0;
                 tile.dirt = 0;
+                tile.incubating = null;
                 state.money += refund;
                 if (refund > 0) spawnFloatingText(x, y, `+$${refund}`, '#10b981');
                 playSound('clear');
@@ -3484,7 +3706,7 @@
                 return;
             }
 
-            if ((tool === 'fence' || tool === 'pengate' || tool === 'path' || tool === 'restroom') && state.creatures.some(c => c.x === x && c.y === y)) {
+            if ((tool === 'fence' || tool === 'pengate' || tool === 'path' || tool === 'restroom' || tool === 'incubator' || tool === 'pond') && (state.creatures.some(c => c.x === x && c.y === y) || nestEggAt(x, y))) {
                 if (!dragging) {
                     logMessage("⚠️ Can't build directly on top of a creature!");
                     playSound('error');
@@ -3507,6 +3729,7 @@
             tile.foodLevel = isTrough ? 100 : 0;
             tile.foodKind = tool === 'meat' ? 'meat' : 'fruit';
             tile.dirt = 0;
+            tile.incubating = null;
 
             const net = cost - refund;
             const label = !occupied ? `-$${cost}` : net > 0 ? `🔁 -$${net}` : net < 0 ? `🔁 +$${-net}` : '🔁 Swapped';
@@ -3516,6 +3739,12 @@
             popTile(x, y);
             recheckAllEnclosures();
             if (tool === 'meat') logMessage('🍖 Meat trough! Yeti, Imps and Dragons eat meat. Tap it to refill it when it runs out.');
+            if (tool === 'pond' && !dragging) logMessage(habitatTiles.has(`${x},${y}`)
+                ? '💧 Pond dug! Creatures in this pen drink from its edge.'
+                : '💧 Pond dug! Put ponds inside a pen so creatures can reach them.');
+            if (tool === 'incubator') logMessage(keeper && keeper.carrying
+                ? '🥚 Incubator built! Tap it to have the Keeper put the egg inside.'
+                : '🥚 Incubator built! When a pen lays a rare captive-bred egg, the Keeper brings it here to keep warm.');
             if (tool === 'pengate') logMessage('🚪 Gate built! Robots can now walk in and out of this pen. Creatures stay inside.');
             if (tool === 'restroom') {
                 const nextToPath = getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'path');
@@ -3554,7 +3783,9 @@
                 x, y,
                 facing: 'left',
                 hunger: 15, // 0 = full, 100 = starving
+                thirst: 0,  // 0 = just drank, 100 = parched
                 hatchIn: creatureDef.hatch,   // seconds until the egg hatches (0 = hatched)
+                sex: randomSex(),             // 'M' or 'F': one of each in a pen can (rarely) lay an egg
                 stress: 0,
                 isEnclosed: false,
                 enclosureTiles: []
@@ -3931,6 +4162,7 @@
             e.fromY = e.y;
         });
         updateCreatures();
+        tickIncubators();
         updateWorkers();
         updateGuests();
         markMoving();
@@ -3993,6 +4225,7 @@
 
         playSound('coin');
         logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep.toLocaleString()}.`);
+        tryBreeding();
         updateUI();
         saveGame(false);
     }
@@ -4039,6 +4272,7 @@
             }
 
             creature.hunger = Math.min(100, creature.hunger + 3);
+            creature.thirst = Math.min(100, (creature.thirst || 0) + WATER_RULES.thirstPerSecond);
             updateStress(creature);
 
             // Recaptured creatures doze in place for a while
@@ -4055,11 +4289,16 @@
                 const foodTiles = searchPool.filter(pos => hasFoodFor(state.grid[pos.y][pos.x], diet));
                 if (foodTiles.length > 0) targetTile = foodTiles[0];
             }
+            // Thirstier than hungry? Head for the nearest pond instead.
+            if (creature.thirst >= 45 && (!targetTile || creature.thirst > creature.hunger)) {
+                const pond = nearestPond(creature);
+                if (pond) targetTile = pond;
+            }
 
             const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
                 const t = state.grid[pos.y][pos.x].type;
                 if (creature.isEnclosed) return t === 'grass' || t === 'food';
-                return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom';   // a broken fence is a gap they CAN walk through
+                return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond';   // a broken fence is a gap they CAN walk through
             });
 
             if (neighbors.length > 0) {
@@ -4076,6 +4315,12 @@
                     creature.x = nextPos.x;
                     creature.y = nextPos.y;
                 }
+            }
+
+            // Standing at the water's edge: have a drink
+            if (creature.thirst > 20 && nextToPond(creature.x, creature.y)) {
+                creature.thirst = Math.max(0, creature.thirst - WATER_RULES.drink);
+                spawnFloatingText(creature.x, creature.y, '💧 Slurp!', '#2f7fb8');
             }
 
             const currentTile = state.grid[creature.y][creature.x];
@@ -4109,7 +4354,7 @@
             return;
         }
         let change = STRESS_RULES.calm;
-        if (creature.hunger >= 90) change = STRESS_RULES.starving;
+        if (creature.hunger >= 90 || (creature.thirst || 0) >= 90) change = STRESS_RULES.starving;
         else if (creature.comfort !== 'ok') change = STRESS_RULES.uncomfortable;
         creature.stress = clamp((creature.stress || 0) + change, 0, 100);
         if (creature.stress >= 100) breakOut(creature);
@@ -4223,7 +4468,7 @@
        same "breadth-first search" idea guests use (see stepToward). */
     function robotCanEnter(x, y) {
         const t = state.grid[y][x].type;
-        return t !== 'fence' && t !== 'restroom' && t !== 'tent';      // gates, paths, grass, food and broken fences are fine
+        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator' && t !== 'pond';      // gates, paths, grass, food and broken fences are fine
     }
 
     // Returns 'here' if the robot is already at a goal square, the next {x, y} step, or null if no route.
@@ -4964,7 +5209,7 @@
                 return;
             }
 
-            if (c.isEnclosed && c.hunger < 75 && c.comfort === 'ok') {
+            if (c.isEnclosed && c.hunger < 75 && (c.thirst || 0) < 75 && c.comfort === 'ok') {
                 changeMood(guest, GUEST_RULES.happyCreature, '😍');
                 // Happier guests tip more (from 0.7x when grumpy up to 1.3x when delighted)
                 const moodMultiplier = 0.7 + (guest.mood / 100) * 0.6;
@@ -5093,7 +5338,7 @@
             if (c.escaped) parts.safety -= 1.0;              // a breakout is scary!
             else if (!c.isEnclosed) parts.safety -= 0.5;     // never fenced in
             else {
-                const cared = c.hunger < 70 && c.comfort === 'ok';
+                const cared = c.hunger < 70 && (c.thirst || 0) < 70 && c.comfort === 'ok';
                 parts.creatures += (c.appeal / 45) * (cared ? 1.0 : 0.4);
             }
         });
@@ -5161,6 +5406,8 @@
             tips.push(['🍎', `${hungry.length} creature${hungry.length > 1 ? 's are' : ' is'} hungry. Refill the troughs in their pens, or add a 🍎 Feed robot.`
                 + (meatEaters.length ? ` ${meatEaters.join(', ')} only eat${meatEaters.length > 1 ? '' : 's'} 🍖 meat!` : '')]);
         }
+        const thirsty = hatched.filter(c => c.isEnclosed && (c.thirst || 0) >= 70);
+        if (thirsty.length) tips.push(['💧', `${thirsty.length} creature${thirsty.length > 1 ? 's are' : ' is'} thirsty. Paint a 💧 Pond inside ${thirsty.length > 1 ? 'their pens' : 'its pen'}.`]);
         hatched.filter(c => c.isEnclosed && c.comfort !== 'ok').slice(0, 2).forEach(c => tips.push(['😣', comfortAdvice(c).replace(/^\S+\s/, '')]));
         const stressed = hatched.filter(c => (c.stress || 0) >= STRESS_RULES.showAt);
         if (stressed.length) tips.push(['😤', `${stressed.map(c => c.name).join(', ')} ${stressed.length > 1 ? 'are' : 'is'} stressed and might break out!`]);
@@ -5328,6 +5575,20 @@
             const flies = dirt >= 70 ? '<span class="fly" style="left:2px;top:4px">🪰</span><span class="fly f2" style="left:20px;top:0">🪰</span>' : '';
             html = `<i class="hut">${art('restroom')}${grime}</i>${flies}<span class="dirt-meter"><i style="width:${Math.max(6, dirt)}%;background:${color}"></i></span>`;
             el.title = `Restroom: ${Math.round(dirt)}% dirty. Tap to clean.`;
+        } else if (tile.type === 'pond') {
+            const c = connections(x, y, ['pond']);
+            const r = 14, g = 3;
+            // Round the corners where the pond ends, and reach the edge where it joins more pond
+            const radius = `${!c.n && !c.w ? r : 0}px ${!c.n && !c.e ? r : 0}px ${!c.s && !c.e ? r : 0}px ${!c.s && !c.w ? r : 0}px`;
+            const inset = `${c.n ? 0 : g}px ${c.e ? 0 : g}px ${c.s ? 0 : g}px ${c.w ? 0 : g}px`;
+            const edge = `${c.n ? 0 : 3}px ${c.e ? 0 : 3}px ${c.s ? 0 : 3}px ${c.w ? 0 : 3}px`;      // a muddy bank only where the pond ends
+            html = `<i class="water" style="inset:${inset};border-radius:${radius};border-width:${edge}"></i>`;
+            if (h % 5 === 0) html += '<i class="lily"></i>';
+            if (h % 3 === 0) html += `<i class="ripple" style="animation-delay:-${h % 4}s"></i>`;
+            el.title = 'Pond: creatures in this pen drink here.';
+        } else if (tile.type === 'incubator') {
+            html = incubatorPieces(tile);
+            el.title = incubatorTitle(tile);
         } else if (tile.type === 'tent') {
             html = `<span class="tent-art">${art('tent')}</span>`;
             el.title = "Explorer's Tent: tap to go on an expedition";
@@ -5439,7 +5700,12 @@
         const el = makeEntityEl(`creature-${creature.id}`, 'creature', '');
         el.classList.add(`c-${def.art}`);                        // lets CSS size each creature
         if (creature.wild) el.classList.add(creature.golden ? 'golden' : 'wild');   // wild ones get a sandy (or golden) coat
-        if (creature.nickname) el.title = `${creature.nickname} the ${creature.golden ? 'Golden-Antler' : 'Dune'} ${creature.name}`;
+        const sexWord = creature.sex === 'F' ? 'female' : 'male';
+        if (creature.bred) el.title = `${creature.nickname}, a park-born ${sexWord} ${creature.name}`;
+        else if (creature.nickname) el.title = `${creature.nickname} the ${variantName(creature.name, creature.golden)} (${sexWord})`;
+        else el.title = `${creature.name} (${sexWord})`;
+        if (creature.bred) el.classList.add('bred');
+        el.insertAdjacentHTML('beforeend', `<i class="sex ${creature.sex === 'F' ? 'f' : 'm'}">${creature.sex === 'F' ? '♀' : '♂'}</i>`);
         el.style.setProperty('--egg', def.egg[0]);               // the egg drawing reads these colors
         el.style.setProperty('--spot', def.egg[1]);
         updateCreatureDOM(creature);      // also picks the egg or creature drawing
@@ -5468,6 +5734,7 @@
         else if (!creature.isEnclosed) statusIcon = '❗';
         else if ((creature.stress || 0) >= STRESS_RULES.showAt) statusIcon = '😤';
         else if (creature.hunger >= 60) statusIcon = FOODS[dietOf(creature)].icon;   // 🍎 or 🍖
+        else if ((creature.thirst || 0) >= 60) statusIcon = '💧';
         else if (creature.comfort === 'cramped') statusIcon = '😣';
         else if (creature.comfort === 'wrongHome') statusIcon = HABITATS[def.habitat].wrongIcon;
         setBubble(el, statusIcon);
@@ -6020,12 +6287,14 @@
             explorer: state.explorer,
             tour: state.tour,
             nextEntityId,
-            grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow' }))),
+            grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow', incubating: t.incubating || undefined }))),
             creatures: state.creatures.map(c => ({
-                id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger,
+                id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger, thirst: Math.round(c.thirst || 0),
                 hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0,
-                wild: c.wild || undefined, nickname: c.nickname || undefined, golden: c.golden || undefined
+                wild: c.wild || undefined, nickname: c.nickname || undefined, golden: c.golden || undefined,
+                sex: c.sex, bred: c.bred || undefined
             })),
+            nestEggs: state.nestEggs,
             workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing, upgrades: w.upgrades || {} }))
         };
         try {
@@ -6092,7 +6361,7 @@
 
         data.grid.forEach((row, y) => row.forEach((t, x) => {
             // foodKind is new: troughs in older saves were all fruit
-            state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : 'fruit', dirt: t.dirt || 0, litter: t.litter || 0, terrain: t.terrain || terrainFor(x, y) };
+            state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : 'fruit', dirt: t.dirt || 0, litter: t.litter || 0, terrain: t.terrain || terrainFor(x, y), incubating: t.incubating || null };
         }));
 
         (data.creatures || []).forEach(saved => {
@@ -6100,8 +6369,9 @@
             if (!def) return;   // a creature that no longer exists in the game
             const creature = {
                 id: saved.id, name: def.name, emoji: def.emoji, appeal: wildAppeal(def, saved), upkeep: def.upkeep,
-                wild: !!saved.wild, nickname: saved.nickname || null, golden: !!saved.golden,
-                x: saved.x, y: saved.y, facing: saved.facing || 'left', hunger: saved.hunger ?? 15,
+                wild: !!saved.wild, nickname: saved.nickname || null, golden: !!saved.golden, bred: !!saved.bred,
+                sex: saved.sex === 'F' || saved.sex === 'M' ? saved.sex : randomSex(),   // older saves: pick one now
+                x: saved.x, y: saved.y, facing: saved.facing || 'left', hunger: saved.hunger ?? 15, thirst: saved.thirst ?? 0,
                 hatchIn: saved.hatchIn || 0, stress: saved.stress || 0, escaped: !!saved.escaped,
                 home: saved.home || null, sedatedFor: saved.sedatedFor || 0,
                 isEnclosed: false, enclosureTiles: []
@@ -6109,6 +6379,9 @@
             state.creatures.push(creature);
             createCreatureDOM(creature);
         });
+
+        state.nestEggs = (Array.isArray(data.nestEggs) ? data.nestEggs : []).filter(e => CREATURES.some(c => c.name === e.species));
+        state.nestEggs.forEach(createNestEggDOM);
 
         (data.workers || []).forEach(saved => {
             const worker = {
@@ -6142,8 +6415,15 @@
         state.enclosedSpeciesEver.forEach(name => state.unlockedCreatures.add(name));
 
         // Make sure new things never reuse an old id
-        const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id));
+        const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));
         nextEntityId = Math.max(data.nextEntityId || 1, maxId + 1);
+
+        // Parks saved before ponds existed: creatures now get thirsty
+        let hasPond = false;
+        forEachTile(t => { if (t.type === 'pond') hasPond = true; });
+        if (!hasPond && state.creatures.some(c => !(c.hatchIn > 0))) {
+            setTimeout(() => logMessage('💧 New: creatures get thirsty! Paint a 💧 Pond inside each pen so they can drink.'), 2200);
+        }
 
         // Parks saved before meat existed: remind the keeper their fierce creatures changed diet
         const meatEaters = [...new Set(state.creatures.filter(c => dietOf(c) === 'meat').map(c => c.name))];
@@ -6506,7 +6786,7 @@
     }
 
     function devFeedAll() {
-        state.creatures.forEach(c => { c.hunger = 0; c.stress = 0; });
+        state.creatures.forEach(c => { c.hunger = 0; c.thirst = 0; c.stress = 0; });
         devDone('Every creature is fed and calm');
     }
 
@@ -6642,12 +6922,81 @@
         xpTrip: 10, xpCatch: 30, xpTreasure: 5, xpPerRank: 100
     };
     const TENT_POS = { x: 0, y: 5 };            // next to the park entrance
+
+    /* Places you can explore. They all use the same map maker and encounter;
+       each one swaps the pictures, words and a few numbers.
+       Map squares inside the code keep their desert names (sand, dune, cactus,
+       rock, oasis, burrow); "tiles" says what each one looks like here. */
+    const DESTINATIONS = {
+        dunes: {
+            name: 'Whispering Dunes', icon: '🏜️', species: 'Jackalope', art: 'jackalope', rank: 1,
+            blurb: 'A wild jackalope lives out here. Follow its tracks to the right burrow, then win its trust.',
+            tiles: { sand: 'Sand', dune: 'Dune', cactus: 'cactus', rock: 'rock', oasis: 'oasis', burrow: 'burrow' },
+            trail: 'paw', rotateTrail: true,
+            lure: { name: 'Carrots', one: 'carrot', art: 'carrot', note: 'jackalopes love them' },
+            variant: { wild: 'Dune', rare: 'Golden-Antler' },
+            names: ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'],
+            nerveStart: 15, humChance: 1,
+            words: {
+                start: '🐾 Find the jackalope\'s tracks. Fresher (darker) tracks mean you\'re getting close.',
+                track: '🐾 Tracks! Follow the way the toes point.', trackFresh: '🐾 These tracks are really fresh. It\'s close!',
+                water: '🌴 An oasis! You refill your water', empty: '🕳️ Just an empty burrow. Look for fresher tracks!',
+                gone: '🕳️ Empty. The jackalope has gone for today. Head home and try again tomorrow.',
+                safe: '🕳️ An empty burrow. Your jackalope is safe in the carrier.',
+                appear: 'A twitchy nose and two little antlers poke out of the burrow...',
+                block: { cactus: '🌵 Ouch! Cacti', rock: '🪨 Rocks' }, fog: '🌫️ Too foggy to see. Walk closer first.',
+                treasure: '✨ Desert glass! It sparkles like a jewel.', fossil: '🦴 A fossil! A museum will pay well for this.',
+                lowWater: 'Find the oasis or head home soon.'
+            },
+            moods: {
+                curious:  { icon: '👂', text: '<b>Ears up.</b> It\'s curious about you.' },
+                sniffing: { icon: '👃', text: '<b>Nose twitching.</b> It can smell your carrots!' },
+                nervous:  { icon: '💢', text: '<b>Thump, thump!</b> It\'s nervous. Don\'t rush it.' }
+            }
+        },
+        woods: {
+            name: 'Mossglen Woods', icon: '🌲', species: 'Fairy', art: 'fairy', rank: 2, theme: 'woods',
+            blurb: 'A shy fairy hides in one of three mushroom rings. Follow the glowing lights it leaves behind. Fairies spook easily!',
+            tiles: { sand: 'Moss', dune: 'Brambles', cactus: 'tree', rock: 'stump', oasis: 'spring', burrow: 'shroomring' },
+            trail: 'glow', rotateTrail: false,
+            lure: { name: 'Honey drops', one: 'honey drop', art: 'honey', note: 'fairies can\'t resist them' },
+            variant: { wild: 'Moss', rare: 'Moonlit' },
+            names: ['Willow', 'Bramble', 'Twinkle', 'Dewdrop', 'Thistle', 'Lumen', 'Briar', 'Sorrel', 'Glimmer', 'Acorn', 'Petal', 'Wisp'],
+            nerveStart: 30, humChance: 1.15,         // fairies start more nervous, but love music
+            words: {
+                start: '✨ Look for glowing lights between the trees. Brighter lights mean the fairy passed by recently.',
+                track: '✨ Fairy lights! They lead to its mushroom ring.', trackFresh: '✨ These lights are really bright. It\'s close!',
+                water: '💧 A clear spring! You refill your water', empty: '🍄 Just an empty mushroom ring. Look for brighter lights!',
+                gone: '🍄 Empty. The fairy has flown off for today. Head home and try again tomorrow.',
+                safe: '🍄 An empty ring. Your fairy is safe in the carrier.',
+                appear: 'A tiny glow flickers in the mushroom ring... and two little wings peek out.',
+                block: { cactus: '🌳 A big tree', rock: '🪵 A mossy stump' }, fog: '🌫️ Too misty to see. Walk closer first.',
+                treasure: '✨ A glowing crystal! It hums softly.', fossil: '🦴 An ancient fossil in the roots!',
+                lowWater: 'Find the spring or head home soon.'
+            },
+            moods: {
+                curious:  { icon: '✨', text: '<b>Wings fluttering.</b> It\'s curious about you.' },
+                sniffing: { icon: '🍯', text: '<b>It\'s buzzing</b> around your honey drops!' },
+                nervous:  { icon: '💢', text: '<b>Flicker, flicker!</b> It\'s nervous. Don\'t rush it.' }
+            }
+        }
+    };
+    const destOf = key => DESTINATIONS[key] || DESTINATIONS.dunes;
+    // "Dune Jackalope", "Moonlit Fairy"...
+    function variantName(species, golden) {
+        const d = Object.values(DESTINATIONS).find(d => d.species === species);
+        return d ? `${golden ? d.variant.rare : d.variant.wild} ${species}` : species;
+    }
+    function speciesArt(species) {
+        const def = CREATURES.find(c => c.name === species);
+        return def ? def.art : 'jackalope';
+    }
     const JACKALOPE_NAMES = ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'];
 
     let exp = null;                  // the trip in progress. Not saved: closing the game cancels it (and refunds the supplies)
     let expeditionOpen = false;      // pauses the park, like the main menu
     let expWalkTimer = null;
-    let packing = { water: EXPEDITION.startWater, carrots: EXPEDITION.startCarrots };
+    let packing = { water: EXPEDITION.startWater, carrots: EXPEDITION.startCarrots, dest: 'dunes' };
     let placingCatch = false;        // true while the next tap on the map places a caught creature
     let devFreeTrips = false;
 
@@ -6656,6 +7005,7 @@
 
     // Appeal of a creature caught in the wild (a bit more than a shop one)
     function wildAppeal(def, c) {
+        if (c.bred) return Math.round(def.appeal * (1 + BREEDING.bredBonus));
         if (!c.wild) return def.appeal;
         return Math.round(def.appeal * (1 + (c.golden ? EXPEDITION.goldenBonus : EXPEDITION.wildBonus)));
     }
@@ -6692,6 +7042,7 @@
 
     function closeExpedition() {
         clearInterval(expWalkTimer);
+        $('expedition').classList.remove('woods');
         expeditionOpen = false;
         exp = null;
         $('expedition').classList.remove('show');
@@ -6724,26 +7075,32 @@
         const xpIn = e.xp % EXPEDITION.xpPerRank;
         const warnings = [];
         if (packing.water < 12) warnings.push('💧 That\'s not much water. The dunes are thirsty work!');
-        if (packing.carrots === 0) warnings.push('🥕 No carrots. Winning a jackalope\'s trust will be slow.');
+        const D = destOf(packing.dest);
+        if (packing.carrots === 0) warnings.push(`${D.lure.name === 'Carrots' ? '🥕' : '🍯'} No ${D.lure.name.toLowerCase()}. Winning a ${D.species.toLowerCase()}'s trust will be slow.`);
         if (state.money < cost) warnings.push(`💸 You need $${cost} but have $${state.money.toLocaleString()}. Pack a little less.`);
         const waiting = state.carrier.length
-            ? `<div class="exp-warn">🐇 <b>${state.carrier[0].nickname}</b> is still waiting in the carrier. Tap <b>Place</b> at the top of the park map.</div>` : '';
+            ? `<div class="exp-warn">🐾 <b>${state.carrier[0].nickname}</b> is still waiting in the carrier. Tap <b>Place</b> at the top of the park map.</div>` : '';
         $('exp-body').innerHTML = `
             <div class="exp-card">
                 <h2>🏕️ Explorer's Tent</h2>
                 <div class="exp-rank">Explorer rank ${explorerRank()} · ${e.trips} trip${e.trips === 1 ? '' : 's'} · ${xpIn}/${EXPEDITION.xpPerRank} XP to the next rank
                     <div class="xpbar"><i style="width:${xpIn}%"></i></div></div>
-                <div class="exp-dest">
-                    <div class="pic">${art('jackalope')}</div>
-                    <div><b>🏜️ Whispering Dunes</b>A wild jackalope lives out here. Follow its tracks to the right burrow, then win its trust.</div>
-                </div>
+                <h3>Where to?</h3>
+                ${Object.entries(DESTINATIONS).map(([key, dd]) => {
+                    const locked = explorerRank() < dd.rank;
+                    const chosen = packing.dest === key;
+                    return `<button class="exp-dest ${dd.theme || ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseDest('${key}')">
+                        <div class="pic">${art(dd.art)}</div>
+                        <div><b>${dd.icon} ${dd.name}</b>${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}</div>
+                    </button>`;
+                }).join('')}
                 ${waiting}
                 <h3>Pack your bag</h3>
-                ${stepperRow('water', 'water', 'Water', `$${EXPEDITION.waterPrice} each · 1 per step, 2 on dunes`, packing.water)}
-                ${stepperRow('carrots', 'carrot', 'Carrots', `$${EXPEDITION.carrotPrice} each · jackalopes love them`, packing.carrots)}
+                ${stepperRow('water', 'water', 'Water', `$${EXPEDITION.waterPrice} each · 1 per step, 2 on ${D.tiles.dune.toLowerCase()}`, packing.water)}
+                ${stepperRow('carrots', D.lure.art, D.lure.name, `$${EXPEDITION.carrotPrice} each · ${D.lure.note}`, packing.carrots)}
                 <div class="pack-row">
                     <span class="pic">${art('lantern')}</span>
-                    <div><b>Lantern</b><small>Clears the sandy fog 2 squares away instead of 1. Yours to keep.</small></div>
+                    <div><b>Lantern</b><small>Clears the fog 2 squares away instead of 1. Yours to keep.</small></div>
                     ${e.lantern ? '<span class="owned">✓ Owned</span>' : `<button class="mini-btn" onclick="buyLantern()">$${EXPEDITION.lanternPrice}</button>`}
                 </div>
                 <div class="pack-row team">
@@ -6756,6 +7113,18 @@
                 <button class="big-btn secondary" onclick="closeExpedition()">Back to the park</button>
                 <div class="exp-note">The park pauses while you're away.${devFreeTrips ? ' <b>DEV: free trips on.</b>' : ''}</div>
             </div>`;
+    }
+
+    function chooseDest(key) {
+        const dd = DESTINATIONS[key];
+        if (!dd) return;
+        if (explorerRank() < dd.rank) {
+            playSound('error');
+            return;
+        }
+        packing.dest = key;
+        playSound('build');
+        renderPacking();
     }
 
     function changePack(item, delta) {
@@ -6782,6 +7151,9 @@
         state.explorer.tripCost = cost;          // refunded if the game closes mid-trip
         saveGame(false);
         exp = makeDesert();
+        exp.destKey = packing.dest;
+        exp.D = destOf(packing.dest);
+        $('expedition').classList.toggle('woods', exp.D.theme === 'woods');
         exp.water = packing.water;
         exp.carrots = packing.carrots;
         exp.found = { glass: 0, fossil: 0 };
@@ -6789,7 +7161,7 @@
         exp.bolts = 0;
         exp.caught = null;
         exp.enc = null;
-        exp.hint = '🐾 Find the jackalope\'s tracks. Fresher (darker) tracks mean you\'re getting close.';
+        exp.hint = exp.D.words.start;
         revealAround();
         renderExplore();
         playSound('unlock');
@@ -6941,12 +7313,12 @@
         $('exp-body').innerHTML = `
             <div class="exp-top">
                 <div class="exp-stat" id="exp-water" title="Water">${art('water')}<b>0</b></div>
-                <div class="exp-stat" id="exp-carrots" title="Carrots">${art('carrot')}<b>0</b></div>
+                <div class="exp-stat" id="exp-carrots" title="${d.D.lure.name}">${art(d.D.lure.art)}<b>0</b></div>
                 <div class="exp-stat" id="exp-loot" title="Treasure found">${art('glass')}<b>0</b></div>
                 <button class="exp-home" id="exp-home" onclick="headHome()">🏕️ Head home</button>
             </div>
             <div class="exp-hint" id="exp-hint"></div>
-            <div class="desert" id="desert">${cells}<div class="dkeeper" id="dkeeper">${art('keeper')}</div></div>
+            <div class="desert ${d.D.theme || ''}" id="desert">${cells}<div class="dkeeper" id="dkeeper">${art('keeper')}</div></div>
             <div class="exp-dev">DEV:
                 <button onclick="devRevealDesert()">Reveal map</button>
                 <button onclick="devDesertWater()">+10 water</button>
@@ -6974,8 +7346,8 @@
             if (c.checked) cls += ' checked';
             if (c.used) cls += ' used';
             let html = '';
-            if (c.type === 'cactus' || c.type === 'rock' || c.type === 'oasis' || c.type === 'burrow') html += art(c.type);
-            if (c.track) html += `<svg class="art paw" style="transform:rotate(${c.track.angle}deg);opacity:${(0.3 + c.track.fresh * 0.7).toFixed(2)}"><use href="#art-paw"/></svg>`;
+            if (c.type === 'cactus' || c.type === 'rock' || c.type === 'oasis' || c.type === 'burrow') html += art(d.D.tiles[c.type]);
+            if (c.track) html += `<svg class="art paw" style="${d.D.rotateTrail ? `transform:rotate(${c.track.angle}deg);` : ''}opacity:${(0.3 + c.track.fresh * 0.7).toFixed(2)}"><use href="#art-${d.D.trail}"/></svg>`;
             if (c.treasure) html += art(c.treasure, 'treasure');
             if (el.className !== cls) el.className = cls;
             if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
@@ -7004,7 +7376,7 @@
         }
         if (!c.seen || !walkable(c)) {
             playSound('error');
-            setHint(!c.seen ? '🌫️ Too foggy to see. Walk closer first.' : `${c.type === 'cactus' ? '🌵 Ouch! Cacti' : '🪨 Rocks'} block the way.`);
+            setHint(!c.seen ? d.D.words.fog : `${d.D.words.block[c.type]} ${c.type === 'cactus' && d.D.words.block.cactus.includes('Cacti') ? 'block' : 'blocks'} the way.`);
             return;
         }
         const route = desertRoute(d, d.pos, { x, y });
@@ -7066,7 +7438,7 @@
         const d = exp;
         if (c.treasure) {
             d.found[c.treasure]++;
-            setHint(c.treasure === 'fossil' ? '🦴 A fossil! A museum will pay well for this.' : '✨ Desert glass! It sparkles like a jewel.');
+            setHint(c.treasure === 'fossil' ? d.D.words.fossil : d.D.words.treasure);
             c.treasure = null;
             playSound('coin');
             return true;
@@ -7074,7 +7446,7 @@
         if (c.type === 'oasis' && !c.used) {
             c.used = true;
             d.water += EXPEDITION.oasisWater;
-            setHint(`🌴 An oasis! You refill your water (+${EXPEDITION.oasisWater}).`);
+            setHint(`${d.D.words.water} (+${EXPEDITION.oasisWater}).`);
             playSound('unlock');
             return true;
         }
@@ -7083,8 +7455,8 @@
             return true;
         }
         if (d.water === 0) setHint('⚠️ Out of water! One more step and you\'ll need rescuing.');
-        else if (d.water <= 3) setHint(`💧 Only ${d.water} water left. Find the oasis or head home soon.`);
-        else if (c.track) setHint(c.track.fresh > 0.7 ? '🐾 These tracks are really fresh. It\'s close!' : '🐾 Tracks! Follow the way the toes point.');
+        else if (d.water <= 3) setHint(`💧 Only ${d.water} water left. ${d.D.words.lowWater}`);
+        else if (c.track) setHint(c.track.fresh > 0.7 ? d.D.words.trackFresh : d.D.words.track);
         return false;
     }
 
@@ -7097,9 +7469,7 @@
         }
         c.checked = true;
         playSound('clear');
-        setHint(d.caught ? '🕳️ An empty burrow. Your jackalope is safe in the carrier.'
-            : !d.home ? '🕳️ Empty. The jackalope has gone for today. Head home and try again tomorrow.'
-            : '🕳️ Just an empty burrow. Look for fresher tracks!');
+        setHint(d.caught ? d.D.words.safe : !d.home ? d.D.words.gone : d.D.words.empty);
         refreshExplore();
     }
 
@@ -7109,20 +7479,15 @@
          curious  (ears up)        humming works well
          sniffing (nose twitching) carrots work extra well
          nervous  (thumping)       go slow: sit still */
-    const MOODS = {
-        curious:  { icon: '👂', text: '<b>Ears up.</b> It\'s curious about you.' },
-        sniffing: { icon: '👃', text: '<b>Nose twitching.</b> It can smell your carrots!' },
-        nervous:  { icon: '💢', text: '<b>Thump, thump!</b> It\'s nervous. Don\'t rush it.' }
-    };
 
     function startEncounter() {
         const d = exp;
         d.phase = 'encounter';
         if (!d.enc) {
-            d.enc = { trust: d.trustCarry || 0, nerve: 15, mood: 'curious', msg: 'A twitchy nose and two little antlers poke out of the burrow...' };
+            d.enc = { trust: d.trustCarry || 0, nerve: d.D.nerveStart, mood: 'curious', msg: d.D.words.appear };
             d.trustCarry = 0;
         } else {
-            d.enc.msg = 'The jackalope peeks out again. It remembers you.';
+            d.enc.msg = `The ${d.D.species.toLowerCase()} peeks out again. It remembers you.`;
         }
         d.enc.mood = pickMood();
         playSound('creature');
@@ -7140,20 +7505,20 @@
 
     function renderEncounter(anim = null) {      // null = first look (card slides in); '' or 'shake' = after an action
         const d = exp, e = d.enc;
-        const m = MOODS[e.mood];
+        const m = d.D.moods[e.mood];
         $('exp-body').innerHTML = `
             <div class="exp-card ${anim === null ? '' : 'still'}">
-                <h2>🐇 A wild jackalope!</h2>
-                <div class="enc-scene ${anim || ''}">
-                    <div class="enc-burrow">${art('burrow')}</div>
-                    <div class="enc-jack mood-${e.mood}" id="enc-jack">${art('jackalope')}<span class="enc-bubble">${m.icon}</span></div>
+                <h2>${d.D.icon} A wild ${d.D.species.toLowerCase()}!</h2>
+                <div class="enc-scene ${d.D.theme || ''} ${anim || ''}">
+                    <div class="enc-burrow">${art(d.D.tiles.burrow)}</div>
+                    <div class="enc-jack mood-${e.mood}" id="enc-jack">${art(d.D.art)}<span class="enc-bubble">${m.icon}</span></div>
                 </div>
                 <div class="enc-mood">${m.text}</div>
                 <div class="meter trust"><span>💛 Trust</span><div><i style="width:${e.trust}%"></i></div><b>${Math.round(e.trust)}</b></div>
                 <div class="meter nerve"><span>💨 Nerve</span><div><i style="width:${e.nerve}%"></i></div><b>${Math.round(e.nerve)}</b></div>
                 <div class="enc-msg">${e.msg}</div>
                 <div class="enc-actions">
-                    <button onclick="encAct('carrot')" ${d.carrots ? '' : 'disabled'}>🥕 Offer a carrot<small>${d.carrots} left · big trust</small></button>
+                    <button onclick="encAct('carrot')" ${d.carrots ? '' : 'disabled'}>${art(d.D.lure.art)} Offer a ${d.D.lure.one}<small>${d.carrots} left · big trust</small></button>
                     <button onclick="encAct('sit')">🤫 Sit still<small>Safe · calms it down</small></button>
                     <button onclick="encAct('hum')">🎵 Hum a tune<small>A gamble</small></button>
                     <button class="finish" onclick="encAct('reach')">🤲 Reach out<small>Catch it! Needs high trust</small></button>
@@ -7174,7 +7539,9 @@
             d.carrots--;
             const gain = mood === 'sniffing' ? 35 : 22;
             e.trust += gain; e.nerve -= 10;
-            e.msg = mood === 'sniffing' ? `🥕 Crunch crunch! It gobbles the carrot. <b>+${gain} trust</b>` : `🥕 It nibbles the carrot. <b>+${gain} trust</b>`;
+            e.msg = d.D.lure.one === 'carrot'
+                ? (mood === 'sniffing' ? `🥕 Crunch crunch! It gobbles the carrot. <b>+${gain} trust</b>` : `🥕 It nibbles the carrot. <b>+${gain} trust</b>`)
+                : (mood === 'sniffing' ? `🍯 Mmm! It zips over and slurps the honey. <b>+${gain} trust</b>` : `🍯 It takes a tiny sip of honey. <b>+${gain} trust</b>`);
             playSound('coin');
         } else if (action === 'sit') {
             const gain = mood === 'nervous' ? 8 : 12;
@@ -7182,10 +7549,10 @@
             e.msg = `🤫 You sit very still. It relaxes a little. <b>+${gain} trust</b>`;
             playSound('build');
         } else if (action === 'hum') {
-            const chance = mood === 'curious' ? 0.8 : mood === 'sniffing' ? 0.55 : 0.25;
+            const chance = Math.min(0.95, (mood === 'curious' ? 0.8 : mood === 'sniffing' ? 0.55 : 0.25) * d.D.humChance);
             if (Math.random() < chance) {
                 e.trust += 25; e.nerve -= 5;
-                e.msg = '🎵 Its ears swivel toward your tune. It loves it! <b>+25 trust</b>';
+                e.msg = `🎵 ${d.D.species === 'Fairy' ? 'It twirls along to your tune' : 'Its ears swivel toward your tune'}. It loves it! <b>+25 trust</b>`;
                 playSound('unlock');
             } else {
                 e.nerve += 30;
@@ -7196,7 +7563,7 @@
             let chance = e.trust / 100 + (mood === 'curious' ? 0.15 : mood === 'nervous' ? -0.25 : 0);
             if (Math.random() < chance) { befriended(); return; }
             e.nerve += 35; e.trust -= 10;
-            e.msg = '🤲 Too soon! It hops back into the burrow. <b>+35 nerve</b>';
+            e.msg = `🤲 Too soon! It ${d.D.species === 'Fairy' ? 'zips behind a mushroom' : 'hops back into the burrow'}. <b>+35 nerve</b>`;
             playSound('error'); anim = 'shake';
         }
         if (action !== 'sit') e.nerve += 6;          // it gets antsy the longer this takes
@@ -7227,7 +7594,7 @@
             d.home = null;
             d.cells.forEach(row => row.forEach(c => { c.track = null; }));
             renderExplore();
-            setHint('💨 Zoom! It vanished into the dunes for good today. Grab any treasure and head home.');
+            setHint(`💨 Zoom! It vanished into the ${d.D.theme === 'woods' ? 'trees' : 'dunes'} for good today. Grab any treasure and head home.`);
             return;
         }
         const others = d.burrows.filter(b => !(b.x === d.pos.x && b.y === d.pos.y));
@@ -7236,38 +7603,38 @@
         layTrail(d, d.pos);
         d.trustCarry = Math.floor(trust / 2);
         renderExplore();
-        setHint('💨 Zoom! It bolted to another burrow. Follow the fresh tracks!');
+        setHint(`💨 Zoom! It ${d.D.theme === 'woods' ? 'flew to another mushroom ring. Follow the bright lights' : 'bolted to another burrow. Follow the fresh tracks'}!`);
     }
 
     function befriended() {
         const d = exp;
         d.phase = 'naming';
         d.golden = Math.random() < EXPEDITION.goldenChance;
-        const name = JACKALOPE_NAMES[rnd(JACKALOPE_NAMES.length)];
+        const name = d.D.names[rnd(d.D.names.length)];
         playSound('unlock');
         $('exp-body').innerHTML = `
             <div class="exp-card" style="text-align:center">
                 <h2>💛 It trusts you!</h2>
-                <div class="result-hero ${d.golden ? 'golden' : ''}">${art('jackalope')}</div>
+                <div class="result-hero ${d.golden ? 'golden' : ''}">${art(d.D.art)}</div>
                 <div style="font-size:14px;color:var(--muted)">${d.golden
-                    ? '✨ Wow, a rare <b>Golden-Antler Jackalope</b>! Guests will love it (+50% appeal).'
-                    : 'A wild <b>Dune Jackalope</b>. Guests love creatures from the wild (+25% appeal).'}</div>
+                    ? `✨ Wow, a rare <b>${variantName(d.D.species, true)}</b>! Guests will love it (+50% appeal).`
+                    : `A wild <b>${variantName(d.D.species, false)}</b>. Guests love creatures from the wild (+25% appeal).`}</div>
                 <h3>Give it a name</h3>
                 <input id="catch-name" class="name-input" maxlength="14" value="${name}" autocomplete="off">
-                <button class="big-btn" onclick="nameCatch()">🐇 Into the carrier</button>
+                <button class="big-btn" onclick="nameCatch()">🧺 Into the carrier</button>
             </div>`;
     }
 
     function nameCatch() {
         const d = exp;
         const raw = ($('catch-name').value || '').trim().replace(/[<>&"]/g, '');
-        d.caught = { species: 'Jackalope', nickname: raw || 'Dusty', golden: !!d.golden };
+        d.caught = { species: d.D.species, nickname: raw || d.D.names[0], golden: !!d.golden };
         d.enc = null;
         d.cells[d.pos.y][d.pos.x].checked = true;
         d.cells.forEach(row => row.forEach(c => { c.track = null; }));
         d.phase = 'explore';
         renderExplore();
-        setHint(`🐇 ${d.caught.nickname} is snug in your carrier. Head home whenever you're ready!`);
+        setHint(`🧺 ${d.caught.nickname} is snug in your carrier. Head home whenever you're ready!`);
     }
 
     /* ----- Coming home ----- */
@@ -7291,9 +7658,10 @@
         state.explorer.tripCost = 0;
         const rankUp = explorerRank() > rankBefore;
 
-        let firstCatch = false;
+        let firstCatch = false, newSpecies = false;
         if (d.caught) {
             firstCatch = state.caughtSpecies.size === 0;
+            newSpecies = !state.caughtSpecies.has(d.caught.species);
             state.carrier.push(d.caught);
             state.caughtSpecies.add(d.caught.species);
             checkCreatureUnlocks();
@@ -7302,18 +7670,22 @@
         saveGame(false);
 
         const rows = [];
-        if (d.caught) rows.push(`<div class="result-row"><span class="pic">${art('jackalope')}</span><div><b>${d.caught.nickname} the ${d.caught.golden ? 'Golden-Antler' : 'Dune'} Jackalope</b>Waiting in the carrier</div><span class="val">🐇</span></div>`);
-        if (glass) rows.push(`<div class="result-row"><span class="pic">${art('glass')}</span><div><b>Desert glass × ${glass}</b>Sold at the gift shop</div><span class="val">+$${glass * EXPEDITION.glassValue}</span></div>`);
+        if (d.caught) rows.push(`<div class="result-row"><span class="pic">${art(d.D.art)}</span><div><b>${d.caught.nickname} the ${variantName(d.caught.species, d.caught.golden)}</b>Waiting in the carrier</div><span class="val">🧺</span></div>`);
+        if (glass) rows.push(`<div class="result-row"><span class="pic">${art('glass')}</span><div><b>${d.D.theme === 'woods' ? 'Glowing crystal' : 'Desert glass'} × ${glass}</b>Sold at the gift shop</div><span class="val">+$${glass * EXPEDITION.glassValue}</span></div>`);
         if (fossil) rows.push(`<div class="result-row"><span class="pic">${art('fossil')}</span><div><b>Fossil × ${fossil}</b>Sold to the museum</div><span class="val">+$${fossil * EXPEDITION.fossilValue}</span></div>`);
         rows.push(`<div class="result-row"><span class="pic">🎖️</span><div><b>Explorer XP</b>${rankUp ? `Rank up! You're now rank ${explorerRank()}.` : `Rank ${explorerRank()}`}</div><span class="val">+${xp}</span></div>`);
 
         const title = how === 'rescue' ? '🐫 Rescued!' : d.caught ? '🎉 Back with a new friend!' : '🏕️ Back at the park';
         const intro = how === 'rescue'
             ? 'You ran out of water. A friendly camel caravan carried you home, but half your treasure fell out on the way.'
-            : d.caught ? 'What a trip! Build it a cozy pen (6+ squares) and guests will come running.' : 'No jackalope this time, but the dunes will still be there tomorrow.';
-        const unlockNote = firstCatch ? '<div class="exp-warn">🔓 Your first catch! <b>Gnomes</b> and <b>Jackalopes</b> can now be bought in the shop too.</div>' : '';
+            : d.caught ? 'What a trip! Build it a cozy pen (6+ squares) and guests will come running.'
+            : `No ${d.D.species.toLowerCase()} this time, but the ${d.D.theme === 'woods' ? 'woods' : 'dunes'} will still be there tomorrow.`;
+        const unlockNote = firstCatch ? `<div class="exp-warn">🔓 Your first catch! <b>Gnomes</b> and <b>${d.caught.species}s</b> can now be bought in the shop too (but wild ones are free, and guests like them more).</div>`
+            : newSpecies ? `<div class="exp-warn">🔓 New! <b>${d.caught.species}s</b> can now be bought in the shop too.</div>` : '';
+        const rankNote = rankUp && Object.values(DESTINATIONS).some(dd => dd.rank === explorerRank())
+            ? `<div class="exp-warn">🗺️ Rank ${explorerRank()}! A new place to explore has opened: <b>${Object.values(DESTINATIONS).find(dd => dd.rank === explorerRank()).name}</b>.</div>` : '';
         const nextBtn = d.caught
-            ? `<button class="big-btn" onclick="closeExpedition(); startPlacingCatch()">🐇 Place ${d.caught.nickname} in a pen</button>`
+            ? `<button class="big-btn" onclick="closeExpedition(); startPlacingCatch()">🏡 Place ${d.caught.nickname} in a pen</button>`
             : '<button class="big-btn" onclick="closeExpedition()">Back to the park</button>';
         $('exp-body').innerHTML = `
             <div class="exp-card">
@@ -7321,6 +7693,7 @@
                 <div style="font-size:14px;color:var(--muted)">${intro}</div>
                 ${rows.join('')}
                 ${unlockNote}
+                ${rankNote}
                 ${nextBtn}
             </div>`;
         playSound(how === 'rescue' ? 'error' : 'unlock');
@@ -7335,8 +7708,8 @@
         pill.classList.add('show');
         pill.classList.toggle('placing', placingCatch);
         pill.innerHTML = placingCatch
-            ? `${art('jackalope')} Tap a square inside a pen for ${next.nickname} · <u>Cancel</u>`
-            : `${art('jackalope')} Place ${next.nickname}${state.carrier.length > 1 ? ` (+${state.carrier.length - 1})` : ''}`;
+            ? `${art(speciesArt(next.species))} Tap a square inside a pen for ${next.nickname} · <u>Cancel</u>`
+            : `${art(speciesArt(next.species))} Place ${next.nickname}${state.carrier.length > 1 ? ` (+${state.carrier.length - 1})` : ''}`;
     }
 
     function startPlacingCatch() {
@@ -7355,16 +7728,17 @@
         const tile = state.grid[y][x];
         const wild = state.carrier[0];
         const def = CREATURES.find(c => c.name === wild.species);
-        if (['fence', 'pengate', 'tent', 'restroom', 'entrance', 'broken'].includes(tile.type)) {
+        if (['fence', 'pengate', 'tent', 'restroom', 'entrance', 'broken', 'incubator'].includes(tile.type)) {
             spawnFloatingText(x, y, 'Blocked!', '#ef4444');
             playSound('error');
             return;
         }
         const creature = {
             id: nextEntityId++, name: def.name, emoji: def.emoji, upkeep: def.upkeep,
-            x, y, facing: 'left', hunger: 15, hatchIn: 0, stress: 0,
+            x, y, facing: 'left', hunger: 15, thirst: 0, hatchIn: 0, stress: 0,
             isEnclosed: false, enclosureTiles: [],
-            wild: true, nickname: wild.nickname, golden: !!wild.golden
+            wild: !wild.bred, bred: !!wild.bred, nickname: wild.nickname, golden: !!wild.golden,
+            sex: wild.sex === 'F' || wild.sex === 'M' ? wild.sex : randomSex()
         };
         creature.appeal = wildAppeal(def, creature);
         state.carrier.shift();
@@ -7373,7 +7747,7 @@
         createCreatureDOM(creature);
         evaluateCreatureEnclosure(creature);
         updateHabitats();
-        spawnFloatingText(x, y, `🐇 ${creature.nickname}!`, '#f59e0b');
+        spawnFloatingText(x, y, `🏡 ${creature.nickname}!`, '#f59e0b');
         playSound('creature');
         if (!creature.isEnclosed) logMessage(`❗ ${creature.nickname} isn't fenced in! Surround it with Fences.`);
         else if (creature.comfort !== 'ok') logMessage(comfortAdvice(creature));
@@ -7419,6 +7793,10 @@
         toggleDevMenu(false);
         if (menuOpen) closeMainMenu();
         openExpedition();
+    }
+    function devRankUp() {
+        state.explorer.xp += EXPEDITION.xpPerRank;
+        devDone(`🎖️ Explorer rank ${explorerRank()}`);
     }
     function devGiveJackalope() {
         state.carrier.push({ species: 'Jackalope', nickname: JACKALOPE_NAMES[rnd(JACKALOPE_NAMES.length)], golden: Math.random() < EXPEDITION.goldenChance });
@@ -8096,13 +8474,13 @@
         grassSpeed: 2.8,       // squares per second everywhere else
         workSeconds: 0.7       // how long a chore takes
     };
-    const CHORE_ICONS = { trough: '🍎', restroom: '🧽', litter: '🗑️', capture: '💤', tent: '🏕️', walk: '' };
+    const CHORE_ICONS = { trough: '🍎', restroom: '🧽', litter: '🗑️', capture: '💤', tent: '🏕️', egg: '🥚', incubator: '🐣', walk: '' };
     let keeper = null;
 
     function keeperCanEnter(x, y) {
         if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return false;
         const t = state.grid[y][x].type;
-        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance';
+        return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator' && t !== 'pond';
     }
 
     // Shortest list of squares from the Keeper to any square where isGoal(x, y) is true.
@@ -8161,8 +8539,11 @@
 
     function createKeeper() {
         const spot = keeperStartSpot();
-        keeper = { x: spot.x, y: spot.y, route: [], t: 0, task: null, facing: 'right', working: 0 };
+        keeper = { x: spot.x, y: spot.y, route: [], t: 0, task: null, facing: 'right', working: 0,
+                   carrying: (state.keeper && state.keeper.carrying) || null };   // a captive-bred egg in the Keeper's arms
         const el = makeEntityEl('keeper-el', 'keeper', art('keeper'));
+        el.insertAdjacentHTML('beforeend', `<i class="carry">${art('egg')}</i>`);
+        renderKeeperCarry();
         const mark = document.createElement('div');
         mark.id = 'keeper-target';
         $('entities-layer').appendChild(mark);
@@ -8270,6 +8651,8 @@
         if (task.kind === 'trough' && tile && tile.type === 'food') tapTrough(task.x, task.y, task.tool);
         else if (task.kind === 'restroom' && tile && tile.type === 'restroom') cleanRestroom(task.x, task.y, 'player');
         else if (task.kind === 'litter' && tile) pickUpLitter(task.x, task.y, 'player');
+        else if (task.kind === 'egg') pickUpNestEgg(task.eggId);
+        else if (task.kind === 'incubator' && tile && tile.type === 'incubator') useIncubator(task.x, task.y);
         else if (task.kind === 'capture') {
             const c = state.creatures.find(c => c.id === task.creatureId);
             if (c && c.escaped && !c.sedatedFor) {
@@ -8300,6 +8683,8 @@
         if (placingCatch) { placeCaught(x, y); return; }
         const chore = choreAt(x, y, null);
         if (chore) { sendKeeper(chore); return; }
+        const here = state.creatures.find(c => c.x === x && c.y === y);
+        if (here) { openCreatureCard(here.id); return; }
         if (!keeperCanEnter(x, y)) {
             spawnFloatingText(x, y, "Can't walk there", '#ef4444');
             playSound('error');
@@ -8314,6 +8699,9 @@
         const runaway = state.creatures.find(c => c.escaped && !c.sedatedFor && Math.abs(c.x - x) <= 1 && Math.abs(c.y - y) <= 1);
         if (runaway) return { kind: 'capture', creatureId: runaway.id, x: runaway.x, y: runaway.y };
         if (tile.type === 'tent') return { kind: 'tent', x, y };
+        const nest = nestEggAt(x, y);
+        if (nest) return { kind: 'egg', eggId: nest.id, x, y };
+        if (tile.type === 'incubator') return { kind: 'incubator', x, y };
         if (tile.type === 'restroom') return { kind: 'restroom', x, y };
         if (tile.type === 'path' && tile.litter > 0) return { kind: 'litter', x, y };
         if (tile.type === 'food') return { kind: 'trough', x, y, tool };
@@ -8322,7 +8710,394 @@
 
     // Saves remember where the Keeper stood
     function keeperSaveData() {
-        return keeper ? { x: keeper.route.length && keeper.t > 0.5 ? keeper.route[0].x : keeper.x, y: keeper.route.length && keeper.t > 0.5 ? keeper.route[0].y : keeper.y } : null;
+        return keeper ? { x: keeper.route.length && keeper.t > 0.5 ? keeper.route[0].x : keeper.x, y: keeper.route.length && keeper.t > 0.5 ? keeper.route[0].y : keeper.y, carrying: keeper.carrying || undefined } : null;
+    }
+
+    /* =========================================================================
+       CAPTIVE BREEDING 💕
+       Every creature is male (♂) or female (♀). At dawn, each pen that holds a
+       happy pair of the same kind (fed, comfy, calm, both hatched) has a small
+       chance to lay a rare "captive-bred" egg somewhere in the pen.
+       1. Tap the egg: the Keeper walks in (through a gate!) and picks it up.
+       2. The Keeper carries it to an 🥚 Incubator, which keeps it warm.
+       3. When it's ready, tap the incubator: the baby goes in your carrier,
+          and you release it into a pen, just like a creature you caught.
+       ========================================================================= */
+    const BREEDING = {
+        chancePerDay: 0.08,      // 8% per happy pair, per day: very rare on purpose
+        incubateBase: 60,        // seconds in the incubator, plus...
+        incubatePerHatch: 3,     // ...3x the species' normal hatch time (Gnome ~1.5 min, Dragon ~4 min)
+        bredBonus: 0.15,         // park-born creatures have +15% appeal
+        names: ['Bean', 'Sprout', 'Button', 'Pudding', 'Tiny', 'Nibbles', 'Poppy', 'Waffle', 'Mochi', 'Pip', 'Dot', 'Acorn', 'Twig', 'Bramble', 'Hazel', 'Sunny']
+    };
+
+    function randomSex() { return Math.random() < 0.5 ? 'M' : 'F'; }
+    function nestEggAt(x, y) { return state.nestEggs.find(e => e.x === x && e.y === y) || null; }
+    function incubationTime(species) {
+        const def = CREATURES.find(c => c.name === species);
+        return BREEDING.incubateBase + BREEDING.incubatePerHatch * (def ? def.hatch : 20);
+    }
+
+    // Is this creature in the mood? (fed, comfy, calm, and not an egg, escaped or asleep)
+    function readyToBreed(c) {
+        return c.isEnclosed && !(c.hatchIn > 0) && !c.escaped && !(c.sedatedFor > 0)
+            && c.hunger < 60 && (c.thirst || 0) < 60 && c.comfort === 'ok' && (c.stress || 0) < STRESS_RULES.showAt;
+    }
+
+    // Groups the happy creatures by pen and species. A group with a ♂ and a ♀ is a breeding pair.
+    function breedingPairs() {
+        const groups = new Map();
+        state.creatures.filter(readyToBreed).forEach(c => {
+            // A pen's "name" is its top-left square, so everyone in the same pen gets the same key
+            const pen = c.enclosureTiles.reduce((m, p) => Math.min(m, p.y * 1000 + p.x), Infinity);
+            const key = `${pen}|${c.name}`;
+            if (!groups.has(key)) groups.set(key, { species: c.name, tiles: c.enclosureTiles, sexes: new Set() });
+            groups.get(key).sexes.add(c.sex);
+        });
+        return [...groups.values()].filter(g => g.sexes.has('M') && g.sexes.has('F'));
+    }
+
+    // Called every dawn (force = true from the dev menu)
+    function tryBreeding(force = false) {
+        let laid = 0;
+        breedingPairs().forEach(pair => {
+            const inPen = new Set(pair.tiles.map(p => `${p.x},${p.y}`));
+            if (state.nestEggs.some(e => inPen.has(`${e.x},${e.y}`))) return;     // one egg per pen at a time
+            if (!force && Math.random() >= BREEDING.chancePerDay) return;
+            const spots = pair.tiles.filter(p => state.grid[p.y][p.x].type === 'grass' && !state.creatures.some(c => c.x === p.x && c.y === p.y));
+            if (!spots.length) return;
+            const spot = spots[rnd(spots.length)];
+            const egg = { id: nextEntityId++, species: pair.species, sex: randomSex(), x: spot.x, y: spot.y };
+            state.nestEggs.push(egg);
+            createNestEggDOM(egg);
+            spawnFloatingText(spot.x, spot.y, '💕 An egg!', '#ec4899');
+            logMessage(`💕 Rare news! Your ${pair.species} pair laid a captive-bred egg. Tap it so the Keeper can carry it to an 🥚 Incubator.`);
+            laid++;
+        });
+        if (laid) playSound('unlock');
+        return laid;
+    }
+
+    function createNestEggDOM(egg) {
+        const def = CREATURES.find(c => c.name === egg.species);
+        const el = makeEntityEl(`nest-${egg.id}`, 'nest-egg', art('egg'));
+        el.style.setProperty('--egg', def.egg[0]);
+        el.style.setProperty('--spot', def.egg[1]);
+        el.style.transform = `translate(${egg.x * TILE}px, ${egg.y * TILE}px)`;
+        el.style.zIndex = 10 + egg.y;
+        el.title = `A captive-bred ${egg.species} egg! Tap to have the Keeper pick it up.`;
+        setBubble(el, '💕');
+    }
+
+    // The Keeper is standing next to the egg
+    function pickUpNestEgg(eggId) {
+        const i = state.nestEggs.findIndex(e => e.id === eggId);
+        if (i === -1) return;
+        const egg = state.nestEggs[i];
+        if (keeper.carrying) {
+            spawnFloatingText(egg.x, egg.y, 'Hands full!', '#ef4444');
+            logMessage('🥚 The Keeper is already carrying an egg. Put it in an Incubator first.');
+            playSound('error');
+            return;
+        }
+        state.nestEggs.splice(i, 1);
+        removeEntityDOM(`nest-${egg.id}`);
+        keeper.carrying = { species: egg.species, sex: egg.sex };
+        renderKeeperCarry();
+        playSound('creature');
+        // Head straight for the closest free incubator the Keeper can reach
+        let best = null;
+        forEachTileXY((t, x, y) => {
+            if (t.type !== 'incubator' || t.incubating) return;
+            const route = keeperRoute((rx, ry) => Math.abs(rx - x) + Math.abs(ry - y) <= 1);
+            if (route && (!best || route.length < best.len)) best = { x, y, len: route.length };
+        });
+        if (best) {
+            logMessage(`🥚 Got the ${egg.species} egg! Carrying it to the Incubator.`);
+            sendKeeper({ kind: 'incubator', x: best.x, y: best.y }, true);
+        } else {
+            logMessage(`🥚 Got the ${egg.species} egg! Build an 🥚 Incubator ($${TOOLS.incubator.cost}) and tap it. The Keeper will hold the egg until then.`);
+        }
+    }
+
+    // The Keeper is at an incubator: collect a baby, put an egg in, or just check on it
+    function useIncubator(x, y) {
+        const tile = state.grid[y][x];
+        const inc = tile.incubating;
+        if (inc && inc.left <= 0) {
+            const nickname = BREEDING.names[rnd(BREEDING.names.length)];
+            state.carrier.push({ species: inc.species, nickname, sex: inc.sex, bred: true });
+            tile.incubating = null;
+            spawnFloatingText(x, y, `🐣 ${nickname}!`, '#f59e0b');
+            playSound('unlock');
+            logMessage(`🐣 ${nickname} the ${inc.species} hatched! ${inc.sex === 'F' ? 'She' : 'He'}'s in your carrier: tap the pill at the top to release ${inc.sex === 'F' ? 'her' : 'him'} into a pen.`);
+            updateCatchPill();
+        } else if (inc) {
+            spawnFloatingText(x, y, `⏳ ${inc.left}s`, '#9a5d2e');
+            logMessage(`🥚 The ${inc.species} egg is warm and cozy. About ${inc.left} seconds to go.`);
+            return;
+        }
+        if (!tile.incubating && keeper.carrying) {
+            const egg = keeper.carrying;
+            const total = incubationTime(egg.species);
+            tile.incubating = { species: egg.species, sex: egg.sex, left: total, total };
+            keeper.carrying = null;
+            renderKeeperCarry();
+            spawnFloatingText(x, y, '🥚 In!', '#f59e0b');
+            playSound('build');
+            logMessage(`🥚 The ${egg.species} egg is in the Incubator. It will hatch in about ${total} seconds.`);
+        } else if (!inc) {
+            spawnFloatingText(x, y, 'Empty', '#9a5d2e');
+            logMessage('🥚 This Incubator is empty. It warms captive-bred eggs that your pens lay.');
+        }
+        renderTile(x, y);
+    }
+
+    // Once per game second
+    function tickIncubators() {
+        forEachTileXY((t, x, y) => {
+            const inc = t.incubating;
+            if (t.type !== 'incubator' || !inc || inc.left <= 0) return;
+            inc.left--;
+            if (inc.left === 0) {
+                spawnFloatingText(x, y, '🐣 Hatching!', '#f59e0b');
+                playSound('creature');
+                logMessage(`🐣 The ${inc.species} egg is hatching! Tap the Incubator to collect the baby.`);
+            }
+            renderTile(x, y);
+        });
+    }
+
+    function incubatorPieces(tile) {
+        const inc = tile.incubating;
+        let inside = '', extra = '';
+        if (inc) {
+            const def = CREATURES.find(c => c.name === inc.species);
+            if (inc.left <= 0) {
+                inside = `<span class="incu-baby">${art(def.art)}</span>`;
+                extra = '<span class="incu-sign">READY!</span>';
+            } else {
+                inside = `<span class="incu-egg" style="--egg:${def.egg[0]};--spot:${def.egg[1]}">${art('egg')}</span>`;
+                const pct = Math.round(100 * (1 - inc.left / (inc.total || inc.left)));
+                extra = `<span class="dirt-meter incu-meter"><i style="width:${Math.max(6, pct)}%"></i></span>`;
+            }
+        }
+        return `<span class="incu${inc ? ' warm' : ''}">${art('incubator')}${inside}</span>${extra}`;
+    }
+
+    function incubatorTitle(tile) {
+        const inc = tile.incubating;
+        if (!inc) return 'Incubator: empty. Captive-bred eggs go here.';
+        if (inc.left <= 0) return `Incubator: a baby ${inc.species} has hatched! Tap to collect it.`;
+        return `Incubator: ${inc.species} egg, about ${inc.left}s to go.`;
+    }
+
+    // Shows a little egg in the Keeper's arms while carrying one
+    function renderKeeperCarry() {
+        const el = $('keeper-el');
+        if (!el || !keeper) return;
+        el.classList.toggle('carrying', !!keeper.carrying);
+        if (keeper.carrying) {
+            const def = CREATURES.find(c => c.name === keeper.carrying.species);
+            el.style.setProperty('--egg', def.egg[0]);
+            el.style.setProperty('--spot', def.egg[1]);
+        }
+    }
+
+    function devBreedNow() {
+        const n = tryBreeding(true);
+        devDone(n ? `Laid ${n} egg${n === 1 ? '' : 's'}` : 'No happy ♂+♀ pair in a pen (or each pen already has an egg)');
+    }
+
+    function devFinishIncubators() {
+        let n = 0;
+        forEachTileXY((t, x, y) => {
+            if (t.type === 'incubator' && t.incubating && t.incubating.left > 0) { t.incubating.left = 1; n++; }
+        });
+        devDone(`${n} egg${n === 1 ? '' : 's'} about to hatch`);
+    }
+
+    /* =========================================================================
+       CREATURE CARD & SELLING 💰
+       Tap any creature to see its card. The Sell button asks twice, then the
+       creature goes to a new home and you get money for it.
+       How much? It depends on where the creature came from:
+         shop       half of what you paid
+         wild       a quarter of the shop price (a golden one: more), so the park
+                    stays the best way to earn from a catch
+         park-born  three quarters of the shop price (they're rare!)
+       ========================================================================= */
+    const SELL_RULES = { shop: 0.5, wild: 0.25, golden: 0.6, bred: 0.75, egg: 0.4 };
+    let cardCreatureId = null;
+    let sellConfirmTimer = null;
+
+    function sellPrice(c) {
+        const def = CREATURES.find(d => d.name === c.name);
+        const cost = def ? def.cost : 50;
+        let share = c.bred ? SELL_RULES.bred : c.golden ? SELL_RULES.golden : c.wild ? SELL_RULES.wild : SELL_RULES.shop;
+        if (c.hatchIn > 0) share = Math.min(share, SELL_RULES.egg);       // an unhatched egg is worth a bit less
+        return Math.round(cost * share / 5) * 5;                         // round to $5
+    }
+
+    function creatureOrigin(c) {
+        if (c.bred) return '💕 Park-born';
+        if (c.golden) return '✨ Golden wild';
+        if (c.wild) return '🌿 Wild';
+        return '🛒 From the shop';
+    }
+
+    function openCreatureCard(id) {
+        const c = state.creatures.find(c => c.id === id);
+        if (!c) return;
+        cardCreatureId = id;
+        resetSellButton();
+        renderCreatureCard();
+        $('creature-modal').classList.add('show');
+    }
+
+    function renderCreatureCard() {
+        const c = state.creatures.find(c => c.id === cardCreatureId);
+        if (!c) { closeCreatureCard(); return; }
+        const def = CREATURES.find(d => d.name === c.name);
+        const isEgg = c.hatchIn > 0;
+        const title = c.nickname || c.name;
+        const kind = c.nickname ? (c.wild && !c.bred ? variantName(c.name, c.golden) : c.name) : 'Shop ' + c.name.toLowerCase();
+        const sex = c.sex === 'F' ? '<span class="f">♀ Female</span>' : '<span class="m">♂ Male</span>';
+        const mood = isEgg ? `🥚 Hatches in ${c.hatchIn}s`
+            : c.sedatedFor > 0 ? '💤 Sleeping it off'
+            : !c.isEnclosed ? '❗ Not fenced in'
+            : c.hunger >= 60 ? '😫 Hungry'
+            : c.comfort === 'cramped' ? '😣 Cramped'
+            : c.comfort === 'wrongHome' ? '😟 Wrong ground'
+            : '😊 Happy';
+        $('creature-card-body').innerHTML = `
+            <div class="cc-head">
+                <div class="cc-pic" style="--egg:${def.egg[0]};--spot:${def.egg[1]}">${art(isEgg ? 'egg' : def.art)}</div>
+                <div>
+                    <h2>${title}</h2>
+                    <div class="cc-sub">${kind}</div>
+                    <div class="cc-tags">${sex}<span>${creatureOrigin(c)}</span></div>
+                </div>
+            </div>
+            ${isEgg ? '' : comfortBars(c)}
+            <div class="cc-stats">
+                <div>Guests pay<b>⭐ ${c.appeal} appeal</b></div>
+                <div>Upkeep<b>$${c.upkeep.toLocaleString()} / day</b></div>
+                <div>Feeling<b>${mood}</b></div>
+                <div>Sells for<b>$${sellPrice(c).toLocaleString()}</b></div>
+            </div>
+            <div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`;
+        const btn = $('btn-sell');
+        if (!btn.classList.contains('confirm')) btn.textContent = `💰 Sell for $${sellPrice(c).toLocaleString()}`;
+    }
+
+    function comfortBars(c) {
+        const s = comfortScores(c);
+        const def = CREATURES.find(d => d.name === c.name);
+        const hab = HABITATS[def.habitat];
+        const habNote = !c.isEnclosed ? 'Not in a pen'
+            : `${def.habitat === 'any' ? 'Any ground' : `${s.ground}% ${hab.name.toLowerCase()}`} · ${s.squares}/${s.minPen}+ squares`;
+        const foodNote = `${FOODS[dietOf(c)].icon} Eats ${FOODS[dietOf(c)].name}`;
+        const waterNote = !c.isEnclosed ? '' : s.hasPond ? 'Pond in pen' : 'No pond in pen!';
+        const bar = (icon, name, val, note) => {
+            const color = val >= 70 ? '#34c46e' : val >= 40 ? '#f2b84b' : '#e5484d';
+            return `<div class="cc-bar"><span>${icon} ${name}</span><i><b style="width:${Math.max(4, val)}%;background:${color}"></b></i><small>${note}</small></div>`;
+        };
+        const overall = Math.round((s.habitat + s.food + s.water) / 3);
+        return `<div class="cc-comfort"><div class="cc-overall">Comfort <b>${overall}%</b></div>
+            ${bar('🏞️', 'Habitat', s.habitat, habNote)}
+            ${bar('🍎', 'Food', s.food, foodNote)}
+            ${bar('💧', 'Water', s.water, waterNote)}</div>`;
+    }
+
+    function closeCreatureCard() {
+        $('creature-modal').classList.remove('show');
+        cardCreatureId = null;
+        resetSellButton();
+    }
+
+    function resetSellButton() {
+        clearTimeout(sellConfirmTimer);
+        $('btn-sell').classList.remove('confirm');
+    }
+
+    // First tap asks "are you sure?", the second tap sells
+    function sellCreatureTap() {
+        const c = state.creatures.find(c => c.id === cardCreatureId);
+        if (!c) return closeCreatureCard();
+        const btn = $('btn-sell');
+        if (!btn.classList.contains('confirm')) {
+            btn.classList.add('confirm');
+            btn.textContent = `⚠️ Tap again to sell ${c.nickname || 'this ' + c.name}`;
+            clearTimeout(sellConfirmTimer);
+            sellConfirmTimer = setTimeout(() => { resetSellButton(); renderCreatureCard(); }, 4000);
+            return;
+        }
+        sellCreature(c);
+        closeCreatureCard();
+    }
+
+    function sellCreature(c) {
+        const price = sellPrice(c);
+        state.creatures = state.creatures.filter(o => o !== c);
+        removeEntityDOM(`creature-${c.id}`);
+        state.money += price;          // not "earned" from guests, so it doesn't count toward goals
+        spawnFloatingText(c.x, c.y, `+$${price.toLocaleString()}`, '#10b981');
+        playSound('coin');
+        logMessage(`💰 Sold ${c.nickname || 'a ' + c.name} for $${price.toLocaleString()}. Off to a good new home!`);
+        updateHabitats();
+        updateUI();
+        saveGame(false);
+    }
+
+    // Keep the card's numbers fresh while it's open
+    setInterval(() => { if (cardCreatureId !== null) renderCreatureCard(); }, 1000);
+
+    /* =========================================================================
+       PONDS & THIRST 💧
+       Creatures get thirsty (thirst goes 0 -> 100). When it's high they walk
+       to the nearest pond square in their pen and drink from the edge.
+       Ponds never run dry, so one pond per pen is enough.
+       ========================================================================= */
+    const WATER_RULES = {
+        thirstPerSecond: 2,     // a bit slower than hunger (3)
+        drink: 60               // how much one drink takes away
+    };
+
+    function nextToPond(x, y) {
+        return getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'pond');
+    }
+
+    // The closest pond square a creature can reach (inside its pen, or right beside a loose one)
+    function nearestPond(c) {
+        const pool = c.isEnclosed ? c.enclosureTiles : getNeighbors(c.x, c.y);
+        let best = null;
+        pool.forEach(p => {
+            if (state.grid[p.y][p.x].type !== 'pond') return;
+            const d = dist(c, p);
+            if (!best || d < best.d) best = { x: p.x, y: p.y, d };
+        });
+        return best;
+    }
+
+    /* Comfort, as three 0-100 scores for the creature card:
+       habitat = right ground + enough room, food = not hungry, water = not thirsty */
+    function comfortScores(c) {
+        const def = CREATURES.find(d => d.name === c.name);
+        let ground = 1, room = 1, hasPond = false;
+        if (c.isEnclosed) {
+            const tiles = c.enclosureTiles;
+            if (def.habitat !== 'any') ground = tiles.filter(p => (state.grid[p.y][p.x].terrain || 'meadow') === def.habitat).length / tiles.length;
+            room = Math.min(1, tiles.length / def.minPen);
+            hasPond = tiles.some(p => state.grid[p.y][p.x].type === 'pond');
+        }
+        const habitat = c.isEnclosed ? Math.round(100 * Math.min(1, ground / 0.6) * room) : 0;
+        return {
+            habitat, ground: Math.round(ground * 100), squares: c.enclosureTiles.length, minPen: def.minPen,
+            food: Math.round(100 - c.hunger),
+            water: Math.round(100 - (c.thirst || 0)),
+            hasPond
+        };
     }
 
     if (document.readyState === 'loading') {
