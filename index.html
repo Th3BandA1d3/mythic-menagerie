@@ -930,7 +930,7 @@
         }
         #help-modal.show { display: flex; }
         /* The Park menu (save / new park) uses the same window style as Help */
-        #park-modal, #robot-modal, #land-modal, #rating-modal {
+        #park-modal, #robot-modal, #land-modal, #rating-modal, #creature-modal {
             position: fixed; inset: 0;
             z-index: 100;
             display: none;
@@ -939,7 +939,21 @@
             background: rgba(10, 20, 14, 0.6);
             backdrop-filter: blur(3px);
         }
-        #park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show { display: flex; }
+        #park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show, #creature-modal.show { display: flex; }
+        /* Tap a creature: its card, with a Sell button */
+        .cc-head { display: flex; gap: 12px; align-items: center; }
+        .cc-pic { width: 72px; height: 72px; flex: none; border-radius: 16px; background: var(--cream); border: 2px solid var(--parchment-edge); display: grid; place-items: center; }
+        .cc-pic .art { width: 58px; height: 58px; }
+        .cc-head h2 { margin: 0; }
+        .cc-sub { font-size: 13px; color: var(--muted); }
+        .cc-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+        .cc-tags span { background: var(--cream); border-radius: 8px; padding: 2px 7px; font-size: 12px; font-weight: 700; color: var(--ink); }
+        .cc-tags .m { background: #dbeafe; color: #1e4f8a; }
+        .cc-tags .f { background: #fce1ef; color: #9b2c63; }
+        .cc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+        .cc-stats div { background: #fff; border: 2px solid var(--parchment-edge); border-radius: 12px; padding: 6px 10px; font-size: 12px; color: var(--muted); }
+        .cc-stats b { display: block; font-size: 15px; color: var(--ink); }
+        .cc-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
         .stat.tappable { cursor: pointer; }
         .stat.tappable:active { transform: translateY(1px); }
         .big-stars { text-align: center; font-family: var(--font-fun); font-size: 40px; font-weight: 700; color: var(--gold-dark); margin: 4px 0 2px; }
@@ -2611,6 +2625,7 @@
             <ul>
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
                 <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
+                <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its appeal, upkeep and mood. You can <b>sell</b> it there. Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
                 <li><span class="e">💕</span><div>Every creature is <b>♂ male</b> or <b>♀ female</b>. A pen with a happy, fed pair of the same kind may, very rarely, lay a <b>captive-bred egg</b> at dawn. Tap it so the Keeper carries it to an <b>🥚 Incubator</b>. When it hatches, tap the incubator and release the park-born baby into a pen. Guests love them (+15% appeal).</div></li>
                 <li><span class="e">🏕️</span><div>A new park starts <b>empty</b>. Tap the <b>Explorer's Tent</b> by the gate to go on an expedition and befriend your first creature. Your park opens to guests once they can see a creature from a path.</div></li>
                 <li><span class="e">🌿</span><div><b>Fern</b>, the head ranger, can walk you through it all step by step. Replay her tour with the button below.</div></li>
@@ -2877,6 +2892,14 @@
 </div>
 
 <!-- ===== Robot panel: give each robot its own job ===== -->
+<div id="creature-modal" onclick="if (event.target === this) closeCreatureCard()">
+    <div class="card">
+        <div id="creature-card-body"></div>
+        <button class="big-btn danger-btn" id="btn-sell" onclick="sellCreatureTap()">💰 Sell</button>
+        <button class="big-btn secondary" onclick="closeCreatureCard()">Close</button>
+    </div>
+</div>
+
 <div id="robot-modal" onclick="if (event.target === this) toggleRobotModal(false)">
     <div class="card">
         <h2>🤖 Your Robots</h2>
@@ -3530,6 +3553,13 @@
         if (tile.type === 'food' && tool !== 'clear' && tool !== 'worker' && !isCreatureTool && !replacingTrough) {
             if (!dragging) sendKeeper({ kind: 'trough', x, y, tool });
             return;
+        }
+
+        // TAPPING A CREATURE opens its card (where you can sell it).
+        // Creature tools still place a new creature, and a drag never opens it.
+        if (!dragging && !isCreatureTool && tool !== 'worker') {
+            const here = state.creatures.find(c => c.x === x && c.y === y && !c.escaped);
+            if (here) { openCreatureCard(here.id); return; }
         }
 
         // CLEAR / DEMOLISH TOOL
@@ -8511,6 +8541,8 @@
         if (placingCatch) { placeCaught(x, y); return; }
         const chore = choreAt(x, y, null);
         if (chore) { sendKeeper(chore); return; }
+        const here = state.creatures.find(c => c.x === x && c.y === y);
+        if (here) { openCreatureCard(here.id); return; }
         if (!keeperCanEnter(x, y)) {
             spawnFloatingText(x, y, "Can't walk there", '#ef4444');
             playSound('error');
@@ -8742,6 +8774,122 @@
         });
         devDone(`${n} egg${n === 1 ? '' : 's'} about to hatch`);
     }
+
+    /* =========================================================================
+       CREATURE CARD & SELLING 💰
+       Tap any creature to see its card. The Sell button asks twice, then the
+       creature goes to a new home and you get money for it.
+       How much? It depends on where the creature came from:
+         shop       half of what you paid
+         wild       a quarter of the shop price (a golden one: more), so the park
+                    stays the best way to earn from a catch
+         park-born  three quarters of the shop price (they're rare!)
+       ========================================================================= */
+    const SELL_RULES = { shop: 0.5, wild: 0.25, golden: 0.6, bred: 0.75, egg: 0.4 };
+    let cardCreatureId = null;
+    let sellConfirmTimer = null;
+
+    function sellPrice(c) {
+        const def = CREATURES.find(d => d.name === c.name);
+        const cost = def ? def.cost : 50;
+        let share = c.bred ? SELL_RULES.bred : c.golden ? SELL_RULES.golden : c.wild ? SELL_RULES.wild : SELL_RULES.shop;
+        if (c.hatchIn > 0) share = Math.min(share, SELL_RULES.egg);       // an unhatched egg is worth a bit less
+        return Math.round(cost * share / 5) * 5;                         // round to $5
+    }
+
+    function creatureOrigin(c) {
+        if (c.bred) return '💕 Park-born';
+        if (c.golden) return '✨ Golden wild';
+        if (c.wild) return '🌿 Wild';
+        return '🛒 From the shop';
+    }
+
+    function openCreatureCard(id) {
+        const c = state.creatures.find(c => c.id === id);
+        if (!c) return;
+        cardCreatureId = id;
+        resetSellButton();
+        renderCreatureCard();
+        $('creature-modal').classList.add('show');
+    }
+
+    function renderCreatureCard() {
+        const c = state.creatures.find(c => c.id === cardCreatureId);
+        if (!c) { closeCreatureCard(); return; }
+        const def = CREATURES.find(d => d.name === c.name);
+        const isEgg = c.hatchIn > 0;
+        const title = c.nickname || c.name;
+        const kind = c.nickname ? (c.wild && !c.bred ? variantName(c.name, c.golden) : c.name) : 'Shop ' + c.name.toLowerCase();
+        const sex = c.sex === 'F' ? '<span class="f">♀ Female</span>' : '<span class="m">♂ Male</span>';
+        const mood = isEgg ? `🥚 Hatches in ${c.hatchIn}s`
+            : c.sedatedFor > 0 ? '💤 Sleeping it off'
+            : !c.isEnclosed ? '❗ Not fenced in'
+            : c.hunger >= 60 ? '😫 Hungry'
+            : c.comfort === 'cramped' ? '😣 Cramped'
+            : c.comfort === 'wrongHome' ? '😟 Wrong ground'
+            : '😊 Happy';
+        $('creature-card-body').innerHTML = `
+            <div class="cc-head">
+                <div class="cc-pic" style="--egg:${def.egg[0]};--spot:${def.egg[1]}">${art(isEgg ? 'egg' : def.art)}</div>
+                <div>
+                    <h2>${title}</h2>
+                    <div class="cc-sub">${kind}</div>
+                    <div class="cc-tags">${sex}<span>${creatureOrigin(c)}</span></div>
+                </div>
+            </div>
+            <div class="cc-stats">
+                <div>Guests pay<b>⭐ ${c.appeal} appeal</b></div>
+                <div>Upkeep<b>$${c.upkeep.toLocaleString()} / day</b></div>
+                <div>Feeling<b>${mood}</b></div>
+                <div>Sells for<b>$${sellPrice(c).toLocaleString()}</b></div>
+            </div>
+            <div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`;
+        const btn = $('btn-sell');
+        if (!btn.classList.contains('confirm')) btn.textContent = `💰 Sell for $${sellPrice(c).toLocaleString()}`;
+    }
+
+    function closeCreatureCard() {
+        $('creature-modal').classList.remove('show');
+        cardCreatureId = null;
+        resetSellButton();
+    }
+
+    function resetSellButton() {
+        clearTimeout(sellConfirmTimer);
+        $('btn-sell').classList.remove('confirm');
+    }
+
+    // First tap asks "are you sure?", the second tap sells
+    function sellCreatureTap() {
+        const c = state.creatures.find(c => c.id === cardCreatureId);
+        if (!c) return closeCreatureCard();
+        const btn = $('btn-sell');
+        if (!btn.classList.contains('confirm')) {
+            btn.classList.add('confirm');
+            btn.textContent = `⚠️ Tap again to sell ${c.nickname || 'this ' + c.name}`;
+            clearTimeout(sellConfirmTimer);
+            sellConfirmTimer = setTimeout(() => { resetSellButton(); renderCreatureCard(); }, 4000);
+            return;
+        }
+        sellCreature(c);
+        closeCreatureCard();
+    }
+
+    function sellCreature(c) {
+        const price = sellPrice(c);
+        state.creatures = state.creatures.filter(o => o !== c);
+        removeEntityDOM(`creature-${c.id}`);
+        state.money += price;          // not "earned" from guests, so it doesn't count toward goals
+        spawnFloatingText(c.x, c.y, `+$${price.toLocaleString()}`, '#10b981');
+        playSound('coin');
+        logMessage(`💰 Sold ${c.nickname || 'a ' + c.name} for $${price.toLocaleString()}. Off to a good new home!`);
+        updateHabitats();
+        updateUI();
+        saveGame(false);
+    }
+
+    // Keep the card's numbers fresh while it's open
+    setInterval(() => { if (cardCreatureId !== null) renderCreatureCard(); }, 1000);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
