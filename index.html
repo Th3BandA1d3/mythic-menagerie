@@ -2729,6 +2729,7 @@
 
         <div class="help-page" id="help-creatures">
             <ul>
+                <li><span class="e">🏕️</span><div>Jackalopes and fairies only appear in the <b>shop</b> after you've <b>caught 3</b> of them in the wild. Their shop button shows your progress (🏕️ 1/3).</div></li>
                 <li><span class="e">🥚</span><div>Creatures from the shop arrive as <b>eggs</b> and hatch after a short wait. Bigger creatures take longer.</div></li>
                 <li><span class="e">🏜️</span><div>Some creatures must be <b>found in the wild first</b>. In the desert, follow paw tracks to the right burrow, then win the jackalope's trust: carrots work best when its nose twitches, humming when its ears are up, and sitting still calms it when it thumps. Fill <b>💛 Trust</b> before <b>💨 Nerve</b> fills up!</div></li>
                 <li><span class="e">✨</span><div>Wild creatures have <b>+25% appeal</b> (rare Golden-Antler jackalopes and Moonlit fairies +50%), and you get to name them. Shop creatures cost a lot, so catching is the best way to start.</div></li>
@@ -3102,7 +3103,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.4.1';
+    const GAME_VERSION = 'v2.4.2';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -3119,10 +3120,12 @@
        egg     = [shell color, spot color] for its egg
        emoji   = still used in little text messages
        diet    = 'meat' for meat-eaters (everyone else eats fruit) */
+    const CATCHES_TO_BUY = 3;    // catch this many of a wild species before the shop sells it
+
     const CREATURES = [
         { name: 'Gnome',     cost: 600,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 225,  minPen: 4,  habitat: 'any', unlock: { firstCatch: true }, hatch: 8, strong: false },
-        { name: 'Jackalope', cost: 900,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { caught: 'Jackalope' }, hatch: 10, strong: false },
-        { name: 'Fairy',     cost: 1500,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { caught: 'Fairy' }, hatch: 15, strong: false },
+        { name: 'Jackalope', cost: 900,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 360,  minPen: 6,  habitat: 'any', unlock: { caught: 'Jackalope', count: CATCHES_TO_BUY }, hatch: 10, strong: false },
+        { name: 'Fairy',     cost: 1500,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 540,  minPen: 6,  habitat: 'any', unlock: { caught: 'Fairy', count: CATCHES_TO_BUY }, hatch: 15, strong: false },
         { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 1125, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
         // New-land creatures
         { name: 'Imp',       cost: 5000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1800, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true, diet: 'meat' },
@@ -3226,6 +3229,7 @@
         recentMoods: [],   // moods of the last guests who went home (feeds the park rating)
         unlockedCreatures: new Set(),   // creatures you're allowed to buy (catch one in the wild first)
         caughtSpecies: new Set(),       // species you've befriended on an expedition
+        catchCount: {},                 // how many of each species you've caught: { Jackalope: 2 }
         carrier: [],                    // caught creatures waiting to be let out: { species, nickname, golden }
         nestEggs: [],                   // rare captive-bred eggs lying in pens: { id, species, sex, x, y }
         explorer: { xp: 0, trips: 0, lantern: false, tripCost: 0 },
@@ -3916,9 +3920,12 @@
        Each creature has an "unlock" rule. Every second we check the rules;
        once a creature unlocks it stays unlocked, even if your rating dips.
        ========================================================================= */
+    // Catchable creatures only show up in the shop after you've caught this many in the wild
+    function catchesOf(species) { return state.catchCount[species] || 0; }
+
     function requirementMet(rule) {
         if (!rule) return true;
-        if (rule.caught) return state.caughtSpecies.has(rule.caught);
+        if (rule.caught) return catchesOf(rule.caught) >= (rule.count || 1);
         if (rule.firstCatch) return state.caughtSpecies.size > 0;
         if (rule.land && !state.mapExpanded) return false;
         if (rule.stars && state.rating < rule.stars) return false;
@@ -3929,7 +3936,7 @@
     // e.g. "⭐ 2.0 and 40 guests (now ⭐ 1.6, 22 guests)"
     function requirementText(def, withProgress = false) {
         const r = def.unlock || {};
-        if (r.caught) return `your first wild ${r.caught} (🏕️ Explorer's Tent)`;
+        if (r.caught) return `catching ${r.count || 1} wild ${r.caught}s (🏕️ Explorer's Tent)` + (withProgress ? ` (${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1} so far)` : '');
         if (r.firstCatch) return 'your first expedition catch (🏕️ Explorer\'s Tent)';
         const finale = r.land && (r.stars || r.guests);      // the Dragon: new land AND more
         if (r.land && !finale) return `🗺️ the new land (⭐ ${LAND_GOAL.stars} and $${LAND_GOAL.money.toLocaleString()})`;
@@ -3968,7 +3975,8 @@
             btn.classList.toggle('locked', locked);
             const r = def.unlock || {};
             btn.querySelector('.price').textContent = !locked ? `$${def.cost.toLocaleString()}`
-                : (r.caught || r.firstCatch) ? '🏕️ Explore'
+                : r.caught ? `🏕️ ${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1}`
+                : r.firstCatch ? '🏕️ Explore'
                 : r.land && (!r.stars || !state.mapExpanded) ? '🗺️ New land'
                 : `⭐ ${r.stars.toFixed(1)}`;
         });
@@ -6318,6 +6326,7 @@
             parkOpen: state.parkOpen,
             keeper: keeperSaveData(),
             caughtSpecies: [...state.caughtSpecies],
+            catchCount: state.catchCount,
             carrier: state.carrier,
             explorer: state.explorer,
             tour: state.tour,
@@ -6371,6 +6380,8 @@
         state.parkOpen = data.parkOpen ?? true;
         state.keeper = data.keeper || null;
         state.caughtSpecies = new Set(data.caughtSpecies || []);
+        // Older saves didn't count catches: every species you'd caught counts as 1
+        state.catchCount = data.catchCount || Object.fromEntries([...state.caughtSpecies].map(n => [n, 1]));
         state.carrier = Array.isArray(data.carrier) ? data.carrier : [];
         state.explorer = { xp: 0, trips: 0, lantern: false, tripCost: 0, ...(data.explorer || {}) };
         // Fern's tour is new too. Older parks skip it (it can be replayed from Help).
@@ -7693,13 +7704,17 @@
         state.explorer.tripCost = 0;
         const rankUp = explorerRank() > rankBefore;
 
-        let firstCatch = false, newSpecies = false;
+        let firstCatch = false, newSpecies = false, shopUnlocked = false;
         if (d.caught) {
             firstCatch = state.caughtSpecies.size === 0;
             newSpecies = !state.caughtSpecies.has(d.caught.species);
             state.carrier.push(d.caught);
             state.caughtSpecies.add(d.caught.species);
+            state.catchCount[d.caught.species] = catchesOf(d.caught.species) + 1;
+            shopUnlocked = !state.unlockedCreatures.has(d.caught.species);
             checkCreatureUnlocks();
+            shopUnlocked = shopUnlocked && state.unlockedCreatures.has(d.caught.species);
+            updateCreatureButtons();      // shows the new 🏕️ 2/3 progress
         }
         d.phase = 'result';
         saveGame(false);
@@ -7715,8 +7730,17 @@
             ? 'You ran out of water. A friendly camel caravan carried you home, but half your treasure fell out on the way.'
             : d.caught ? 'What a trip! Build it a cozy pen (6+ squares) and guests will come running.'
             : `No ${d.D.species.toLowerCase()} this time, but the ${d.D.theme === 'woods' ? 'woods' : 'dunes'} will still be there tomorrow.`;
-        const unlockNote = firstCatch ? `<div class="exp-warn">🔓 Your first catch! <b>Gnomes</b> and <b>${d.caught.species}s</b> can now be bought in the shop too (but wild ones are free, and guests like them more).</div>`
-            : newSpecies ? `<div class="exp-warn">🔓 New! <b>${d.caught.species}s</b> can now be bought in the shop too.</div>` : '';
+        let unlockNote = '';
+        if (d.caught) {
+            const def = CREATURES.find(c => c.name === d.caught.species);
+            const need = (def.unlock && def.unlock.count) || 1;
+            const have = catchesOf(d.caught.species);
+            const parts = [];
+            if (firstCatch) parts.push('🔓 Your first catch! <b>Gnomes</b> can now be bought in the shop.');
+            if (shopUnlocked) parts.push(`🔓 That's ${need} ${d.caught.species}s caught! You can now buy them in the shop too (wild ones are still free, and guests like them more).`);
+            else if (have < need) parts.push(`🏕️ ${d.caught.species}s caught: <b>${have}/${need}</b>. Catch ${need - have} more to buy them in the shop.`);
+            if (parts.length) unlockNote = `<div class="exp-warn">${parts.join('<br>')}</div>`;
+        }
         const rankNote = rankUp && Object.values(DESTINATIONS).some(dd => dd.rank === explorerRank())
             ? `<div class="exp-warn">🗺️ Rank ${explorerRank()}! A new place to explore has opened: <b>${Object.values(DESTINATIONS).find(dd => dd.rank === explorerRank()).name}</b>.</div>` : '';
         const nextBtn = d.caught
@@ -7836,7 +7860,9 @@
     function devGiveJackalope() {
         state.carrier.push({ species: 'Jackalope', nickname: JACKALOPE_NAMES[rnd(JACKALOPE_NAMES.length)], golden: Math.random() < EXPEDITION.goldenChance });
         state.caughtSpecies.add('Jackalope');
+        state.catchCount.Jackalope = catchesOf('Jackalope') + 1;
         checkCreatureUnlocks();
+        updateCreatureButtons();
         updateCatchPill();
         devDone('🐇 A jackalope is in your carrier');
     }
@@ -8019,7 +8045,7 @@
             target: () => placingCatch ? null : state.carrier.length ? $('catch-pill') : fernTentTile(),
             say: () => !state.carrier.length
                 ? state.creatures.length
-                    ? 'Creatures always go <b>inside a pen</b>. Catch new ones at the 🏕️ tent, or buy unlocked ones from the shop at the bottom (shop creatures arrive as eggs).'
+                    ? 'Creatures always go <b>inside a pen</b>. Catch new ones at the 🏕️ tent. Once you have caught 3 of a kind you can also buy them from the shop at the bottom (shop creatures arrive as eggs).'
                     : "Your carrier is empty. Tap the 🏕️ <b>Explorer's Tent</b> to find a creature."
                 : placingCatch
                     ? `Now tap a square <b>inside your pen</b> to let ${state.carrier[0].nickname} out.`
