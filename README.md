@@ -14,6 +14,7 @@ Open `index.html` in any modern browser. You don't need to install anything.
 | **🔁 Remodel** mode (bottom left) lets you build over existing things. | Same. |
 | Two fingers move the map. Pinch to zoom. | Scroll wheel zooms. |
 | **Move** mode (bottom left) slides the map with one finger. | Right-drag or Space + drag moves the map. |
+| **🧹 Work** mode walks your **Keeper**: tap anywhere to walk, or tap a trough, restroom or litter to send the Keeper to do the chore. | Same. |
 
 ## Park life
 
