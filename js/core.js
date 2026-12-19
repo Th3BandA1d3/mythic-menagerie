@@ -997,7 +997,14 @@ function saveGame(manual = false) {
      2. add a step here that turns the old shape into the new one */
 const SAVE_UPGRADES = {
     // 1 -> 2: adds the unlock log. loadGame() fills it in for old parks.
-    1: data => { data.unlockLog = null; }
+    1: data => { data.unlockLog = null; },
+    // 2 -> 3: the farm gets a beehive and honey in the pantry
+    2: data => {
+        if (data.farm) {
+            data.farm.hive = data.farm.hive || false;
+            data.farm.pantry = { honey: 0, ...(data.farm.pantry || {}) };
+        }
+    }
 };
 
 function upgradeSave(data) {
@@ -1055,6 +1062,7 @@ function loadGame() {
     state.caughtSpecies = new Set(data.caughtSpecies || []);
     // Older saves didn't count catches: every species you'd caught counts as 1
     state.farm = data.farm ? { ...newFarm(), ...data.farm } : newFarm();
+    state.farm.pantry = { ...newFarm().pantry, ...state.farm.pantry };   // any crop added later starts at 0
     state.catchCount = data.catchCount || Object.fromEntries([...state.caughtSpecies].map(n => [n, 1]));
     state.carrier = Array.isArray(data.carrier) ? data.carrier : [];
     state.explorer = { xp: 0, trips: 0, lantern: false, tripCost: 0, ...(data.explorer || {}) };

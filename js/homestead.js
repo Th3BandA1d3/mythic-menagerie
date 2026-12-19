@@ -15,6 +15,8 @@
      🫐 Moonberries refill fruit troughs for free
      🍈 Meatmelons refill meat troughs for free
      🥕 Carrots go on desert expeditions as lures, for free
+     🌸 Starflowers aren't picked: they bloom, and the beehive turns
+        blooming beds into 🍯 honey drops for Mossglen Woods trips
    Extras can be sold. Pip the farmhand can be hired to water and harvest.
    The farm keeps growing while you're on its screen (only the tent pauses).
    ========================================================================= */
@@ -25,10 +27,12 @@ let pipTimer = 0;
 function newFarm() {
     return {
         beds: Array.from({ length: FARM.startBeds }, () => ({ crop: null, watered: false, grown: 0 })),
-        pantry: { carrot: 0, berry: 0, melon: 0 },
+        pantry: { carrot: 0, berry: 0, melon: 0, honey: 0 },
         seed: 'carrot',
         pip: false,
-        harvested: 0
+        harvested: 0,
+        hive: false,          // bought the beehive yet?
+        hiveProgress: 0       // part-made honey: 1.0 = one more drop
     };
 }
 
@@ -51,8 +55,23 @@ function pantryLures(destKey) {
     const crop = destOf(destKey).lure.pantry;
     return (state.farm && crop) ? (state.farm.pantry[crop] || 0) : 0;
 }
-function cropUnlocked(key) { return !CROPS[key].needsLand || state.mapExpanded; }
-function bedRipe(b) { return b.crop && b.grown >= CROPS[b.crop].grow; }
+function cropUnlocked(key) {
+    const c = CROPS[key];
+    if (c.fromHive) return false;                              // honey isn't planted
+    if (c.needsLand && !state.mapExpanded) return false;
+    if (c.explorerRank && explorerRank() < c.explorerRank) return false;
+    return true;
+}
+// Why a seed is locked, in a few words (for the seed button)
+function cropLockReason(key) {
+    const c = CROPS[key];
+    if (c.needsLand && !state.mapExpanded) return 'New land';
+    if (c.explorerRank && explorerRank() < c.explorerRank) return `Explorer rank ${c.explorerRank}`;
+    return '';
+}
+// Ripe = ready to pick. Flowers are never picked: they bloom instead.
+function bedRipe(b) { return b.crop && !CROPS[b.crop].bloom && b.grown >= CROPS[b.crop].grow; }
+function bedBlooming(b) { return b.crop && CROPS[b.crop].bloom && b.grown >= CROPS[b.crop].grow; }
 function farmHasRipe() { return !!(state.farm && state.farm.beds.some(bedRipe)); }
 
 // How a bed looks: 0 empty, 1 seeds, 2 sprout, 3 leafy, 4 ripe
@@ -68,13 +87,22 @@ function tickFarm() {
     const f = state.farm;
     if (!f) return;
     let changed = false;
-    f.beds.forEach(b => {
-        if (b.crop && b.watered && b.grown < CROPS[b.crop].grow) {
+    f.beds.forEach((b, i) => {
+        if (!b.crop || !b.watered) return;
+        const c = CROPS[b.crop];
+        const end = c.grow + (c.bloom || 0);     // flowers keep going while they bloom
+        if (b.grown < end) {
             const before = bedStage(b);
             b.grown++;
             if (bedStage(b) !== before) changed = true;
         }
+        if (c.bloom && b.grown >= end) {         // the bloom is over: the flower wilts
+            f.beds[i] = { crop: null, watered: false, grown: 0 };
+            if (f.pip && state.money >= c.seed) { plantBed(i, b.crop, true); f.beds[i].watered = true; }
+            changed = true;
+        }
     });
+    if (tickHive()) changed = true;
     if (f.pip && ++pipTimer >= FARM.pipEvery) { pipTimer = 0; if (pipWork()) changed = true; }
     // The cottage shows a 🧺 when something's ready to pick
     const ripe = farmHasRipe();
@@ -99,6 +127,41 @@ function pipWork() {
     const dry = f.beds.find(b => b.crop && !b.watered);
     if (dry) { dry.watered = true; return true; }
     return false;
+}
+
+/* ----- The beehive -----
+   Every game second the bees add a little to hiveProgress. Each whole 1.0
+   becomes a honey drop in the pantry. Returns true if a drop was made. */
+function fairiesInPark() {
+    return state.creatures.filter(c => c.name === 'Fairy' && c.isEnclosed && !(c.hatchIn > 0)).length;
+}
+function hiveRate() {
+    const f = state.farm;
+    const blooms = Math.min(HIVE.maxBlooms, f.beds.filter(bedBlooming).length);
+    const boost = Math.min(HIVE.maxFairyBoost, fairiesInPark() * HIVE.fairyBoost);
+    return blooms * (1 + boost) / HIVE.secondsPerHoney;     // honey drops per game second
+}
+function tickHive() {
+    const f = state.farm;
+    if (!f.hive || f.pantry.honey >= HIVE.maxHoney) return false;
+    f.hiveProgress += hiveRate();
+    if (f.hiveProgress < 1) return false;
+    f.hiveProgress -= 1;
+    f.pantry.honey++;
+    f.harvested++;
+    return true;
+}
+function buyHive() {
+    const f = state.farm;
+    if (f.hive) return;
+    if (explorerRank() < HIVE.explorerRank) { farmToast(`🔒 Reach Explorer rank ${HIVE.explorerRank} to learn beekeeping`); playSound('error'); return; }
+    if (state.money < HIVE.price) { farmToast(`💸 A beehive costs $${HIVE.price}`); playSound('error'); return; }
+    state.money -= HIVE.price;
+    f.hive = true;
+    playSound('unlock');
+    farmToast('🐝 Your beehive is buzzing! Plant 🌸 Starflowers so the bees can make honey.');
+    renderFarm();
+    updateUI();
 }
 
 function plantBed(i, crop, quiet) {
@@ -131,6 +194,9 @@ function tapBed(i) {
         farmToast(`💧 Watered! ${CROPS[b.crop].name} will be ready in about ${fmtTime(CROPS[b.crop].grow)}.`);
     } else if (bedRipe(b)) {
         harvestBed(i);
+    } else if (bedBlooming(b)) {
+        const c = CROPS[b.crop];
+        farmToast(`🌸 In bloom for ${fmtTime(c.grow + c.bloom - b.grown)} more.${f.hive ? ' The bees love it!' : ' A beehive would turn it into honey.'}`);
     } else {
         farmToast(`⏳ ${CROPS[b.crop].name}: ${fmtTime(CROPS[b.crop].grow - b.grown)} to go`);
     }
@@ -144,7 +210,14 @@ function fmtTime(sec) {
 }
 
 function chooseSeed(key) {
-    if (!cropUnlocked(key)) { farmToast('🔒 Meatmelons grow in the new land. Reach the land goal first!'); playSound('error'); return; }
+    if (!cropUnlocked(key)) {
+        const c = CROPS[key];
+        farmToast(c.needsLand && !state.mapExpanded
+            ? `🔒 ${c.name} grow in the new land. Reach the land goal first!`
+            : `🔒 ${c.name} seeds come home with you at Explorer rank ${c.explorerRank}. Keep exploring!`);
+        playSound('error');
+        return;
+    }
     state.farm.seed = key;
     renderFarm();
 }
@@ -216,10 +289,10 @@ function closeFarm() {
 
 function renderFarm() {
     const f = state.farm;
-    const seeds = Object.entries(CROPS).map(([k, c]) => {
+    const seeds = Object.entries(CROPS).filter(([, c]) => !c.fromHive).map(([k, c]) => {
         const locked = !cropUnlocked(k);
         return `<button class="seed ${f.seed === k ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseSeed('${k}')">
-            <span class="pic">${art(c.art)}</span><b>${c.name}</b><small>${locked ? '🔒 New land' : `$${c.seed} · ${fmtTime(c.grow)}`}</small></button>`;
+            <span class="pic">${art(c.art)}</span><b>${c.name}</b><small>${locked ? `🔒 ${cropLockReason(k)}` : `$${c.seed} · ${fmtTime(c.grow)}`}</small></button>`;
     }).join('');
     const beds = f.beds.map((b, i) => {
         const st = bedStage(b);
@@ -230,14 +303,14 @@ function renderFarm() {
         if (st === 3) inner = `<span class="plant">${art('sprout')}</span>`;
         if (st === 4) inner = `<span class="plant ripe">${art(c.art)}</span>`;
         if (b.crop && !b.watered) badge = '<span class="bed-badge">💧</span>';
-        else if (st === 4) badge = '<span class="bed-badge">🧺</span>';
+        else if (st === 4) badge = `<span class="bed-badge">${c.bloom ? '🐝' : '🧺'}</span>`;
         const pct = c ? Math.min(100, Math.round(100 * b.grown / c.grow)) : 0;
         const bar = c && b.watered && st < 4 ? `<span class="bed-bar"><i style="width:${pct}%"></i></span>` : '';
-        return `<button class="bed ${b.crop && !b.watered ? 'dry' : ''} ${st === 4 ? 'ripe' : ''}" onclick="tapBed(${i})" aria-label="Garden bed ${i + 1}">${inner}${badge}${bar}</button>`;
+        return `<button class="bed ${b.crop && !b.watered ? 'dry' : ''} ${st === 4 && !c.bloom ? 'ripe' : ''}" onclick="tapBed(${i})" aria-label="Garden bed ${i + 1}">${inner}${badge}${bar}</button>`;
     }).join('');
     const more = f.beds.length < FARM.maxBeds
         ? `<button class="bed buy" onclick="buyBed()">＋<small>$${FARM.bedPrice(f.beds.length)}</small></button>` : '';
-    const pantry = Object.entries(CROPS).map(([k, c]) => `<div class="pantry-item">
+    const pantry = Object.entries(CROPS).filter(([, c]) => !c.bloom).map(([k, c]) => `<div class="pantry-item">
             <span class="pic">${art(c.art)}</span><div><b>${f.pantry[k]}</b> ${c.name}<small>${c.use}</small></div>
             <button class="mini-btn" onclick="sellExtras('${k}')" ${f.pantry[k] ? '' : 'disabled'}>Sell $${c.sell} ea</button></div>`).join('');
     $('farm-body').innerHTML = `
@@ -251,6 +324,7 @@ function renderFarm() {
             <div class="bed-grid">${beds}${more}</div>
             <div class="farm-label">🧺 Pantry</div>
             ${pantry}
+            ${hiveCard()}
             <div class="pip-card ${f.pip ? 'hired' : ''}">
                 <span class="pic">${art('pip')}</span>
                 <div><b>Pip the farmhand</b><small>${f.pip ? `Hired · waters, harvests and replants · $${FARM.pipWage}/day` : `Waters, harvests and replants for you · $${FARM.pipHireCost} to hire, then $${FARM.pipWage}/day`}</small></div>
@@ -259,6 +333,35 @@ function renderFarm() {
             <button class="big-btn" onclick="closeFarm()">Back to the park</button>
         </div>
         <div id="farm-toast"></div>`;
+}
+
+// The beehive row on the farm screen
+function hiveCard() {
+    const f = state.farm;
+    const locked = explorerRank() < HIVE.explorerRank;
+    let note, btn = '';
+    if (f.hive) {
+        const blooms = f.beds.filter(bedBlooming).length;
+        const fairies = fairiesInPark();
+        const rate = hiveRate();
+        note = f.pantry.honey >= HIVE.maxHoney ? `Full! Use or sell some honey and the bees get back to work.`
+            : !blooms ? 'The bees need 🌸 blooming Starflowers to make honey.'
+            : `🐝 ${Math.min(blooms, HIVE.maxBlooms)} blooming bed${blooms === 1 ? '' : 's'}${fairies ? ` · 🧚 Fairies +${Math.round(Math.min(HIVE.maxFairyBoost, fairies * HIVE.fairyBoost) * 100)}%` : ''} · a drop about every ${fmtTime(Math.ceil(1 / rate))}`;
+    } else if (locked) {
+        note = `🔒 Learn beekeeping at Explorer rank ${HIVE.explorerRank}. Bees turn Starflowers into honey for the Woods.`;
+    } else {
+        note = `Bees turn 🌸 Starflowers into 🍯 honey drops for Woods trips · $${HIVE.price}`;
+        btn = `<button class="mini-btn" onclick="buyHive()">Buy</button>`;
+    }
+    return `<div class="pip-card ${f.hive ? 'hired' : ''}">
+        <span class="pic">${art('beehive')}</span>
+        <div><b>Beehive</b><small>${note}</small></div>${btn}</div>`;
+}
+
+function devGiveHoney() {
+    state.farm.pantry.honey += 5;
+    if (farmOpen) renderFarm();
+    devDone('🍯 +5 honey drops in the pantry');
 }
 
 function devGrowFarm() {
