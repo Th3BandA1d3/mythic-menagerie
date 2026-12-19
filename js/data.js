@@ -135,7 +135,7 @@ const ROBOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Widget', 'Rivet', 'Pixel', 'C
 const SAVE_KEY = 'mythic-menagerie-save-v1';   // never rename: it would lose everyone's park
 /* SAVE_VERSION is the "shape" of the save. When a saved field has to change
    shape, add 1 here and add a step to SAVE_UPGRADES (see SAVING & LOADING). */
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 
 /* ----- Version & dev menu -----
    GAME_VERSION shows at the bottom of the main menu. Bump it when you release,
@@ -148,7 +148,7 @@ const SAVE_VERSION = 2;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.6.4';
+const GAME_VERSION = 'v2.7.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -277,7 +277,7 @@ const DESTINATIONS = {
         blurb: 'A shy fairy hides in one of three mushroom rings. Follow the glowing lights it leaves behind. Fairies spook easily!',
         tiles: { sand: 'Moss', dune: 'Brambles', cactus: 'tree', rock: 'stump', oasis: 'spring', burrow: 'shroomring' },
         trail: 'glow', rotateTrail: false,
-        lure: { name: 'Honey drops', one: 'honey drop', art: 'honey', note: 'fairies can\'t resist them', pantry: null },   // no farm honey yet, so always bought
+        lure: { name: 'Honey drops', one: 'honey drop', art: 'honey', note: 'fairies can\'t resist them', pantry: 'honey' },   // the beehive on the farm makes these
         variant: { wild: 'Moss', rare: 'Moonlit' },
         names: ['Willow', 'Bramble', 'Twinkle', 'Dewdrop', 'Thistle', 'Lumen', 'Briar', 'Sorrel', 'Glimmer', 'Acorn', 'Petal', 'Wisp'],
         nerveStart: 30, humChance: 1.15,         // fairies start more nervous, but love music
@@ -327,10 +327,18 @@ const WATER_RULES = {
 
 /* ----- THE KEEPER'S COTTAGE FARM: crops and farm prices ----- */
 
+/* Crops grow in garden beds. Extra fields:
+   needsLand    = only grows once the new land is open
+   explorerRank = only grows from this Explorer rank (exploring brings home new seeds)
+   bloom        = a flower: it isn't picked. Once grown it blooms for this many
+                  seconds, feeding the beehive, then wilts and the bed is free again
+   fromHive     = not planted at all: the beehive makes it (it just lives in the pantry) */
 const CROPS = {
     carrot: { name: 'Carrots',     icon: '🥕', art: 'carrot',    seed: 5,  grow: 240, yield: 3, sell: 4,  use: 'Desert expedition lures' },
     berry:  { name: 'Moonberries', icon: '🫐', art: 'moonberry', seed: 8,  grow: 360, yield: 3, sell: 6,  use: 'Fills a fruit trough' },
-    melon:  { name: 'Meatmelons',  icon: '🍈', art: 'meatmelon', seed: 15, grow: 600, yield: 2, sell: 14, use: 'Fills a meat trough', needsLand: true }
+    melon:  { name: 'Meatmelons',  icon: '🍈', art: 'meatmelon', seed: 15, grow: 600, yield: 2, sell: 14, use: 'Fills a meat trough', needsLand: true },
+    flower: { name: 'Starflowers', icon: '🌸', art: 'starflower', seed: 6,  grow: 180, yield: 0, sell: 0,  use: 'Bees turn blooms into honey', explorerRank: 2, bloom: 900 },
+    honey:  { name: 'Honey drops', icon: '🍯', art: 'honey',      seed: 0,  grow: 0,   yield: 0, sell: 5,  use: 'Mossglen Woods lures', fromHive: true }
 };
 
 const FARM = {
@@ -340,4 +348,17 @@ const FARM = {
     pipWage: 120,                      // Pip's pay, every dawn
     pipHireCost: 200,
     pipEvery: 3                        // Pip does one job every 3 game seconds
+};
+
+/* The beehive turns blooming Starflowers into honey drops for Woods trips.
+   Each blooming bed adds to the hive; Fairies living in your park make the
+   bees busier (the park helping the farm). */
+const HIVE = {
+    price: 300,
+    explorerRank: 2,          // you learn beekeeping on the way to Mossglen Woods
+    secondsPerHoney: 120,     // one honey drop every 2 game minutes per blooming bed...
+    maxBlooms: 3,             // ...counting up to 3 blooming beds
+    fairyBoost: 0.25,         // each Fairy in a closed pen: +25% faster...
+    maxFairyBoost: 1,         // ...up to twice as fast
+    maxHoney: 20              // the hive stops when the pantry holds this many
 };
