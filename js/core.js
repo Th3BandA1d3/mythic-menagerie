@@ -228,7 +228,7 @@ function init() {
         state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 1].type = 'path';
         state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 2].type = 'path';
     }
-    ensureTent();       // every park has an Explorer's Tent (older saves get one too)
+    ensureTent();       // every park has a Wildlands Trailhead (older saves get one too)
     ensureCottage();    // ...and a Keeper's Cottage
     if (!state.farm) state.farm = newFarm();
     createKeeper();     // ... and a Keeper (that's you!)
@@ -255,7 +255,7 @@ function init() {
     if (loaded) {
         logMessage(`👋 Welcome back, Keeper! Your park is just how you left it (Day ${state.day}).`);
     } else {
-        logMessage("Welcome! Build a pen with a gate, then tap the 🏕️ Explorer's Tent by the entrance to find your first creature.");
+        logMessage("Welcome! Build a pen with a gate, then tap the 🧭 Wildlands Trailhead by the entrance to find your first creature.");
     }
 
     // Show the version everywhere it appears

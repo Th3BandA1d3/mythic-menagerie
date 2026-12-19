@@ -175,8 +175,8 @@ function renderTile(x, y) {
         html = `<span class="tent-art cottage-art">${art('cottage')}</span>` + (farmHasRipe() ? '<span class="ripe-flag">🧺</span>' : '');
         el.title = "Keeper's Cottage: tap to tend your farm";
     } else if (tile.type === 'tent') {
-        html = `<span class="tent-art">${art('tent')}</span>`;
-        el.title = "Explorer's Tent: tap to go on an expedition";
+        html = `<span class="tent-art">${art('trailhead')}</span>`;      // the "tent" square is now the Wildlands Trailhead (same tile type, so old saves still work)
+        el.title = "Wildlands Trailhead: tap to head out exploring";
     } else if (tile.type === 'entrance') {
         html = `<span class="gate">${art('gate')}</span>` + (state.parkOpen ? '' : '<span class="soon-sign">OPENING SOON</span>');
         el.title = 'Park Entrance Gate';

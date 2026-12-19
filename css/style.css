@@ -1580,6 +1580,7 @@ body.dev-on .dev-badge { display: block; }
 .xpbar { height: 6px; border-radius: 3px; background: #eadfc6; margin-top: 4px; overflow: hidden; }
 .xpbar i { display: block; height: 100%; background: linear-gradient(90deg, #f2b84b, #e08a2c); border-radius: 3px; }
 .exp-dest { display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: center; margin-top: 12px; padding: 10px; border-radius: 16px; background: linear-gradient(135deg, #ffe7b8, #f7cf8d); border: 2px solid #e8b96a; font-size: 13px; color: #6e4a1a; }
+.exp-dest .zone-no { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #9a6a2e; }
 .exp-dest b { display: block; font-family: var(--font-fun); font-size: 17px; color: #5a3510; }
 .exp-dest .pic .art { width: 58px; height: 58px; }
 .pack-row .pic .art { width: 34px; height: 34px; }
