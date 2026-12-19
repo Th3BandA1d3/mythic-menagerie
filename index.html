@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.10.0">
+    <link rel="stylesheet" href="css/style.css?v=2.10.1">
 </head>
 <body>
 
@@ -864,6 +864,25 @@
     </g>
     <path d="M16 34 C16 44 22 50 28 52" stroke="#6b7689" stroke-width="2.5" fill="none" stroke-linecap="round"/>
 </symbol>
+<!-- Golden Oats: a bundle of golden stalks -->
+<symbol id="art-oats" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M32 60 L32 22 M32 60 L20 18 M32 60 L44 18" fill="none" stroke="#b8862f"/>
+        <ellipse cx="32" cy="14" rx="5" ry="9" fill="#f2c94c"/>
+        <ellipse cx="18" cy="12" rx="5" ry="9" fill="#f2c94c" transform="rotate(-18 18 12)"/>
+        <ellipse cx="46" cy="12" rx="5" ry="9" fill="#f2c94c" transform="rotate(18 46 12)"/>
+        <path d="M24 44 H40" stroke="#c0392b" stroke-width="4"/>
+    </g>
+</symbol>
+<!-- Frostroot: an icy blue root with frosty leaves -->
+<symbol id="art-frostroot" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M30 18 C24 8 28 4 32 4 C34 10 36 10 38 6 C42 8 40 14 36 18 Z" fill="#9fe0d6"/>
+        <path d="M22 20 C30 16 42 16 46 22 C50 32 42 46 32 60 C22 46 16 30 22 20 Z" fill="#bfe3ff"/>
+    </g>
+    <path d="M28 28 L36 30 M26 38 L34 40 M30 48 L34 49" stroke="#6fa8d8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M40 24 L42 26 M41 23 L41 27" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+</symbol>
 <symbol id="art-honey" viewBox="0 0 64 64">
     <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
         <path d="M18 24 H46 L50 52 C50 58 14 58 14 52 Z" fill="#f2b84b"/>
@@ -897,7 +916,7 @@
                 <span class="ico"><svg class="art"><use href="#art-star"/></svg></span><b id="rating">1.0</b>
             </div>
             <div class="stat" title="Day (ring fills as the day passes)">
-                <div class="day-ring" id="day-ring"><b id="day">1</b></div>
+                <div class="day-ring" id="day-ring"><b id="day">1</b><i id="season-icon" class="season-icon">🌸</i></div>
                 <div><b style="font-size:13px" id="clock">6:00 AM</b><small>-$<span id="daily-upkeep">0</span>/day</small></div>
             </div>
         </div>
@@ -983,6 +1002,7 @@
             <ul>
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
                 <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
+                <li><span class="e">🍂</span><div><b>Seasons</b> change every 30 days (the little icon on the day ring). 🌸 Spring grows crops faster and ❄️ Winter slower. Some seeds are seasonal: <b>🌾 Golden Oats</b> in Summer & Autumn, <b>❄️ Frostroot</b> in Winter (it fills fruit troughs and doesn't mind the cold). Planted crops keep growing when their season ends.</div></li>
                 <li><span class="e">🗺️</span><div>The <b>🗺️ travel map</b> (on the park's right-hand buttons, the Homestead and the trailhead) takes you between your Park, the Homestead and the Wildlands. At the Homestead, tap a bed, the 🎒 chest, the pot or the hive and the Keeper walks over to use it.</div></li>
                 <li><span class="e">🏡</span><div>Tap the <b>Keeper's Cottage</b> to tend your farm. Plant seeds, water them once, and harvest when ripe. <b>🫐 Moonberries</b> and <b>🍈 Meatmelons</b> refill troughs for free, and <b>🥕 Carrots</b> go on Dunes trips for free. At Explorer rank 2 you can keep a <b>🐝 beehive</b>: plant <b>🌸 Starflowers</b> and the bees make <b>🍯 honey drops</b> for Woods trips (Fairies in your park make them busier). Pack carrots and honey into your <b>🎒 bait bag</b>: trips use the bag first, and unused lures come back in it. At Explorer rank 3 you can grow <b>🫘 Soybeans</b> and cook them into <b>🍢 Savory Bites</b> in a cooking pot; they fill meat troughs too. Every crop earns <b>🌾 farm XP</b>: higher farm ranks grow more <b>✨ Fine</b> (sells 2x) and <b>🏆 Prize</b> (sells 4x) crops. Hire <b>Pip the farmhand</b> to do the farm work (and the cooking) for you.</div></li>
                 <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
@@ -1140,6 +1160,7 @@
         </div>
         <div class="dev-row" style="margin-top:6px">
             <button onclick="devSkipDay()">🌅 Next morning</button>
+            <button onclick="devNextSeason()">🍂 Next season</button>
             <button onclick="devNight()">🌙 Jump to night</button>
         </div>
 
@@ -1306,18 +1327,18 @@
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
-<script src="js/data.js?v=2.10.0"></script>
+<script src="js/data.js?v=2.10.1"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.10.0"></script>
-<script src="js/draw.js?v=2.10.0"></script>
-<script src="js/park.js?v=2.10.0"></script>
-<script src="js/expeditions.js?v=2.10.0"></script>
-<script src="js/wildlands.js?v=2.10.0"></script>
-<script src="js/homestead.js?v=2.10.0"></script>
-<script src="js/journal.js?v=2.10.0"></script>
-<script src="js/ui.js?v=2.10.0"></script>
+<script src="js/core.js?v=2.10.1"></script>
+<script src="js/draw.js?v=2.10.1"></script>
+<script src="js/park.js?v=2.10.1"></script>
+<script src="js/expeditions.js?v=2.10.1"></script>
+<script src="js/wildlands.js?v=2.10.1"></script>
+<script src="js/homestead.js?v=2.10.1"></script>
+<script src="js/journal.js?v=2.10.1"></script>
+<script src="js/ui.js?v=2.10.1"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

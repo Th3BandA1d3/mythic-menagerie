@@ -29,7 +29,7 @@ let pipTimer = 0;
 function newFarm() {
     return {
         beds: Array.from({ length: FARM.startBeds }, () => ({ crop: null, watered: false, grown: 0 })),
-        pantry: { carrot: 0, berry: 0, melon: 0, honey: 0, soy: 0, savoryBites: 0 },
+        pantry: { carrot: 0, berry: 0, melon: 0, honey: 0, soy: 0, savoryBites: 0, oats: 0, frostroot: 0 },
         seed: 'carrot',
         pip: false,
         harvested: 0,
@@ -124,8 +124,32 @@ function seedsAtRank(rank) {
 }
 function seedNames(keys) { return keys.map(k => `${CROPS[k].icon} ${CROPS[k].name}`).join(', '); }
 
+/* ----- Seasons ----- */
+function seasonOf(day = state.day) { return SEASONS[Math.floor((day - 1) / SEASON_DAYS) % SEASONS.length]; }
+function seasonDay(day = state.day) { return ((day - 1) % SEASON_DAYS) + 1; }
+function seasonNames(keys) { return keys.map(k => SEASONS.find(s => s.key === k).name).join(' & '); }
+function inSeason(key) { const c = CROPS[key]; return !c.seasons || c.seasons.includes(seasonOf().key); }
+// How much a watered crop grows each game second (1 = normal)
+function growRate(crop) {
+    const s = seasonOf();
+    return CROPS[crop].coldHardy && s.grow < 1 ? 1 : s.grow;
+}
+// Called at dawn: announce a new season
+function checkSeasonChange() {
+    if (seasonDay() !== 1 || state.day === 1) return;
+    const s = seasonOf();
+    const seeds = Object.entries(CROPS).filter(([, c]) => c.seasons && c.seasons[0] === s.key).map(([k]) => k);
+    logMessage(`${s.icon} ${s.name} has come! ${s.note}${seeds.length ? ` New seasonal seeds: ${seedNames(seeds)}.` : ''}`);
+    playSound('unlock');
+}
+function seasonLine() {
+    const s = seasonOf();
+    return `<div class="season-line">${s.icon} <b>${s.name}</b>, day ${seasonDay()} of ${SEASON_DAYS} · ${s.note}</div>`;
+}
+
 function cropUnlocked(key) {
     const c = CROPS[key];
+    if (!inSeason(key)) return false;
     if (c.fromHive || c.cooked) return false;                  // honey and cooked food aren't planted
     if (c.needsLand && !state.mapExpanded) return false;
     if (c.explorerRank && explorerRank() < c.explorerRank) return false;
@@ -136,6 +160,7 @@ function cropLockReason(key) {
     const c = CROPS[key];
     if (c.needsLand && !state.mapExpanded) return 'New land';
     if (c.explorerRank && explorerRank() < c.explorerRank) return `Explorer rank ${c.explorerRank}`;
+    if (!inSeason(key)) return seasonNames(c.seasons);
     return '';
 }
 // Ripe = ready to pick. Flowers are never picked: they bloom instead.
@@ -162,7 +187,7 @@ function tickFarm() {
         const end = c.grow + (c.bloom || 0);     // flowers keep going while they bloom
         if (b.grown < end) {
             const before = bedStage(b);
-            b.grown++;
+            b.grown = Math.min(end, b.grown + (b.grown < c.grow ? growRate(b.crop) : 1));   // seasons change growing, not blooming
             if (bedStage(b) !== before) changed = true;
         }
         if (c.bloom && b.grown >= end) {         // the bloom is over: the flower wilts
@@ -429,6 +454,7 @@ function tapBed(i) {
 }
 
 function fmtTime(sec) {
+    sec = Math.ceil(sec);
     const m = Math.floor(sec / 60), s2 = sec % 60;
     return m ? `${m} min${s2 >= 30 ? ' 30s' : ''}` : `${s2}s`;
 }
@@ -438,6 +464,7 @@ function chooseSeed(key) {
         const c = CROPS[key];
         farmToast(c.needsLand && !state.mapExpanded
             ? `🔒 ${c.name} grow in the new land. Reach the land goal first!`
+            : !inSeason(key) ? `${seasonOf().icon} It's ${seasonOf().name}. ${c.name} can only be planted in ${seasonNames(c.seasons)}.`
             : `🔒 ${c.name} seeds come home with you at Explorer rank ${c.explorerRank}. Keep exploring!`);
         playSound('error');
         return;
@@ -537,6 +564,7 @@ function renderFarm() {
             <button class="travel-btn" onclick="openTravel()">🗺️ Travel</button>
             <h2>🏡 The Homestead</h2>
             ${levelBadge()}
+            ${seasonLine()}
             ${farmRankLine()}
             <div class="farm-intro">Pick a seed, then tap an empty bed to plant, tap again to water, and pick it when it's ripe. Homegrown food refills troughs for free.</div>
             <div class="farm-label">🗺️ Your farmyard <small class="farm-hint">Tap something and the Keeper walks over to use it</small></div>

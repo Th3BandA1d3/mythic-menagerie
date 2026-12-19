@@ -40,6 +40,8 @@ function fillTrough(x, y, kind, who) {
     const tile = state.grid[y][x];
     // Homegrown food from the pantry first: free!
     let crop = kind === 'meat' ? 'melon' : 'berry';
+    // Frostroot fills a fruit trough once the Moonberries run out
+    if (kind === 'fruit' && state.farm && !(state.farm.pantry.berry > 0) && state.farm.pantry.frostroot > 0) crop = 'frostroot';
     // Cooked food works too: Savory Bites fill a meat trough once the Meatmelons run out
     if (kind === 'meat' && state.farm && !(state.farm.pantry.melon > 0) && state.farm.pantry.savoryBites > 0) crop = 'savoryBites';
     if (state.farm && state.farm.pantry[crop] > 0) {
@@ -469,6 +471,7 @@ function advanceDay() {
 
     playSound('coin');
     logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep.toLocaleString()}.`);
+    checkSeasonChange();
     tryBreeding();
     updateUI();
     saveGame(false);
