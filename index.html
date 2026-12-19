@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.6.2">
+    <link rel="stylesheet" href="css/style.css?v=2.6.3">
 </head>
 <body>
 
@@ -1210,180 +1210,15 @@
     </div>
 </div>
 
+<!-- The game's data first (creatures, prices, crops...), then the game itself.
+     The "?v=" number makes phones fetch the new file after an update. -->
+<script src="js/data.js?v=2.6.3"></script>
 <script>
     /* =========================================================================
        GAME CONFIGURATION & STATE
        ========================================================================= */
-    const TILE = 40;                         // pixel size of a square before zooming (matches --tile in CSS)
-    // The park starts small and grows once you reach the "new land" goal.
-    const SMALL_MAP = { w: 20, h: 15 };
-    const BIG_MAP = { w: 32, h: 22 };
-    let GRID_SIZE = { ...SMALL_MAP };    // "let" because it changes when the map grows
-    const LAND_GOAL = { stars: 3.5, money: 20000 };
-    // Robots unlock when all 4 starter species are fenced in AND you've earned this much
-    // in total (every dollar ever earned counts, even if you've spent it since).
-    const ROBOT_UNLOCK_EARNINGS = 30000;
-    const ENTRANCE_POS = { x: 0, y: 7 };     // Left-center park gate
-
-    const TOOLS = {
-        fence:  { name: 'Fence',        cost: 10,    icon: '🧱', art: 'fence' },
-        pengate: { name: 'Gate',         cost: 40,    icon: '🚪', art: 'pengate' },   // a door in a fence that only robots use
-        path:   { name: 'Path',         cost: 5,     icon: '🛤️', art: 'path' },
-        food:   { name: 'Food',         cost: 25,    icon: '🍎', art: 'food' },
-        meat:   { name: 'Meat',         cost: 40,    icon: '🍖', art: 'meat' },     // also a trough, but full of meat
-        pond:   { name: 'Pond',         cost: 30,    icon: '💧', art: 'pond' },     // drinking water (paint several squares for a bigger pond)
-        restroom: { name: 'Restroom',   cost: 150,   icon: '🚻', art: 'restroom' },
-        incubator: { name: 'Incubator', cost: 400,   icon: '🥚', art: 'incubator' },   // keeps captive-bred eggs warm
-        clear:  { name: 'Clear',        cost: 0,     icon: '🧹', art: 'clear' },
-        worker: { name: 'Robot',        cost: 10000, icon: '🤖', art: 'robot' }
-    };
-
-    // Tools you can drag your finger to "paint" with. Everything else is tap-to-place.
-    const PAINT_TOOLS = ['fence', 'path', 'pond', 'clear'];
-
-    // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
-    const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom', 'tent', 'incubator', 'cottage'];
-
-    /* ----- Guest & restroom balance -----
-       Tweak these numbers to make the park easier or harder. */
-    /* ----- Money & stars balance (v2.5) -----
-       Tuned so a starter park makes roughly $800-1,200 profit a day, and the
-       new land arrives after a couple of hours of play, not 30 minutes. */
-    const ECONOMY = {
-        ticketBase: 4,          // ticket price = ticketBase + ticketPerStar x stars
-        ticketPerStar: 2,
-        spawnBase: 0.06,        // chance each second that a guest arrives...
-        spawnPerStar: 0.025,    // ...plus this much per star
-        tipRate: 0.12,          // tip = appeal x tipRate (x mood and robot bonuses)
-        tipMin: 1,
-        // Stars from creatures: happy appeal counts with diminishing returns, plus variety
-        appealStars: 1.6,       // the most stars appeal alone can give
-        appealScale: 250,       // how much happy appeal it takes to get most of the way there
-        varietyStar: 0.2,       // each different species that's happy adds this
-        varietyMax: 1.5
-    };
-
-    const GUEST_RULES = {
-        startMood: 60,          // 0 = furious, 100 = delighted
-        needRestroomAt: 60,     // bladder level when a guest starts looking for a restroom
-        happyCreature: +10,     // seeing a fed, fenced-in creature
-        hungryCreature: -4,     // seeing a creature that's starving
-        looseCreature: -25,     // seeing an escaped creature!
-        cleanRestroom: +8,      // restroom under 35% dirty
-        messyRestroom: -6,      // 35-70% dirty
-        filthyRestroom: -22,    // over 70% dirty
-        filthySmell: -2,        // each second spent walking right past a filthy restroom
-        noRestroom: -1.5,       // each second a guest is desperate with nowhere to go
-        bored: -0.5,            // each second after 15 seconds without seeing a creature
-        leaveWhenMoodBelow: 15, // guests this grumpy storm out early
-        viewRange: 3,           // how many squares away a guest can see a creature in daylight
-        viewRangeNight: 2,      // ...and after dark, when it's harder to see
-    };
-
-    /* ----- Food -----
-       Every trough holds one kind of food. Plant-eaters want fruit, and the fierce
-       creatures (Yeti, Imp, Dragon) only eat meat. An empty trough stays where it is
-       until you (or a Feed robot) refill it. */
-    const FOODS = {
-        fruit: { tool: 'food', name: 'fruit', icon: '🍎', art: 'apple' },
-        meat:  { tool: 'meat', name: 'meat',  icon: '🍖', art: 'drumstick' }
-    };
-    const TROUGH_LOW = 40;      // Feed robots top up troughs below this % when they're not busy
-    const RESTROOM_DIRT_PER_USE = 2;     // 35 visits takes a restroom from spotless to filthy (70%)
-    const AUTOSAVE_SECONDS = 20;
-
-    // The three robot jobs: what the switch says, and the bubble over the robot's head
-    const ROBOT_JOBS = {
-        feed:   { label: '🍎 Feed',   icon: '🍎', color: '#ff6b5a' },   // color = the robot's chest light
-        clean:  { label: '🧽 Clean',  icon: '🧽', color: '#3ab7ff' },
-        ranger: { label: '🛡️ Ranger', icon: '🛡️', color: '#f2b84b' },
-        // Only robots with the Multitask upgrade get this button (needs = which upgrade)
-        multi:  { label: '🔀 Both',   icon: '🔀', color: '#9b6bff', needs: 'multi' }
-    };
-
-    /* ----- Robot upgrades -----
-       Bought one robot at a time in the 🤖 Robots panel. Each one is a one-time cost. */
-    const ROBOT_UPGRADES = {
-        fast:  { name: '⚡ Turbo Wheels', cost: 3000, what: 'moves 2 squares a second instead of 1' },
-        multi: { name: '🔀 Multitask',    cost: 6000, what: 'unlocks the 🔀 Both job: feeds AND cleans' }
-    };
-
-    /* ----- Litter -----
-       Guests sometimes drop trash on paths. Walking through it makes them grumpy,
-       and it pulls down the Facilities part of the ⭐ rating. Tap it, or let a
-       🧽 Clean robot pick it up. */
-    const LITTER_RULES = {
-        dropChance: 0.015,      // chance each second that a guest drops something
-        grumpyDropChance: 0.04, // ...when their mood is under 40 (grumpy guests care less)
-        maxPerSquare: 3,        // a path square can hold at most this many pieces
-        walkThrough: -2,        // mood change for each second spent on a littered square
-        ratingPerPiece: 0.04,   // how much each piece lowers the Facilities rating...
-        ratingMax: 0.4          // ...up to this much at most
-    };
-
-    /* ----- Breakouts -----
-       Strong creatures build up "stress" (0-100) when they're starving or uncomfortable.
-       At 100 they smash a fence and escape! */
-    const STRESS_RULES = {
-        starving: 2.5,      // per second while hunger is 90 or more
-        uncomfortable: 1,   // per second while the pen is cramped or the wrong ground
-        calm: -3,           // per second when everything is fine
-        showAt: 60,         // a 😤 bubble warns you from here
-        sedateSeconds: 45,  // how long a recaptured creature dozes (time to fix the fence!)
-        captureFee: 0.1     // recapturing by hand costs 10% of the creature's price
-    };
-
-    // Each robot gets a name so you can tell them apart in the Robots panel
-    const ROBOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Widget', 'Rivet', 'Pixel', 'Cog', 'Zap', 'Dynamo', 'Beep'];
-    const SAVE_KEY = 'mythic-menagerie-save-v1';   // never rename: it would lose everyone's park
-    /* SAVE_VERSION is the "shape" of the save. When a saved field has to change
-       shape, add 1 here and add a step to SAVE_UPGRADES (see SAVING & LOADING). */
-    const SAVE_VERSION = 2;
-
-    /* ----- Version & dev menu -----
-       GAME_VERSION shows at the bottom of the main menu. Bump it when you release.
-       The dev menu opens when you tap the version 7 times and type the passcode.
-       The passcode itself is NOT in this file (anyone can read a website's code).
-       We keep a SHA-256 "fingerprint" of SALT + passcode instead: the game
-       fingerprints what you type and checks that the two match.
-       To change the passcode, run this in a terminal and paste the result below:
-           printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
-       (A short code could still be guessed by a determined person, so this is
-       a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.6.2';
-    const DEV_TAPS_NEEDED = 7;
-    const DEV_PASSCODE_SALT = 'mythic-menagerie:';
-    const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
-
-    /* Every creature in the game.
-       upkeep  = dollars charged once per in-game day (at dawn)
-       minPen  = how many squares its pen needs (counting the creature's own square)
-       habitat = the ground it needs: 'any', 'snow' or 'ember' (and 'meadow' = normal grass)
-       unlock  = what you need before you can buy one (null = available from the start)
-                 stars: park rating, guests: total visitors ever, land: the new land
-       hatch   = seconds its egg takes to hatch
-       strong  = true if it's big enough to smash a fence when stressed
-       art     = which drawing to use (see the <symbol id="art-..."> list near the top of <body>)
-       egg     = [shell color, spot color] for its egg
-       emoji   = still used in little text messages
-       diet    = 'meat' for meat-eaters (everyone else eats fruit) */
-    const CATCHES_TO_BUY = 3;    // catch this many of a wild species before the shop sells it
-
-    const CREATURES = [
-        { name: 'Gnome',     cost: 600,  emoji: '🧙', art: 'gnome',     egg: ['#fff3d6', '#e5484d'], appeal: 12,  upkeep: 170,  minPen: 4,  habitat: 'any', unlock: { firstCatch: true }, hatch: 8, strong: false },
-        { name: 'Jackalope', cost: 900,  emoji: '🐇', art: 'jackalope', egg: ['#f3dcc0', '#b5804b'], appeal: 18,  upkeep: 270,  minPen: 6,  habitat: 'any', unlock: { caught: 'Jackalope', count: CATCHES_TO_BUY }, hatch: 10, strong: false },
-        { name: 'Fairy',     cost: 1500,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 405,  minPen: 6,  habitat: 'any', unlock: { caught: 'Fairy', count: CATCHES_TO_BUY }, hatch: 15, strong: false },
-        { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 845, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true },
-        // New-land creatures
-        { name: 'Imp',       cost: 5000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1350, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true, diet: 'meat' },
-        { name: 'Yeti',      cost: 7500, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2025, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true, diet: 'meat' },
-        { name: 'Centaur',   cost: 11000, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 2700, minPen: 20, habitat: 'meadow', unlock: { land: true }, hatch: 50, strong: true },
-        // The grand finale: the Dragon is the LAST creature you unlock.
-        // It needs the new land AND a 4-star park that 600 guests have visited.
-        { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 4050, minPen: 20, habitat: 'any', unlock: { land: true, stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat' }
-    ];
-    // The starter species (everything before the new land) must all be enclosed to unlock Robot Workers
-    const STARTER_CREATURES = CREATURES.filter(c => !c.unlock || !c.unlock.land);
+    /* The game's lists and numbers (creatures, tools, prices, crops, places to
+       explore) now live in js/data.js, which loads before this script. */
 
     /* ----- Trough helpers ----- */
     // What a creature eats: 'meat' or 'fruit'
@@ -1441,28 +1276,11 @@
     function uiIcon(key) {
         return `<svg class="ui"><use href="#ui-${key}"/></svg>`;
     }
-    // Status bubbles that have a hand-drawn version (others stay as emoji)
-    const BUBBLE_ART = { '❤️': 'heart', '🍎': 'apple', '🍖': 'drumstick', '🛡️': 'shield', '🧽': 'sponge' };
-    // Guests are drawn from 3 body shapes and these color lists, so every visitor looks a bit different
-    const GUEST_LOOKS = {
-        kinds: ['a', 'b', 'c'],
-        skin:  ['#ffe0c7', '#f6c9a0', '#e0a77a', '#c68a5c', '#8d5a3b', '#6b4329'],
-        hair:  ['#2b2140', '#5a3520', '#8a5a2b', '#e0b84a', '#c8553d', '#d9d4cc'],
-        shirt: ['#4cc38a', '#ff7ac8', '#3d7be0', '#f2b84b', '#e5484d', '#7c5cff', '#2bb3b1', '#ff9f43'],
-        hat:   ['#3d7be0', '#e5484d', '#f2b84b', '#2fa866', '#7c5cff']
-    };
     function randomGuestLook() {
         const pick = list => list[Math.floor(Math.random() * list.length)];
         return { kind: pick(GUEST_LOOKS.kinds), skin: pick(GUEST_LOOKS.skin), hair: pick(GUEST_LOOKS.hair),
                  shirt: pick(GUEST_LOOKS.shirt), hat: pick(GUEST_LOOKS.hat) };
     }
-
-    const HABITATS = {
-        any:    { icon: '🌿', name: 'any ground' },
-        meadow: { icon: '🌿', name: 'grass', wrongIcon: '😖' },
-        snow:   { icon: '❄️', name: 'snow', wrongIcon: '🥵' },
-        ember:  { icon: '🔥', name: 'embers', wrongIcon: '🥶' }
-    };
 
     // Core Game State
     let state = {
@@ -4986,8 +4804,6 @@
         if (page === 'creatures') renderHelpCreatures();
     }
 
-    const GROUND_NAMES = { any: '🌿 Any ground', meadow: '🌾 Meadow', snow: '❄️ Snow', ember: '🔥 Embers' };
-
     // One card per creature, built from the CREATURES list
     function renderHelpCreatures() {
         $('help-creature-list').innerHTML = CREATURES.map(def => {
@@ -5305,80 +5121,7 @@
          'result'    back home, counting up what you found
        The packing screen shows when there is no trip yet (exp === null).
        ========================================================================= */
-    const EXPEDITION = {
-        waterPrice: 6,  maxWater: 30, startWater: 18,     // 1 water per step (2 on a dune)
-        carrotPrice: 12, maxCarrots: 5, startCarrots: 2,
-        lanternPrice: 60,
-        mapW: 9, mapH: 13,
-        oasisWater: 8,              // an oasis refills this much, once
-        glassValue: 40,             // desert glass sells for this
-        fossilValue: 150,           // a museum buys fossils for this
-        wildBonus: 0.25,            // wild-caught creatures: +25% appeal
-        goldenBonus: 0.5,           // Golden-Antler: +50% appeal
-        goldenChance: 0.1,          // 1 in 10
-        maxBolts: 2,                // the jackalope can run to a new burrow twice; the third time it's gone for the day
-        xpTrip: 10, xpCatch: 30, xpTreasure: 5, xpPerRank: 100
-    };
-    const TENT_POS = { x: 0, y: 5 };            // next to the park entrance
 
-    /* Places you can explore. They all use the same map maker and encounter;
-       each one swaps the pictures, words and a few numbers.
-       Map squares inside the code keep their desert names (sand, dune, cactus,
-       rock, oasis, burrow); "tiles" says what each one looks like here. */
-    const DESTINATIONS = {
-        dunes: {
-            name: 'Whispering Dunes', icon: '🏜️', species: 'Jackalope', art: 'jackalope', rank: 1,
-            blurb: 'A wild jackalope lives out here. Follow its tracks to the right burrow, then win its trust.',
-            tiles: { sand: 'Sand', dune: 'Dune', cactus: 'cactus', rock: 'rock', oasis: 'oasis', burrow: 'burrow' },
-            trail: 'paw', rotateTrail: true,
-            lure: { name: 'Carrots', one: 'carrot', art: 'carrot', note: 'jackalopes love them', pantry: 'carrot' },   // pantry: which farm crop pays for this lure
-            variant: { wild: 'Dune', rare: 'Golden-Antler' },
-            names: ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'],
-            nerveStart: 15, humChance: 1,
-            words: {
-                start: '🐾 Find the jackalope\'s tracks. Fresher (darker) tracks mean you\'re getting close.',
-                track: '🐾 Tracks! Follow the way the toes point.', trackFresh: '🐾 These tracks are really fresh. It\'s close!',
-                water: '🌴 An oasis! You refill your water', empty: '🕳️ Just an empty burrow. Look for fresher tracks!',
-                gone: '🕳️ Empty. The jackalope has gone for today. Head home and try again tomorrow.',
-                safe: '🕳️ An empty burrow. Your jackalope is safe in the carrier.',
-                appear: 'A twitchy nose and two little antlers poke out of the burrow...',
-                block: { cactus: '🌵 Ouch! Cacti', rock: '🪨 Rocks' }, fog: '🌫️ Too foggy to see. Walk closer first.',
-                treasure: '✨ Desert glass! It sparkles like a jewel.', fossil: '🦴 A fossil! A museum will pay well for this.',
-                lowWater: 'Find the oasis or head home soon.'
-            },
-            moods: {
-                curious:  { icon: '👂', text: '<b>Ears up.</b> It\'s curious about you.' },
-                sniffing: { icon: '👃', text: '<b>Nose twitching.</b> It can smell your carrots!' },
-                nervous:  { icon: '💢', text: '<b>Thump, thump!</b> It\'s nervous. Don\'t rush it.' }
-            }
-        },
-        woods: {
-            name: 'Mossglen Woods', icon: '🌲', species: 'Fairy', art: 'fairy', rank: 2, theme: 'woods',
-            blurb: 'A shy fairy hides in one of three mushroom rings. Follow the glowing lights it leaves behind. Fairies spook easily!',
-            tiles: { sand: 'Moss', dune: 'Brambles', cactus: 'tree', rock: 'stump', oasis: 'spring', burrow: 'shroomring' },
-            trail: 'glow', rotateTrail: false,
-            lure: { name: 'Honey drops', one: 'honey drop', art: 'honey', note: 'fairies can\'t resist them', pantry: null },   // no farm honey yet, so always bought
-            variant: { wild: 'Moss', rare: 'Moonlit' },
-            names: ['Willow', 'Bramble', 'Twinkle', 'Dewdrop', 'Thistle', 'Lumen', 'Briar', 'Sorrel', 'Glimmer', 'Acorn', 'Petal', 'Wisp'],
-            nerveStart: 30, humChance: 1.15,         // fairies start more nervous, but love music
-            words: {
-                start: '✨ Look for glowing lights between the trees. Brighter lights mean the fairy passed by recently.',
-                track: '✨ Fairy lights! They lead to its mushroom ring.', trackFresh: '✨ These lights are really bright. It\'s close!',
-                water: '💧 A clear spring! You refill your water', empty: '🍄 Just an empty mushroom ring. Look for brighter lights!',
-                gone: '🍄 Empty. The fairy has flown off for today. Head home and try again tomorrow.',
-                safe: '🍄 An empty ring. Your fairy is safe in the carrier.',
-                appear: 'A tiny glow flickers in the mushroom ring... and two little wings peek out.',
-                block: { cactus: '🌳 A big tree', rock: '🪵 A mossy stump' }, fog: '🌫️ Too misty to see. Walk closer first.',
-                treasure: '✨ A glowing crystal! It hums softly.', fossil: '🦴 An ancient fossil in the roots!',
-                lowWater: 'Find the spring or head home soon.'
-            },
-            moods: {
-                curious:  { icon: '✨', text: '<b>Wings fluttering.</b> It\'s curious about you.' },
-                sniffing: { icon: '🍯', text: '<b>It\'s buzzing</b> around your honey drops!' },
-                nervous:  { icon: '💢', text: '<b>Flicker, flicker!</b> It\'s nervous. Don\'t rush it.' }
-            }
-        }
-    };
     const destOf = key => DESTINATIONS[key] || DESTINATIONS.dunes;
     // "Dune Jackalope", "Moonlit Fairy"...
     function variantName(species, golden) {
@@ -5389,7 +5132,6 @@
         const def = CREATURES.find(c => c.name === species);
         return def ? def.art : 'jackalope';
     }
-    const JACKALOPE_NAMES = ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'];
 
     let exp = null;                  // the trip in progress. Not saved: closing the game cancels it (and refunds the supplies)
     let expeditionOpen = false;      // pauses the park, like the main menu
@@ -6898,11 +6640,6 @@
        keeper.t             how far (0 to 1) toward route[0] the Keeper has got
        keeper.task          what to do on arrival ({ kind, x, y, ... })
        ========================================================================= */
-    const KEEPER_RULES = {
-        pathSpeed: 4,          // squares per second on a path
-        grassSpeed: 2.8,       // squares per second everywhere else
-        workSeconds: 0.7       // how long a chore takes
-    };
     const CHORE_ICONS = { trough: '🍎', restroom: '🧽', litter: '🗑️', capture: '💤', transfer: '🤲', drop: '🏡', tent: '🏕️', cottage: '🏡', egg: '🥚', incubator: '🐣', walk: '' };
     let keeper = null;
 
@@ -7177,13 +6914,6 @@
        3. When it's ready, tap the incubator: the baby goes in your carrier,
           and you release it into a pen, just like a creature you caught.
        ========================================================================= */
-    const BREEDING = {
-        chancePerDay: 0.08,      // 8% per happy pair, per day: very rare on purpose
-        incubateBase: 60,        // seconds in the incubator, plus...
-        incubatePerHatch: 3,     // ...3x the species' normal hatch time (Gnome ~1.5 min, Dragon ~4 min)
-        bredBonus: 0.15,         // park-born creatures have +15% appeal
-        names: ['Bean', 'Sprout', 'Button', 'Pudding', 'Tiny', 'Nibbles', 'Poppy', 'Waffle', 'Mochi', 'Pip', 'Dot', 'Acorn', 'Twig', 'Bramble', 'Hazel', 'Sunny']
-    };
 
     function randomSex() { return Math.random() < 0.5 ? 'M' : 'F'; }
     function nestEggAt(x, y) { return state.nestEggs.find(e => e.x === x && e.y === y) || null; }
@@ -7384,7 +7114,6 @@
                     stays the best way to earn from a catch
          park-born  three quarters of the shop price (they're rare!)
        ========================================================================= */
-    const SELL_RULES = { shop: 0.5, wild: 0.25, golden: 0.6, bred: 0.75, egg: 0.4 };
     let cardCreatureId = null;
     let sellConfirmTimer = null;
 
@@ -7722,10 +7451,6 @@
        to the nearest pond square in their pen and drink from the edge.
        Ponds never run dry, so one pond per pen is enough.
        ========================================================================= */
-    const WATER_RULES = {
-        thirstPerSecond: 2,     // a bit slower than hunger (3)
-        drink: 60               // how much one drink takes away
-    };
 
     function nextToPond(x, y) {
         return getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'pond');
@@ -7860,19 +7585,6 @@
        Extras can be sold. Pip the farmhand can be hired to water and harvest.
        The farm keeps growing while you're on its screen (only the tent pauses).
        ========================================================================= */
-    const CROPS = {
-        carrot: { name: 'Carrots',     icon: '🥕', art: 'carrot',    seed: 5,  grow: 240, yield: 3, sell: 4,  use: 'Desert expedition lures' },
-        berry:  { name: 'Moonberries', icon: '🫐', art: 'moonberry', seed: 8,  grow: 360, yield: 3, sell: 6,  use: 'Fills a fruit trough' },
-        melon:  { name: 'Meatmelons',  icon: '🍈', art: 'meatmelon', seed: 15, grow: 600, yield: 2, sell: 14, use: 'Fills a meat trough', needsLand: true }
-    };
-    const FARM = {
-        startBeds: 6,
-        maxBeds: 12,
-        bedPrice: n => 100 + n * 50,       // the 7th bed costs $400, the 8th $450...
-        pipWage: 120,                      // Pip's pay, every dawn
-        pipHireCost: 200,
-        pipEvery: 3                        // Pip does one job every 3 game seconds
-    };
     const COTTAGE_SPOTS = [{ x: 0, y: 10 }, { x: 0, y: 11 }, { x: 1, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 4 }, { x: 1, y: 4 }, { x: 0, y: 12 }];
     let farmOpen = false;
     let pipTimer = 0;
