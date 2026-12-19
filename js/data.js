@@ -135,7 +135,7 @@ const ROBOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Widget', 'Rivet', 'Pixel', 'C
 const SAVE_KEY = 'mythic-menagerie-save-v1';   // never rename: it would lose everyone's park
 /* SAVE_VERSION is the "shape" of the save. When a saved field has to change
    shape, add 1 here and add a step to SAVE_UPGRADES (see SAVING & LOADING). */
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
 
 /* ----- Version & dev menu -----
    GAME_VERSION shows at the bottom of the main menu. Bump it when you release,
@@ -148,7 +148,7 @@ const SAVE_VERSION = 3;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.7.0';
+const GAME_VERSION = 'v2.7.1';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -349,6 +349,38 @@ const FARM = {
     pipHireCost: 200,
     pipEvery: 3                        // Pip does one job every 3 game seconds
 };
+
+/* ----- THE FIELD JOURNAL: wild places, bait names and the Loop page ----- */
+
+// Where creatures live in the wild (a creature's "biome" field points here)
+const BIOMES = {
+    meadow:    { name: 'Greenhollow Meadow', icon: '🌾' },
+    dunes:     { name: 'Whispering Dunes',   icon: '🏜️' },
+    woods:     { name: 'Mossglen Woods',     icon: '🌲' },
+    frostpeak: { name: 'Frostpeak',          icon: '❄️' },
+    cinder:    { name: 'Cinder Flats',       icon: '🔥' },
+    coast:     { name: 'Saltglass Coast',    icon: '🌊' }
+};
+
+// Names for a creature's favoriteBait. Crops use CROPS; these are the ones coming later.
+const BAIT_NAMES = {
+    oats: '🌾 Golden Oats (coming soon)',
+    savoryBites: '🍢 Savory Bites (coming soon)',
+    dragonsFeast: '🍖 Dragon\'s Feast (a legend recipe)'
+};
+
+const TIER_NAMES = { starter: 'Starter', early: 'Early', mid: 'Mid', late: 'Late', legend: 'Legend' };
+
+/* The Loop page: the six ways the park, the farm and exploring help each other.
+   Each one lights up in the journal the first time it happens in your game. */
+const LOOP_LINKS = [
+    { key: 'wildFarm', from: '🧭', to: '🏡', title: 'Exploring grows the farm',  text: 'Explorer rank 2 brings home Starflower seeds and beekeeping.', hint: 'Reach Explorer rank 2.' },
+    { key: 'wildPark', from: '🧭', to: '🏞️', title: 'Wild friends join the park', text: 'A creature you befriended in the wild moved into your park.', hint: 'Befriend a creature on a trip and let it out in a pen.' },
+    { key: 'parkWild', from: '🏞️', to: '🧭', title: 'The park pays for trips',     text: 'Park money bought supplies for an expedition.', hint: 'Go on a trip from the Explorer\'s Tent.' },
+    { key: 'parkFarm', from: '🏞️', to: '🏡', title: 'The park builds the farm',    text: 'Park money bought a bed, a beehive or Pip\'s help.', hint: 'Buy a garden bed, the beehive or hire Pip.' },
+    { key: 'farmPark', from: '🏡', to: '🏞️', title: 'The farm feeds the park',     text: 'Homegrown food filled a trough for free.', hint: 'Refill a trough with moonberries or meatmelons from the pantry.' },
+    { key: 'farmWild', from: '🏡', to: '🧭', title: 'The farm packs your bait',    text: 'Lures from the pantry went along on a trip.', hint: 'Grow carrots or honey, then go on a trip.' }
+];
 
 /* The beehive turns blooming Starflowers into honey drops for Woods trips.
    Each blooming bed adds to the hive; Fairies living in your park make the
