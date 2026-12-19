@@ -44,9 +44,10 @@ const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));   // 
 
 // Appeal of a creature caught in the wild (a bit more than a shop one)
 function wildAppeal(def, c) {
-    if (c.bred) return Math.round(def.appeal * (1 + BREEDING.bredBonus));
+    const t = TRAITS[c.trait] ? TRAITS[c.trait].appeal : 1;    // its personality trait
+    if (c.bred) return Math.round(def.appeal * (1 + BREEDING.bredBonus) * t);
     if (!c.wild) return def.appeal;
-    return Math.round(def.appeal * (1 + (c.golden ? EXPEDITION.goldenBonus : EXPEDITION.wildBonus)));
+    return Math.round(def.appeal * (1 + (c.golden ? EXPEDITION.goldenBonus : EXPEDITION.wildBonus)) * t);
 }
 function explorerRank() { return 1 + Math.floor(state.explorer.xp / EXPEDITION.xpPerRank); }
 
@@ -126,13 +127,14 @@ function renderPacking() {
             <h2>🧭 Wildlands Trailhead</h2>
             <div class="exp-rank">Explorer rank ${explorerRank()} · ${e.trips} trip${e.trips === 1 ? '' : 's'} · ${xpIn}/${EXPEDITION.xpPerRank} XP to the next rank
                 <div class="xpbar"><i style="width:${xpIn}%"></i></div></div>
+            <div class="exp-time">${WILD_TIMES[wildTime()].icon} <b>${WILD_TIMES[wildTime()].name}</b> in the Wildlands. ${WILD_TIMES[wildTime()].note}</div>
             <h3>Where to?</h3>
             ${Object.entries(DESTINATIONS).map(([key, dd]) => {
                 const locked = explorerRank() < dd.rank;
                 const chosen = packing.dest === key;
                 return `<button class="exp-dest ${dd.theme || ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseDest('${key}')">
                     <div class="pic">${art(dd.art)}</div>
-                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}</div>
+                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}</div>
                 </button>`;
             }).join('')}
             ${waiting}
@@ -263,6 +265,7 @@ function renderEncounter(anim = null) {      // null = first look (card slides i
     $('exp-body').innerHTML = `
         <div class="exp-card ${anim === null ? '' : 'still'}">
             <h2>${d.D.icon} A wild ${d.D.species.toLowerCase()}!</h2>
+            ${d.creature && TRAITS[d.creature.trait] ? `<div class="enc-trait">${TRAITS[d.creature.trait].icon} ${TRAITS[d.creature.trait].name}</div>` : ''}
             <div class="enc-scene ${d.D.theme || ''} ${anim || ''}">
                 <div class="enc-burrow">${art(d.D.tiles.burrow)}</div>
                 <div class="enc-jack mood-${e.mood}" id="enc-jack">${art(d.D.art)}<span class="enc-bubble">${m.icon}</span></div>
@@ -478,7 +481,8 @@ function placeCaught(x, y) {
         x, y, facing: 'left', hunger: 15, thirst: 0, hatchIn: 0, stress: 0,
         isEnclosed: false, enclosureTiles: [],
         wild: !wild.bred, bred: !!wild.bred, nickname: wild.nickname, golden: !!wild.golden,
-        sex: wild.sex === 'F' || wild.sex === 'M' ? wild.sex : randomSex()
+        sex: wild.sex === 'F' || wild.sex === 'M' ? wild.sex : randomSex(),
+        trait: TRAITS[wild.trait] ? wild.trait : randomTrait()
     };
     creature.appeal = wildAppeal(def, creature);
     state.carrier.shift();

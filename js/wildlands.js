@@ -67,7 +67,9 @@ function makeZone(D) {
 
         // The creature starts napping at the hiding spot farthest from you
         const home = [...spots].sort((a, b) => dist[b.y][b.x] - dist[a.y][a.x])[0];
-        d.creature = { species: D.species, x: home.x, y: home.y, home, state: 'sleep', timer: 30 + rnd(40), spotted: false, gone: false };
+        d.time = wildTime();
+        d.creature = { species: D.species, x: home.x, y: home.y, home, state: 'sleep', timer: 0, spotted: false, gone: false, trait: randomTrait() };
+        d.creature.timer = napLength(d, d.creature);
         layTrail(d, start, home);
 
         // Springs: one 5 to 10 steps out, one farther away
@@ -181,6 +183,30 @@ function layTrail(d, from, to) {
     }
 }
 
+/* ----- Time of day and personality ----- */
+function wildTime() {
+    const p = state.dayTimer / state.dayDuration;
+    return p > 0.8 ? 'night' : p > 0.6 ? 'dusk' : 'day';
+}
+// Is this kind of creature normally awake at this time of day?
+function speciesAwake(species, time = wildTime()) {
+    const def = CREATURES.find(c => c.name === species);
+    return ACTIVE_TIMES[(def && def.activeAt) || 'any'].includes(time);
+}
+// How long a nap lasts (in creature ticks), from its trait and the time of day
+function napLength(d, cr) {
+    let t = 40 + rnd(40);
+    if (cr.trait === 'sleepy') t *= 1.8;
+    if (cr.trait === 'showoff') t *= 0.5;
+    if (!speciesAwake(cr.species, d.time)) t *= 2.5;
+    return Math.round(t);
+}
+function wanderLength(d, cr) {
+    let t = 24 + rnd(32);
+    if (!speciesAwake(cr.species, d.time)) t *= 0.4;
+    return Math.round(t);
+}
+
 function revealAround() {
     const r = state.explorer.lantern ? 2 : 1;
     const d = exp;
@@ -207,7 +233,7 @@ function renderExplore() {
             <button class="exp-home" id="exp-home" onclick="headHome()">🏕️ Head home</button>
         </div>
         <div class="exp-hint" id="exp-hint"></div>
-        <div class="wild-view ${d.D.theme || ''}" id="wild-view">
+        <div class="wild-view ${d.D.theme || ''} t-${d.time || 'day'}" id="wild-view">
             <div class="desert ${d.D.theme || ''}" id="desert" style="--w:${d.W};--h:${d.H}">${cells}
                 <div class="dwild" id="dwild" onclick="tapCreature()">${art(d.D.art)}<span class="dwild-bubble"></span></div>
                 <div class="dkeeper" id="dkeeper">${art('keeper')}</div>
@@ -444,7 +470,8 @@ function toggleSneak() {
 // How far away the creature can hear you right now
 function canHear(d, cr) {
     if (!cr || cr.gone || cr.state === 'flee') return false;
-    return cheb(d.pos, cr) <= (cr.state === 'sleep' || cr.state === 'eat' ? EXPEDITION.hearAsleep : EXPEDITION.hearRange);
+    const range = (cr.state === 'sleep' || cr.state === 'eat' ? EXPEDITION.hearAsleep : EXPEDITION.hearRange) + (cr.trait === 'shy' ? 1 : 0);
+    return cheb(d.pos, cr) <= range;
 }
 
 // Called every creature tick
@@ -517,7 +544,8 @@ function thinkBait(d, cr) {
         return false;                                      // you're in the way: it waits
     }
     if (cr.state !== 'wander' && cr.state !== 'graze') return null;
-    const near = d.baits.filter(b => cheb(b, cr) <= EXPEDITION.baitSmell).sort((a, b) => cheb(a, cr) - cheb(b, cr))[0];
+    const smell = EXPEDITION.baitSmell + (cr.trait === 'greedy' ? 3 : 0);
+    const near = d.baits.filter(b => cheb(b, cr) <= smell).sort((a, b) => cheb(a, cr) - cheb(b, cr))[0];
     if (!near) return null;
     const route = zoneRoute(d, cr, near, false);
     if (!route) return null;
@@ -574,7 +602,7 @@ function wildTick() {
     if (cr && !cr.gone && !cr.spotted && d.cells[cr.y][cr.x].seen) {
         cr.spotted = true;
         markSeen(cr.species);
-        setHint(cr.state === 'sleep' ? d.D.words.asleep : d.D.words.spot);
+        setHint((cr.state === 'sleep' ? d.D.words.asleep : d.D.words.spot) + (TRAITS[cr.trait] ? `<br>${TRAITS[cr.trait].icon} ${TRAITS[cr.trait].spot}` : ''));
         playSound('creature');
     }
     if (moved || faded || d.ticks % 8 === 0) refreshExplore();
@@ -591,18 +619,19 @@ function creatureThink(d, cr) {
         const next = cr.route && cr.route.shift();
         if (next) return moveCreature(d, cr, next);
         cr.state = 'sleep';
-        cr.timer = 40 + rnd(40);
+        cr.timer = napLength(d, cr);
         return false;
     }
     if (cr.state === 'sleep' || cr.state === 'graze') {
-        if (cr.timer <= 0) { cr.state = 'wander'; cr.timer = 24 + rnd(32); }
+        if (cr.timer <= 0) { cr.state = 'wander'; cr.timer = wanderLength(d, cr); }
         return false;
     }
     // Wandering: a step every second, staying near its hiding spot
     if (cr.timer <= 0) {
         const atHome = cr.x === cr.home.x && cr.y === cr.home.y;
-        cr.state = atHome && Math.random() < 0.5 ? 'sleep' : 'graze';
-        cr.timer = cr.state === 'sleep' ? 40 + rnd(40) : 12 + rnd(16);
+        const napChance = cr.trait === 'sleepy' ? 0.75 : cr.trait === 'showoff' ? 0.2 : 0.5;
+        cr.state = atHome && Math.random() < napChance ? 'sleep' : 'graze';
+        cr.timer = cr.state === 'sleep' ? napLength(d, cr) : 12 + rnd(16);
         return false;
     }
     if (d.ticks % EXPEDITION.wanderEvery) return false;
@@ -663,7 +692,7 @@ function leaveEncounter() {
 function nameCatch() {
     const d = exp;
     const raw = ($('catch-name').value || '').trim().replace(/[<>&"]/g, '');
-    d.caught = { species: d.D.species, nickname: raw || d.D.names[0], golden: !!d.golden };
+    d.caught = { species: d.D.species, nickname: raw || d.D.names[0], golden: !!d.golden, trait: d.creature && d.creature.trait };
     d.enc = null;
     if (d.creature) d.creature.gone = true;
     d.cells.forEach(row => row.forEach(c => { c.track = null; }));

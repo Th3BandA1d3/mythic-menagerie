@@ -135,7 +135,7 @@ const ROBOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Widget', 'Rivet', 'Pixel', 'C
 const SAVE_KEY = 'mythic-menagerie-save-v1';   // never rename: it would lose everyone's park
 /* SAVE_VERSION is the "shape" of the save. When a saved field has to change
    shape, add 1 here and add a step to SAVE_UPGRADES (see SAVING & LOADING). */
-const SAVE_VERSION = 5;
+const SAVE_VERSION = 6;
 
 /* ----- Version & dev menu -----
    GAME_VERSION shows at the bottom of the main menu. Bump it when you release,
@@ -148,7 +148,7 @@ const SAVE_VERSION = 5;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.8.3';
+const GAME_VERSION = 'v2.9.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -260,6 +260,38 @@ const EXPEDITION = {
     baitCalmMax: 30,            // ...up to -30
     xpTrip: 10, xpCatch: 30, xpTreasure: 5, xpPerRank: 100
 };
+
+/* Personality traits. Every creature you befriend in the Wildlands (or that
+   hatches in your park) has one. You can spot it in the wild before you meet,
+   and it stays with the creature in your park (shown on its card).
+     wild: how it changes the creature out in the Wildlands
+     appeal / hunger: multipliers once it lives in your park */
+const TRAITS = {
+    shy:     { name: 'Shy',     icon: '🙈', appeal: 0.92, hunger: 0.9,  wild: 'hears you 1 square farther',
+               spot: 'It keeps glancing around. A <b>shy</b> one: sneak extra carefully.',
+               park: 'A little less showy for guests, and eats a bit less.' },
+    greedy:  { name: 'Greedy',  icon: '🍽️', appeal: 1.06, hunger: 1.25, wild: 'smells bait 3 squares farther',
+               spot: 'It\'s sniffing every bush. A <b>greedy</b> one: it\'ll smell bait from far away.',
+               park: 'Guests love watching it eat, but it empties troughs faster.' },
+    showoff: { name: 'Showoff', icon: '✨', appeal: 1.12, hunger: 1.1,  wild: 'hardly ever naps',
+               spot: 'It\'s prancing about. A <b>showoff</b>: it hardly ever naps.',
+               park: 'Loves an audience: extra appeal, and a bit hungrier from all that prancing.' },
+    sleepy:  { name: 'Sleepy',  icon: '💤', appeal: 0.95, hunger: 0.8,  wild: 'naps a lot (a napping creature is calmer)',
+               spot: 'It yawns a big yawn. A <b>sleepy</b> one: it naps a lot.',
+               park: 'Naps a lot, so there\'s less to see, but it barely eats.' }
+};
+const TRAIT_KEYS = Object.keys(TRAITS);
+const randomTrait = () => TRAIT_KEYS[Math.floor(Math.random() * TRAIT_KEYS.length)];
+
+/* Wildlands time of day follows the park clock (the park pauses while you're
+   out, so a trip happens at the time you left). A creature whose activeAt
+   doesn't match the time sleeps much more. */
+const WILD_TIMES = {
+    day:   { icon: '☀️', name: 'Daytime', note: 'Day creatures are out and about.' },
+    dusk:  { icon: '🌇', name: 'Dusk',    note: 'Day and dusk creatures are both about.' },
+    night: { icon: '🌙', name: 'Night',   note: 'Day creatures are asleep; night creatures are out.' }
+};
+const ACTIVE_TIMES = { any: ['day', 'dusk', 'night'], day: ['day', 'dusk'], dusk: ['dusk', 'night'], night: ['night'] };
 
 const TENT_POS = { x: 0, y: 5 };            // next to the park entrance
 
