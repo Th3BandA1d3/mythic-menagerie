@@ -148,7 +148,7 @@ const SAVE_VERSION = 6;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.9.2';
+const GAME_VERSION = 'v2.9.3';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -414,8 +414,23 @@ const FARM = {
     bedPrice: n => 100 + n * 50,       // the 7th bed costs $400, the 8th $450...
     pipWage: 120,                      // Pip's pay, every dawn
     pipHireCost: 200,
-    pipEvery: 3                        // Pip does one job every 3 game seconds
+    pipEvery: 3,                       // Pip does one job every 3 game seconds
+    // Farm rank: every crop you bring in earns farm XP. Rank 2 takes 40 XP,
+    // rank 3 another 80, rank 4 another 120... (40 x the rank you're leaving)
+    xpStep: 40,
+    xpCook: 2,                         // XP for each Savory Bite cooked
+    // Crop quality: the higher your farm rank, the more Fine and Prize crops
+    fineChance: 0.12,                  // +12% Fine chance per rank above 1...
+    fineMax: 0.45,                     // ...up to 45%
+    prizeChance: 0.04,                 // +4% Prize chance per rank above 1...
+    prizeMax: 0.2,                     // ...up to 20%
+    fineSell: 2,                       // a Fine crop sells for 2x
+    prizeSell: 4                       // a Prize crop sells for 4x
 };
+
+// The three levels shown together: park, explorer, farm. They're "in harmony"
+// when none is more than HARMONY.gap ahead of the others.
+const HARMONY = { gap: 1 };
 
 /* ----- THE FIELD JOURNAL: wild places, bait names and the Loop page ----- */
 

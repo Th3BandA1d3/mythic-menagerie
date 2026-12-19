@@ -1684,6 +1684,25 @@ body.dev-on .dev-badge { display: block; }
 .wild-view.t-dusk::after { background: rgba(255, 120, 50, 0.16); }
 .wild-view.t-night::after { background: radial-gradient(circle at 50% 50%, rgba(20, 30, 80, 0.15), rgba(15, 20, 60, 0.5)); }
 .pip-card .bed-bar.pot-bar { position: static; display: block; margin-top: 4px; width: 100%; left: auto; right: auto; bottom: auto; }
+/* Park / Explorer / Farm levels */
+.level-badge { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 4px; }
+.level-badge span { background: #fff7e6; border: 1.5px solid #e8c98f; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; color: var(--ink); }
+.level-badge span b { font-family: var(--font-fun); font-size: 14px; }
+.level-badge .harmony { background: #e5f7ea; border-color: #8fd4a2; color: #1e6b3a; }
+.level-badge .harmony.off { background: #f5f1ea; border-color: #e1d8c8; color: #7a6b55; font-weight: 600; }
+.farm-rank { margin-top: 4px; }
+.q-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: #fff1c2; color: #8a5a00; font-size: 11px; font-weight: 700; }
+/* Link pop-up */
+#link-pop {
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 74px); z-index: 300; transform: translate(-50%, -160%);
+    display: flex; align-items: center; gap: 10px; width: min(92vw, 420px); padding: 10px 14px; border-radius: 16px;
+    background: #fffaf0; border: 2px solid #8fd4a2; box-shadow: 0 8px 24px rgba(0,0,0,0.25); transition: transform .35s cubic-bezier(.2,1.4,.4,1); pointer-events: none;
+}
+#link-pop.show { transform: translate(-50%, 0); }
+#link-pop b { display: block; font-family: var(--font-fun); color: #1e6b3a; }
+#link-pop small { display: block; font-size: 12px; color: #5a4a30; }
+.lp-icons { flex: none; font-size: 24px; display: flex; align-items: center; gap: 2px; }
+.lp-icons i { font-style: normal; font-size: 14px; color: #8fb89a; }
 .rank-prize { margin-top: 6px; font-size: 12px; font-weight: 700; color: #5b4a8c; }
 .exp-time { margin: 8px 0 2px; padding: 8px 10px; border-radius: 12px; background: rgba(255,250,236,0.7); font-size: 13px; color: #6e4a1a; }
 .exp-naptime { display: block; font-weight: 700; color: #5b4a8c; }

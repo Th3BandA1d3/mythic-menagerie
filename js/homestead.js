@@ -35,6 +35,8 @@ function newFarm() {
         harvested: 0,
         hive: false,          // bought the beehive yet?
         hiveProgress: 0,      // part-made honey: 1.0 = one more drop
+        xp: 0,                // farm XP (see farmRank)
+        quality: { fine: {}, prize: {} },   // how many of each pantry crop are Fine or Prize
         pot: false,           // bought the cooking pot yet?
         cooking: 0            // game seconds left on what's in the pot (0 = empty)
     };
@@ -229,6 +231,7 @@ function tickPot() {
     if (f.cooking > 0) return f.cooking % 10 === 0;      // redraw the progress now and then
     f.pantry.savoryBites += POT.bitesOut;
     f.harvested += POT.bitesOut;
+    addFarmXp(POT.bitesOut * FARM.xpCook);
     if (farmOpen) farmToast(`🍢 +${POT.bitesOut} Savory Bites in the pantry!`);
     else logMessage(`🍢 ${POT.bitesOut} Savory Bites are ready at the 🏡 Cottage`);
     return true;
@@ -281,6 +284,7 @@ function tickHive() {
     f.hiveProgress -= 1;
     f.pantry.honey++;
     f.harvested++;
+    addFarmXp(1);
     return true;
 }
 function buyHive() {
@@ -306,12 +310,98 @@ function plantBed(i, crop, quiet) {
 }
 
 function harvestBed(i, byPip) {
-    const b = state.farm.beds[i];
+    const f = state.farm;
+    const b = f.beds[i];
     const c = CROPS[b.crop];
-    state.farm.pantry[b.crop] += c.yield;
-    state.farm.harvested += c.yield;
-    state.farm.beds[i] = { crop: null, watered: false, grown: 0 };
-    if (!byPip) { playSound('coin'); farmToast(`🧺 +${c.yield} ${c.icon} ${c.name} in the pantry`); }
+    f.pantry[b.crop] += c.yield;
+    f.harvested += c.yield;
+    // Each crop rolls for quality: Prize, Fine or Plain
+    let fine = 0, prize = 0;
+    const q = qualityChances();
+    for (let n = 0; n < c.yield; n++) {
+        const r = Math.random();
+        if (r < q.prize) prize++;
+        else if (r < q.prize + q.fine) fine++;
+    }
+    const Q = farmQuality();
+    if (fine) Q.fine[b.crop] = (Q.fine[b.crop] || 0) + fine;
+    if (prize) Q.prize[b.crop] = (Q.prize[b.crop] || 0) + prize;
+    f.beds[i] = { crop: null, watered: false, grown: 0 };
+    addFarmXp(c.yield + fine + prize * 3);
+    const extra = [fine ? `${fine} Fine ✨` : '', prize ? `${prize} Prize 🏆` : ''].filter(Boolean).join(', ');
+    if (!byPip) { playSound('coin'); farmToast(`🧺 +${c.yield} ${c.icon} ${c.name} in the pantry${extra ? ` (${extra})` : ''}`); }
+}
+
+/* ----- Farm rank and crop quality -----
+   Bringing in crops earns farm XP. A higher farm rank means more Fine and
+   Prize crops, which sell for 2x and 4x. The pantry still counts every crop;
+   farm.quality only remembers how many of those are Fine or Prize. Plain
+   ones always get used first (troughs, trips, cooking), so quality crops
+   are kept for selling. */
+function farmQuality() {
+    const f = state.farm;
+    if (!f.quality) f.quality = { fine: {}, prize: {} };
+    return f.quality;
+}
+function farmXpFor(rank) { return FARM.xpStep * (rank - 1) * rank / 2; }   // total XP to reach this rank
+function farmRank() {
+    const xp = (state.farm && state.farm.xp) || 0;
+    let r = 1;
+    while (xp >= farmXpFor(r + 1)) r++;
+    return r;
+}
+function qualityChances(rank = farmRank()) {
+    return {
+        fine: Math.min(FARM.fineMax, FARM.fineChance * (rank - 1)),
+        prize: Math.min(FARM.prizeMax, FARM.prizeChance * (rank - 1))
+    };
+}
+function addFarmXp(n) {
+    const f = state.farm;
+    const before = farmRank();
+    f.xp = (f.xp || 0) + n;
+    const after = farmRank();
+    if (after > before) {
+        const q = qualityChances(after);
+        const text = `🌾 Farm rank ${after}! Now ${Math.round(q.fine * 100)}% Fine and ${Math.round(q.prize * 100)}% Prize crops.`;
+        if (farmOpen) farmToast(text); else logMessage(text);
+        playSound('unlock');
+    }
+}
+// Quality can't be more than what's in the pantry: when plain ones run out, quality ones go next
+function syncQuality() {
+    const f = state.farm, Q = farmQuality();
+    Object.keys(f.pantry).forEach(k => {
+        let over = (Q.fine[k] || 0) + (Q.prize[k] || 0) - f.pantry[k];
+        if (over <= 0) return;
+        const cut = Math.min(over, Q.fine[k] || 0);
+        Q.fine[k] = (Q.fine[k] || 0) - cut;
+        over -= cut;
+        if (over > 0) Q.prize[k] = Math.max(0, (Q.prize[k] || 0) - over);
+    });
+}
+// The farm screen's progress line
+function farmRankLine() {
+    const f = state.farm, r = farmRank();
+    const from = farmXpFor(r), to = farmXpFor(r + 1);
+    const pct = Math.round(100 * ((f.xp || 0) - from) / (to - from));
+    const q = qualityChances(r);
+    return `<div class="exp-rank farm-rank">🌾 Farm rank ${r} · ${(f.xp || 0) - from}/${to - from} XP to the next rank
+        <div class="xpbar"><i style="width:${pct}%"></i></div>
+        <div class="rank-prize">${r > 1 ? `✨ Fine ${Math.round(q.fine * 100)}% · 🏆 Prize ${Math.round(q.prize * 100)}%` : 'Rank up to start growing ✨ Fine and 🏆 Prize crops'}</div></div>`;
+}
+
+/* ----- The three levels: park, explorer, farm -----
+   Park level is your star rating (rounded down, at least 1). */
+function parkLevel() { return Math.max(1, Math.floor(state.rating)); }
+function inHarmony() {
+    const lv = [parkLevel(), explorerRank(), farmRank()];
+    return Math.max(...lv) - Math.min(...lv) <= HARMONY.gap;
+}
+function levelBadge() {
+    return `<div class="level-badge" title="Park, Explorer and Farm levels">
+        <span>🏞️ Park <b>${parkLevel()}</b></span><span>🧭 Explorer <b>${explorerRank()}</b></span><span>🌾 Farm <b>${farmRank()}</b></span>
+        ${inHarmony() ? '<span class="harmony">🤝 In harmony</span>' : '<span class="harmony off">Raise the lowest for 🤝 harmony</span>'}</div>`;
 }
 
 function tapBed(i) {
@@ -370,8 +460,13 @@ function sellExtras(key) {
     const f = state.farm;
     const n = f.pantry[key];
     if (!n) return;
-    const earned = n * CROPS[key].sell;
+    syncQuality();
+    const Q = farmQuality();
+    const fine = Q.fine[key] || 0, prize = Q.prize[key] || 0;
+    const earned = (n - fine - prize) * CROPS[key].sell + fine * CROPS[key].sell * FARM.fineSell + prize * CROPS[key].sell * FARM.prizeSell;
     f.pantry[key] = 0;
+    Q.fine[key] = 0;
+    Q.prize[key] = 0;
     state.money += earned;          // not guest money, so it doesn't count toward goals
     playSound('coin');
     farmToast(`💰 Sold ${n} ${CROPS[key].icon} for $${earned}`);
@@ -442,13 +537,18 @@ function renderFarm() {
     }).join('');
     const more = f.beds.length < FARM.maxBeds
         ? `<button class="bed buy" onclick="buyBed()">＋<small>$${FARM.bedPrice(f.beds.length)}</small></button>` : '';
+    syncQuality();
+    const Q = farmQuality();
+    const qualityTag = k => [Q.fine[k] ? `✨ ${Q.fine[k]} Fine` : '', Q.prize[k] ? `🏆 ${Q.prize[k]} Prize` : ''].filter(Boolean).join(' · ');
     const pantry = Object.entries(CROPS).filter(([, c]) => !c.bloom).map(([k, c]) => `<div class="pantry-item">
-            <span class="pic">${art(c.art)}</span><div><b>${f.pantry[k]}</b> ${c.name}<small>${c.use}</small></div>
+            <span class="pic">${art(c.art)}</span><div><b>${f.pantry[k]}</b> ${c.name}${qualityTag(k) ? ` <span class="q-tag">${qualityTag(k)}</span>` : ''}<small>${c.use}</small></div>
             <button class="mini-btn" onclick="sellExtras('${k}')" ${f.pantry[k] ? '' : 'disabled'}>Sell $${c.sell} ea</button></div>`).join('');
     $('farm-body').innerHTML = `
         <div class="exp-card farm-card">
             <button class="farm-close" onclick="closeFarm()" aria-label="Back to the park">✕</button>
             <h2>🏡 Keeper's Cottage</h2>
+            ${levelBadge()}
+            ${farmRankLine()}
             <div class="farm-intro">Tap an empty bed to plant, tap again to water, and pick it when it's ripe. Homegrown food refills troughs for free.</div>
             <div class="farm-label">Seeds</div>
             <div class="seed-row">${seeds}</div>
