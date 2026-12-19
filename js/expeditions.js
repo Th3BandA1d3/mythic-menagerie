@@ -230,8 +230,12 @@ function startEncounter() {
         // A creature you found napping starts a little calmer
         // ...and one that heard you stomping up starts jumpier
         const noisy = Math.round((d.noise || 0) * EXPEDITION.noiseNerve);
-        const nerve = clamp(d.D.nerveStart - (d.drowsy ? 10 : 0) + noisy, 0, 99);
-        const intro = noisy >= 10 ? `👂 It heard you coming and looks jumpy (<b>+${noisy} nerve</b>). ` : d.drowsy ? '💤 It blinks awake, still sleepy. ' : '';
+        // ...and one that just ate your bait is calmer (used up once you meet)
+        const fed = Math.min((d.baitFed || 0) * EXPEDITION.baitCalm, EXPEDITION.baitCalmMax);
+        d.baitFed = 0;
+        const nerve = clamp(d.D.nerveStart - (d.drowsy ? 10 : 0) + noisy - fed, 0, 99);
+        let intro = noisy >= 10 ? `👂 It heard you coming and looks jumpy (<b>+${noisy} nerve</b>). ` : d.drowsy ? '💤 It blinks awake, still sleepy. ' : '';
+        if (fed) intro = `😋 Its tummy is full of your ${d.D.lure.one}s (<b>-${fed} nerve</b>). ` + intro;
         d.enc = { trust: d.trustCarry || 0, nerve, mood: 'curious', msg: intro + d.D.words.appear };
         d.trustCarry = 0;
     } else {
@@ -362,9 +366,9 @@ function finishTrip(how) {
     state.explorer.trips++;
     state.explorer.tripCost = 0;
     const rankUp = explorerRank() > rankBefore;
-    // Lures you didn't use come home in the bait bag
+    // Lures you didn't use (and bait nobody ate) come home in the bait bag
     const lureCrop = d.D.lure.pantry;
-    const leftover = lureCrop ? d.carrots : 0;
+    const leftover = lureCrop ? d.carrots + (d.baits ? d.baits.length : 0) : 0;
     if (leftover > 0) addToBag(lureCrop, leftover);
 
     let firstCatch = false, newSpecies = false, shopUnlocked = false;
