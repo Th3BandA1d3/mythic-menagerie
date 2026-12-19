@@ -17,6 +17,8 @@
      🥕 Carrots go on desert expeditions as lures, for free
      🌸 Starflowers aren't picked: they bloom, and the beehive turns
         blooming beds into 🍯 honey drops for Mossglen Woods trips
+     🫘 Soybeans go in the cooking pot and come out as 🍢 Savory Bites,
+        which fill meat troughs (and will be bait for Imps and Yetis)
    Extras can be sold. Pip the farmhand can be hired to water and harvest.
    The farm keeps growing while you're on its screen (only the tent pauses).
    ========================================================================= */
@@ -27,12 +29,14 @@ let pipTimer = 0;
 function newFarm() {
     return {
         beds: Array.from({ length: FARM.startBeds }, () => ({ crop: null, watered: false, grown: 0 })),
-        pantry: { carrot: 0, berry: 0, melon: 0, honey: 0 },
+        pantry: { carrot: 0, berry: 0, melon: 0, honey: 0, soy: 0, savoryBites: 0 },
         seed: 'carrot',
         pip: false,
         harvested: 0,
         hive: false,          // bought the beehive yet?
-        hiveProgress: 0       // part-made honey: 1.0 = one more drop
+        hiveProgress: 0,      // part-made honey: 1.0 = one more drop
+        pot: false,           // bought the cooking pot yet?
+        cooking: 0            // game seconds left on what's in the pot (0 = empty)
     };
 }
 
@@ -114,13 +118,13 @@ function bagCard() {
 /* Seeds come home with you from the Wildlands: each crop's explorerRank says
    which Explorer rank brings its seeds (no explorerRank = you start with it). */
 function seedsAtRank(rank) {
-    return Object.entries(CROPS).filter(([, c]) => !c.fromHive && (c.explorerRank || 1) === rank).map(([k]) => k);
+    return Object.entries(CROPS).filter(([, c]) => !c.fromHive && !c.cooked && (c.explorerRank || 1) === rank).map(([k]) => k);
 }
 function seedNames(keys) { return keys.map(k => `${CROPS[k].icon} ${CROPS[k].name}`).join(', '); }
 
 function cropUnlocked(key) {
     const c = CROPS[key];
-    if (c.fromHive) return false;                              // honey isn't planted
+    if (c.fromHive || c.cooked) return false;                  // honey and cooked food aren't planted
     if (c.needsLand && !state.mapExpanded) return false;
     if (c.explorerRank && explorerRank() < c.explorerRank) return false;
     return true;
@@ -166,6 +170,7 @@ function tickFarm() {
         }
     });
     if (tickHive()) changed = true;
+    if (tickPot()) changed = true;
     if (f.pip && ++pipTimer >= FARM.pipEvery) { pipTimer = 0; if (pipWork()) changed = true; }
     // The cottage shows a 🧺 when something's ready to pick
     const ripe = farmHasRipe();
@@ -189,8 +194,72 @@ function pipWork() {
     }
     const dry = f.beds.find(b => b.crop && !b.watered);
     if (dry) { dry.watered = true; return true; }
+    if (f.pot && !f.cooking && f.pantry.soy >= POT.soyIn) { startCooking(true); return true; }   // Pip cooks too
     return false;
 }
+
+/* ----- The cooking pot -----
+   Put in POT.soyIn soybeans and after POT.cookSeconds you get POT.bitesOut
+   Savory Bites. They fill meat troughs (after any Meatmelons), and wild
+   Imps and Yetis love them, so they'll be bait once those creatures roam. */
+function buyPot() {
+    const f = state.farm;
+    if (f.pot) return;
+    if (explorerRank() < POT.explorerRank) { farmToast(`🔒 You'll learn the recipe at Explorer rank ${POT.explorerRank}`); playSound('error'); return; }
+    if (state.money < POT.price) { farmToast(`💸 A cooking pot costs $${POT.price}`); playSound('error'); return; }
+    state.money -= POT.price;
+    f.pot = true;
+    playSound('unlock');
+    farmToast(`🍲 Your cooking pot is ready! ${POT.soyIn} 🫘 soybeans make ${POT.bitesOut} 🍢 Savory Bites.`);
+    renderFarm();
+    updateUI();
+}
+function startCooking(byPip) {
+    const f = state.farm;
+    if (!f.pot || f.cooking) return;
+    if (f.pantry.soy < POT.soyIn) { if (!byPip) { farmToast(`🫘 You need ${POT.soyIn} soybeans to cook`); playSound('error'); } return; }
+    f.pantry.soy -= POT.soyIn;
+    f.cooking = POT.cookSeconds;
+    if (!byPip) { playSound('build'); farmToast(`🍲 Bubbling away... ready in ${fmtTime(POT.cookSeconds)}`); renderFarm(); }
+}
+function tickPot() {
+    const f = state.farm;
+    if (!f.cooking) return false;
+    f.cooking--;
+    if (f.cooking > 0) return f.cooking % 10 === 0;      // redraw the progress now and then
+    f.pantry.savoryBites += POT.bitesOut;
+    f.harvested += POT.bitesOut;
+    if (farmOpen) farmToast(`🍢 +${POT.bitesOut} Savory Bites in the pantry!`);
+    else logMessage(`🍢 ${POT.bitesOut} Savory Bites are ready at the 🏡 Cottage`);
+    return true;
+}
+function potCard() {
+    const f = state.farm;
+    let note, btn = '';
+    if (f.pot) {
+        if (f.cooking) {
+            const pct = Math.round(100 * (1 - f.cooking / POT.cookSeconds));
+            note = `🍲 Cooking... ${fmtTime(f.cooking)} left<span class="bed-bar pot-bar"><i style="width:${pct}%"></i></span>`;
+        } else {
+            note = `${POT.soyIn} 🫘 soybeans → ${POT.bitesOut} 🍢 Savory Bites · ${fmtTime(POT.cookSeconds)}${f.pip ? " · Pip cooks when there's soy" : ''}`;
+            btn = `<button class="mini-btn" onclick="startCooking()" ${f.pantry.soy >= POT.soyIn ? '' : 'disabled'}>Cook</button>`;
+        }
+    } else if (explorerRank() < POT.explorerRank) {
+        note = `🔒 Learn the Savory Bites recipe at Explorer rank ${POT.explorerRank}.`;
+    } else {
+        note = `Cook 🫘 soybeans into 🍢 Savory Bites for meat troughs · $${POT.price}`;
+        btn = `<button class="mini-btn" onclick="buyPot()">Buy</button>`;
+    }
+    return `<div class="pip-card ${f.pot ? 'hired' : ''}">
+        <span class="pic">${art('cookpot')}</span>
+        <div><b>Cooking pot</b><small>${note}</small></div>${btn}</div>`;
+}
+function devGiveSoy() {
+    state.farm.pantry.soy += 6;
+    if (farmOpen) renderFarm();
+    devDone('🫘 +6 soybeans in the pantry');
+}
+
 
 /* ----- The beehive -----
    Every game second the bees add a little to hiveProgress. Each whole 1.0
@@ -352,7 +421,7 @@ function closeFarm() {
 
 function renderFarm() {
     const f = state.farm;
-    const seeds = Object.entries(CROPS).filter(([, c]) => !c.fromHive).map(([k, c]) => {
+    const seeds = Object.entries(CROPS).filter(([, c]) => !c.fromHive && !c.cooked).map(([k, c]) => {
         const locked = !cropUnlocked(k);
         return `<button class="seed ${f.seed === k ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseSeed('${k}')">
             <span class="pic">${art(c.art)}</span><b>${c.name}</b><small>${locked ? `🔒 ${cropLockReason(k)}` : `$${c.seed} · ${fmtTime(c.grow)}`}</small></button>`;
@@ -389,6 +458,7 @@ function renderFarm() {
             ${pantry}
             ${bagCard()}
             ${hiveCard()}
+            ${potCard()}
             <div class="pip-card ${f.pip ? 'hired' : ''}">
                 <span class="pic">${art('pip')}</span>
                 <div><b>Pip the farmhand</b><small>${f.pip ? `Hired · waters, harvests and replants · $${FARM.pipWage}/day` : `Waters, harvests and replants for you · $${FARM.pipHireCost} to hire, then $${FARM.pipWage}/day`}</small></div>

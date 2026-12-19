@@ -39,7 +39,9 @@ function refillPrice(tile, kind) {
 function fillTrough(x, y, kind, who) {
     const tile = state.grid[y][x];
     // Homegrown food from the pantry first: free!
-    const crop = kind === 'meat' ? 'melon' : 'berry';
+    let crop = kind === 'meat' ? 'melon' : 'berry';
+    // Cooked food works too: Savory Bites fill a meat trough once the Meatmelons run out
+    if (kind === 'meat' && state.farm && !(state.farm.pantry.melon > 0) && state.farm.pantry.savoryBites > 0) crop = 'savoryBites';
     if (state.farm && state.farm.pantry[crop] > 0) {
         state.farm.pantry[crop]--;
         tile.foodLevel = 100;

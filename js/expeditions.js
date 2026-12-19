@@ -167,6 +167,7 @@ function nextRankPrize() {
     const seeds = seedsAtRank(next);
     if (seeds.length) prizes.push(`🌱 seeds: ${seedNames(seeds)}`);
     if (HIVE.explorerRank === next) prizes.push('🐝 beekeeping');
+    if (POT.explorerRank === next) prizes.push('🍲 Savory Bites recipe');
     return prizes.length ? `<div class="rank-prize">Next rank: ${prizes.join(' · ')}</div>` : '';
 }
 
