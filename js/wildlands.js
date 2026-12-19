@@ -61,7 +61,7 @@ function makeZone(D) {
         if (spots.length < EXPEDITION.hideSpots) continue;
         spots.forEach(b => { cells[b.y][b.x].type = 'burrow'; });
 
-        const d = { W, H, cells, start, spots, pos: { ...start }, facing: 'right', ticks: 0, noise: 0, sneak: false };
+        const d = { W, H, cells, start, spots, pos: { ...start }, facing: 'right', ticks: 0, noise: 0, sneak: false, baits: [], baitFed: 0 };
         const dist = desertDistances(d, start);
         if (spots.some(b => dist[b.y][b.x] === undefined)) continue;
 
@@ -216,7 +216,10 @@ function renderExplore() {
         <div class="wild-controls">
             <div class="wjoy" id="wjoy" aria-label="Joystick: drag to walk"><i id="wjoy-thumb"></i></div>
             <div class="wild-side">
-                <button class="wsneak ${d.sneak ? 'on' : ''}" id="wsneak" onclick="toggleSneak()" aria-pressed="${d.sneak}">🤫 <span>${d.sneak ? 'Sneaking' : 'Sneak'}</span></button>
+                <div class="wild-btns">
+                    <button class="wsneak ${d.sneak ? 'on' : ''}" id="wsneak" onclick="toggleSneak()" aria-pressed="${d.sneak}">🤫 <span>${d.sneak ? 'Sneaking' : 'Sneak'}</span></button>
+                    <button class="wbait" id="wbait" onclick="dropBait()">${art(d.D.lure.art)} <span>Drop bait</span></button>
+                </div>
                 <div class="meter noise" id="wnoise"><span>🔊 Noise</span><div><i></i></div></div>
                 <div class="wild-tip">${isTouch() ? 'Drag the stick to walk, or tap a square you can see.' : 'Arrow keys or WASD to walk. C to sneak.'}</div>
             </div>
@@ -238,6 +241,8 @@ function refreshExplore() {
     $('exp-carrots').querySelector('b').textContent = d.carrots;
     $('exp-loot').querySelector('b').textContent = d.found.glass + d.found.fossil;
     $('exp-home').classList.toggle('pulse', !!d.caught);
+    const here = d.cells[d.pos.y][d.pos.x];
+    if ($('wbait')) $('wbait').disabled = !d.carrots || d.baits.length >= EXPEDITION.maxBaitOut || here.bait || !baitGround(here);
     $('exp-hint').innerHTML = d.hint;
     const dist = desertDistances(d, d.pos);
     for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++) {
@@ -251,6 +256,7 @@ function refreshExplore() {
         if (c.type === 'cactus' || c.type === 'rock' || c.type === 'oasis' || c.type === 'burrow') html += art(d.D.tiles[c.type]);
         if (c.track) html += `<svg class="art paw" style="${d.D.rotateTrail ? `transform:rotate(${c.track.angle}deg);` : ''}opacity:${(0.25 + c.track.fresh * 0.75).toFixed(1)}"><use href="#art-${d.D.trail}"/></svg>`;
         if (c.treasure) html += art(c.treasure, 'treasure');
+        if (c.bait) html += art(d.D.lure.art, 'bait');
         if (el.className !== cls) el.className = cls;
         if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
     }
@@ -285,7 +291,7 @@ function placeWildSprites() {
         w.style.setProperty('--y', cr.y);
         w.classList.toggle('flip', cr.facing === 'left');
         w.className = w.className.replace(/\bst-\w+/g, '').trim() + ` st-${cr.state}`;
-        w.querySelector('.dwild-bubble').textContent = cr.state === 'flee' ? '💨' : cr.alert ? '❗' : cr.state === 'sleep' ? '💤' : cr.state === 'graze' ? '…' : '';
+        w.querySelector('.dwild-bubble').textContent = cr.state === 'flee' ? '💨' : cr.alert ? '❗' : { sleep: '💤', graze: '…', seek: '👃', eat: '😋' }[cr.state] || '';
     }
 }
 
@@ -381,6 +387,11 @@ function walkRoute(route) {
 // Things that happen when you step on a square. Returns true to stop walking.
 function stepEvents(c) {
     const d = exp;
+    if (c.bait) {
+        removeBait(d, d.pos);
+        d.carrots++;
+        setHint(`You pick the ${d.D.lure.one} back up.`);
+    }
     if (c.treasure) {
         d.found[c.treasure]++;
         setHint(c.treasure === 'fossil' ? d.D.words.fossil : d.D.words.treasure);
@@ -433,7 +444,7 @@ function toggleSneak() {
 // How far away the creature can hear you right now
 function canHear(d, cr) {
     if (!cr || cr.gone || cr.state === 'flee') return false;
-    return cheb(d.pos, cr) <= (cr.state === 'sleep' ? EXPEDITION.hearAsleep : EXPEDITION.hearRange);
+    return cheb(d.pos, cr) <= (cr.state === 'sleep' || cr.state === 'eat' ? EXPEDITION.hearAsleep : EXPEDITION.hearRange);
 }
 
 // Called every creature tick
@@ -455,6 +466,66 @@ function startle(d, cr) {
     cr.alert = false;
     playSound('error');
     setHint(`👂 Too loud! It heard you and ran off. Try <b>🤫 Sneak</b> when you get close.`);
+}
+
+/* ----- Bait -----
+   Set a lure from your pack on the ground, then back off. An awake creature
+   that smells it (EXPEDITION.baitSmell squares) walks over and eats it,
+   which makes it calmer when you meet (less starting nerve). It hears less
+   while it munches, so that's a good time to sneak up. Walk over your own
+   bait to pick it back up; bait left on the ground comes home with you. */
+function baitGround(c) { return walkable(c) && c.type !== 'oasis' && c.type !== 'burrow'; }
+
+function dropBait() {
+    const d = exp;
+    if (!d || d.phase !== 'explore') return;
+    const c = d.cells[d.pos.y][d.pos.x];
+    if (!d.carrots || c.bait || !baitGround(c) || d.baits.length >= EXPEDITION.maxBaitOut) { playSound('error'); return; }
+    d.carrots--;
+    c.bait = true;
+    d.baits.push({ x: d.pos.x, y: d.pos.y });
+    playSound('build');
+    setHint(`${d.D.lure.one === 'carrot' ? '🥕' : '🍯'} You set a ${d.D.lure.one} down. Now step back and wait. It might smell it!`);
+    refreshExplore();
+}
+
+function removeBait(d, p) {
+    d.cells[p.y][p.x].bait = false;
+    d.baits = d.baits.filter(b => b.x !== p.x || b.y !== p.y);
+}
+
+// The creature's bait brain. Returns true if it moved, false if not, or null if bait isn't on its mind
+function thinkBait(d, cr) {
+    if (cr.state === 'eat') {
+        if (!d.cells[cr.y][cr.x].bait) { cr.state = 'graze'; cr.timer = 8; return false; }   // you took it back!
+        if (--cr.timer > 0) return false;
+        removeBait(d, cr);
+        d.baitFed++;
+        cr.state = 'graze';
+        cr.timer = 20 + rnd(12);
+        if (d.cells[cr.y][cr.x].seen) setHint(`😋 It gobbled up the ${d.D.lure.one}! It looks a lot calmer now.`);
+        return false;
+    }
+    if (cr.state === 'seek') {
+        const goal = cr.goal;
+        if (!d.cells[goal.y][goal.x].bait) { cr.state = 'graze'; cr.timer = 8; cr.route = null; return false; }
+        if (cr.x === goal.x && cr.y === goal.y) { cr.state = 'eat'; cr.timer = EXPEDITION.baitEatTicks; return false; }
+        if (d.ticks % 2) return false;                    // it trots: a step every half second
+        const next = cr.route && cr.route[0];
+        if (!next) { cr.route = zoneRoute(d, cr, goal, false); return false; }
+        if (moveCreature(d, cr, next)) { cr.route.shift(); return true; }
+        return false;                                      // you're in the way: it waits
+    }
+    if (cr.state !== 'wander' && cr.state !== 'graze') return null;
+    const near = d.baits.filter(b => cheb(b, cr) <= EXPEDITION.baitSmell).sort((a, b) => cheb(a, cr) - cheb(b, cr))[0];
+    if (!near) return null;
+    const route = zoneRoute(d, cr, near, false);
+    if (!route) return null;
+    cr.state = 'seek';
+    cr.goal = { x: near.x, y: near.y };
+    cr.route = route;
+    if (d.cells[cr.y][cr.x].seen) setHint(`👃 It smells the ${d.D.lure.one}! Stay still...`);
+    return false;
 }
 
 /* ----- Meeting the creature -----
@@ -513,6 +584,8 @@ function wildTick() {
 
 // Returns true if the creature moved
 function creatureThink(d, cr) {
+    const bait = cr.state === 'flee' || cr.state === 'sleep' ? null : thinkBait(d, cr);
+    if (bait !== null) return bait;
     cr.timer--;
     if (cr.state === 'flee') {
         const next = cr.route && cr.route.shift();

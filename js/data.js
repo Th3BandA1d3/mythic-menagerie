@@ -148,7 +148,7 @@ const SAVE_VERSION = 5;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.8.1';
+const GAME_VERSION = 'v2.8.2';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -252,6 +252,12 @@ const EXPEDITION = {
     hearAsleep: 2,              // a napping one only hears you when you're very close
     noiseAlert: 60,             // at this much noise it looks up (❗)
     noiseNerve: 0.35,           // the noise you arrive with adds to its starting nerve (full = +35)
+    // Bait: set a lure from your pack on the ground and let the creature come to it
+    maxBaitOut: 2,              // how many can be on the ground at once
+    baitSmell: 6,               // an awake creature smells bait this many squares away
+    baitEatTicks: 16,           // eating takes 4 seconds (it hears less while it munches)
+    baitCalm: 15,               // each bait it eats: -15 starting nerve...
+    baitCalmMax: 30,            // ...up to -30
     xpTrip: 10, xpCatch: 30, xpTreasure: 5, xpPerRank: 100
 };
 
