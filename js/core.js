@@ -110,7 +110,8 @@ let state = {
     mapExpanded: false,
     tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
     unlockLog: {},     // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
-    journal: { seen: {}, friends: {}, loop: {} }   // the field journal (see js/journal.js)
+    journal: { seen: {}, friends: {}, loop: {} },  // the field journal (see js/journal.js)
+    baitBag: { carrot: 0, honey: 0 }                // lures the Keeper carries (see BAIT BAG in js/homestead.js)
 };
 
 let nextEntityId = 1;
@@ -966,6 +967,7 @@ function saveGame(manual = false) {
         tour: state.tour,
         unlockLog: state.unlockLog,
         journal: state.journal,
+        baitBag: state.baitBag,
         nextEntityId,
         grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow', incubating: t.incubating || undefined }))),
         creatures: [...state.creatures, ...(keeper && keeper.holding ? [keeper.holding] : [])].map(c => ({
@@ -1010,7 +1012,9 @@ const SAVE_UPGRADES = {
         }
     },
     // 3 -> 4: adds the field journal. loadGame() fills it in from what the park already has.
-    3: data => { data.journal = null; }
+    3: data => { data.journal = null; },
+    // 4 -> 5: adds the Keeper's bait bag, empty
+    4: data => { data.baitBag = { carrot: 0, honey: 0 }; }
 };
 
 function upgradeSave(data) {
@@ -1163,6 +1167,7 @@ function loadGame() {
         ? { seen: j.seen || {}, friends: j.friends || {}, loop: j.loop || {} }
         : { seen: {}, friends: {}, loop: {} };
     updateJournal(j ? state.day : 0, true);
+    state.baitBag = { carrot: 0, honey: 0, ...(data.baitBag || {}) };
 
     // Make sure new things never reuse an old id
     const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));

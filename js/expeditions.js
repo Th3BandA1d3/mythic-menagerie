@@ -93,7 +93,7 @@ function closeExpedition() {
 /* ----- Packing screen ----- */
 function packCost() {
     if (devFreeTrips) return 0;
-    return packing.water * EXPEDITION.waterPrice + Math.max(0, packing.carrots - pantryLures(packing.dest)) * EXPEDITION.carrotPrice;
+    return packing.water * EXPEDITION.waterPrice + Math.max(0, packing.carrots - ownedLures(packing.dest)) * EXPEDITION.carrotPrice;
 }
 
 function stepperRow(item, pic, name, note, value) {
@@ -135,7 +135,7 @@ function renderPacking() {
             ${waiting}
             <h3>Pack your bag</h3>
             ${stepperRow('water', 'water', 'Water', `$${EXPEDITION.waterPrice} each · 1 per step, 2 on ${D.tiles.dune.toLowerCase()}`, packing.water)}
-            ${stepperRow('carrots', D.lure.art, D.lure.name, (pantryLures(packing.dest) ? `🧺 ${pantryLures(packing.dest)} free from your farm, then ` : '') + `$${EXPEDITION.carrotPrice} each · ${D.lure.note}`, packing.carrots)}
+            ${stepperRow('carrots', D.lure.art, D.lure.name, (ownedLures(packing.dest) ? `${bagLures(packing.dest) ? `🎒 ${bagLures(packing.dest)} in your bag, ` : ''}${pantryLures(packing.dest) ? `🧺 ${pantryLures(packing.dest)} in the pantry, ` : ''}then ` : '') + `$${EXPEDITION.carrotPrice} each · ${D.lure.note}`, packing.carrots)}
             <div class="pack-row">
                 <span class="pic">${art('lantern')}</span>
                 <div><b>Lantern</b><small>Clears the fog 2 squares away instead of 1. Yours to keep.</small></div>
@@ -143,7 +143,7 @@ function renderPacking() {
             </div>
             <div class="pack-row team">
                 <span class="pic">🐾</span>
-                <div><b>Team</b><small>Bringing up to 6 of your creatures comes in a later update. This trip, it's just you.</small></div>
+                <div><b>Team</b><small>In the Wildlands, one befriended creature can come along as a companion. For now, it's just you.</small></div>
                 <span></span>
             </div>
             ${warnings.map(w => `<div class="exp-warn">${w}</div>`).join('')}
@@ -188,8 +188,12 @@ function setOff() {
     state.money -= cost;
     state.explorer.tripCost = cost;          // refunded if the game closes mid-trip
     const lureCrop = destOf(packing.dest).lure.pantry;
-    const fromFarm = lureCrop ? Math.min(packing.carrots, pantryLures(packing.dest)) : 0;
-    if (fromFarm > 0) { state.farm.pantry[lureCrop] -= fromFarm; noteLink('farmWild'); }
+    // Lures come out of the bait bag first, then the pantry; the rest were bought
+    const fromBag = lureCrop ? Math.min(packing.carrots, bagLures(packing.dest)) : 0;
+    const fromFarm = lureCrop ? Math.min(packing.carrots - fromBag, pantryLures(packing.dest)) : 0;
+    if (fromBag > 0) state.baitBag[lureCrop] -= fromBag;
+    if (fromFarm > 0) state.farm.pantry[lureCrop] -= fromFarm;
+    if (fromBag + fromFarm > 0) noteLink('farmWild');
     saveGame(false);
     exp = makeDesert();
     exp.destKey = packing.dest;
@@ -699,6 +703,10 @@ function finishTrip(how) {
     state.explorer.trips++;
     state.explorer.tripCost = 0;
     const rankUp = explorerRank() > rankBefore;
+    // Lures you didn't use come home in the bait bag
+    const lureCrop = d.D.lure.pantry;
+    const leftover = lureCrop ? d.carrots : 0;
+    if (leftover > 0) addToBag(lureCrop, leftover);
 
     let firstCatch = false, newSpecies = false, shopUnlocked = false;
     if (d.caught) {
@@ -719,6 +727,7 @@ function finishTrip(how) {
     if (d.caught) rows.push(`<div class="result-row"><span class="pic">${art(d.D.art)}</span><div><b>${d.caught.nickname} the ${variantName(d.caught.species, d.caught.golden)}</b>Waiting in the carrier</div><span class="val">🧺</span></div>`);
     if (glass) rows.push(`<div class="result-row"><span class="pic">${art('glass')}</span><div><b>${d.D.theme === 'woods' ? 'Glowing crystal' : 'Desert glass'} × ${glass}</b>Sold at the gift shop</div><span class="val">+$${glass * EXPEDITION.glassValue}</span></div>`);
     if (fossil) rows.push(`<div class="result-row"><span class="pic">${art('fossil')}</span><div><b>Fossil × ${fossil}</b>Sold to the museum</div><span class="val">+$${fossil * EXPEDITION.fossilValue}</span></div>`);
+    if (leftover > 0) rows.push(`<div class="result-row"><span class="pic">${art(d.D.lure.art)}</span><div><b>${d.D.lure.name} × ${leftover}</b>Back in your 🎒 bait bag</div><span class="val">🎒</span></div>`);
     rows.push(`<div class="result-row"><span class="pic">🎖️</span><div><b>Explorer XP</b>${rankUp ? `Rank up! You're now rank ${explorerRank()}.` : `Rank ${explorerRank()}`}</div><span class="val">+${xp}</span></div>`);
 
     const title = how === 'rescue' ? '🐫 Rescued!' : d.caught ? '🎉 Back with a new friend!' : '🏕️ Back at the park';

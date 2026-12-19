@@ -49,11 +49,67 @@ function ensureCottage() {
     if (spot) state.grid[spot.y][spot.x].type = 'cottage';
 }
 
-// How many lures for this trip the farm pantry can pay for. Only lures with a
-// pantry crop count, so carrots never pay for honey drops on a Woods trip.
+// How many lures for this trip you already own: what's in the bait bag, then
+// the pantry. Only the trip's own lure counts, so carrots never pay for honey.
+function bagLures(destKey) {
+    const crop = destOf(destKey).lure.pantry;
+    return crop ? (state.baitBag[crop] || 0) : 0;
+}
 function pantryLures(destKey) {
     const crop = destOf(destKey).lure.pantry;
     return (state.farm && crop) ? (state.farm.pantry[crop] || 0) : 0;
+}
+function ownedLures(destKey) { return bagLures(destKey) + pantryLures(destKey); }
+
+/* ----- BAIT BAG 🎒 -----
+   state.baitBag holds lures the Keeper carries: { carrot: 3, honey: 2 }.
+   Fill it from the pantry on the farm screen. Trips take lures from the bag
+   first, then the pantry, then buy the rest, and unused lures come home in
+   the bag. Later the Wildlands will let you place bait from this bag. */
+function bagCount() { return BAIT_BAG.kinds.reduce((n, k) => n + (state.baitBag[k] || 0), 0); }
+
+// Put lures in the bag, up to BAIT_BAG.size. Overflow goes to the pantry.
+function addToBag(kind, n) {
+    const fits = Math.max(0, Math.min(n, BAIT_BAG.size - bagCount()));
+    state.baitBag[kind] = (state.baitBag[kind] || 0) + fits;
+    if (n > fits && state.farm) state.farm.pantry[kind] = (state.farm.pantry[kind] || 0) + (n - fits);
+    return fits;
+}
+
+// Fill the bag from the pantry, taking turns between kinds so it stays mixed
+function fillBag() {
+    const p = state.farm.pantry;
+    let moved = 0, again = true;
+    while (again && bagCount() < BAIT_BAG.size) {
+        again = false;
+        for (const k of BAIT_BAG.kinds) {
+            if (bagCount() >= BAIT_BAG.size) break;
+            if ((p[k] || 0) > 0) { p[k]--; state.baitBag[k]++; moved++; again = true; }
+        }
+    }
+    if (moved) { playSound('click'); farmToast(`🎒 Packed ${moved} lure${moved === 1 ? '' : 's'} into the bait bag`); }
+    else { playSound('error'); farmToast(bagCount() >= BAIT_BAG.size ? '🎒 The bait bag is full' : '🎒 Grow 🥕 carrots or 🍯 honey to fill the bag'); }
+    renderFarm();
+}
+
+function emptyBag() {
+    BAIT_BAG.kinds.forEach(k => { state.farm.pantry[k] += state.baitBag[k] || 0; state.baitBag[k] = 0; });
+    playSound('click');
+    farmToast('🎒 Unpacked the bait bag into the pantry');
+    renderFarm();
+}
+
+function bagSummary() {
+    const parts = BAIT_BAG.kinds.filter(k => state.baitBag[k]).map(k => `${CROPS[k].icon} ${state.baitBag[k]}`);
+    return parts.length ? parts.join(' · ') : 'empty';
+}
+
+function bagCard() {
+    const full = bagCount();
+    return `<div class="pip-card ${full ? 'hired' : ''}">
+        <span class="pic" style="font-size:28px;text-align:center">🎒</span>
+        <div><b>Bait bag · ${full}/${BAIT_BAG.size}</b><small>${bagSummary()} · goes on every trip; unused lures come back</small></div>
+        <span style="display:flex;gap:4px"><button class="mini-btn" onclick="fillBag()">Fill</button>${full ? '<button class="mini-btn" onclick="emptyBag()">Empty</button>' : ''}</span></div>`;
 }
 function cropUnlocked(key) {
     const c = CROPS[key];
@@ -324,6 +380,7 @@ function renderFarm() {
             <div class="bed-grid">${beds}${more}</div>
             <div class="farm-label">🧺 Pantry</div>
             ${pantry}
+            ${bagCard()}
             ${hiveCard()}
             <div class="pip-card ${f.pip ? 'hired' : ''}">
                 <span class="pic">${art('pip')}</span>
