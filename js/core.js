@@ -1080,6 +1080,8 @@ function loadGame() {
     // Older saves didn't count catches: every species you'd caught counts as 1
     state.farm = data.farm ? { ...newFarm(), ...data.farm } : newFarm();
     state.farm.pantry = { ...newFarm().pantry, ...state.farm.pantry };   // any crop added later starts at 0
+    state.farm.xp = state.farm.xp || 0;                                    // farm rank arrived in v2.9.3
+    state.farm.quality = state.farm.quality || { fine: {}, prize: {} };
     state.catchCount = data.catchCount || Object.fromEntries([...state.caughtSpecies].map(n => [n, 1]));
     state.carrier = Array.isArray(data.carrier) ? data.carrier : [];
     state.explorer = { xp: 0, trips: 0, lantern: false, tripCost: 0, ...(data.explorer || {}) };

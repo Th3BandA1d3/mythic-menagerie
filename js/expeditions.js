@@ -125,6 +125,7 @@ function renderPacking() {
     $('exp-body').innerHTML = `
         <div class="exp-card">
             <h2>🧭 Wildlands Trailhead</h2>
+            ${levelBadge()}
             <div class="exp-rank">Explorer rank ${explorerRank()} · ${e.trips} trip${e.trips === 1 ? '' : 's'} · ${xpIn}/${EXPEDITION.xpPerRank} XP to the next rank
                 <div class="xpbar"><i style="width:${xpIn}%"></i></div>
                 ${nextRankPrize()}</div>

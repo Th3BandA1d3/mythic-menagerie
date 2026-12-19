@@ -1094,6 +1094,7 @@ function closeAnimalsMenu() {
 
 function renderAnimalsMenu() {
     $('journal-progress').textContent = journalProgressText();
+    $('animals-levels').innerHTML = levelBadge();
     const list = animalOrder().map(id => state.creatures.find(c => c.id === id));
     const hatched = list.filter(c => !(c.hatchIn > 0));
     const appeal = hatched.reduce((n, c) => n + c.appeal, 0);

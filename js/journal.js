@@ -39,9 +39,22 @@ function noteLink(key, day = state.day, quiet = false) {
     state.journal.loop[key] = day;
     const link = LOOP_LINKS.find(l => l.key === key);
     if (!quiet && link) {
-        logMessage(`🔗 ${link.from} → ${link.to} ${link.title}! It's on the Loop page of your 📖 Journal.`);
+        showLinkPop(link);
         playSound('unlock');
     }
+}
+
+/* A link pop-up: a little card that slides in when one part of the game
+   helps another for the first time (farm -> park, park -> Wildlands...). */
+let linkPopTimer = null;
+function showLinkPop(link) {
+    const el = $('link-pop');
+    if (!el) { logMessage(`🔗 ${link.title}!`); return; }
+    el.innerHTML = `<div class="lp-icons">${link.from}<i>➜</i>${link.to}</div>
+        <div><b>🔗 ${link.title}!</b><small>${link.text} It's on the Loop page of your 📖 Journal.</small></div>`;
+    el.classList.add('show');
+    clearTimeout(linkPopTimer);
+    linkPopTimer = setTimeout(() => el.classList.remove('show'), 5000);
 }
 
 // Look at the park and write down anything new. Runs on every save.
