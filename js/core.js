@@ -1,0 +1,1227 @@
+/* =========================================================================
+   MYTHIC MENAGERIE: CORE
+   The heart of the game: game state, sound, starting a park, the game loop,
+   the camera, touch and mouse input, and saving and loading.
+
+   Loaded by index.html in this order: data, core, draw, park, expeditions,
+   homestead, ui. All of them share their names with each other, so any
+   file's functions can call any other's once the page has loaded.
+   ========================================================================= */
+
+/* =========================================================================
+   GAME CONFIGURATION & STATE
+   ========================================================================= */
+/* The game's lists and numbers (creatures, tools, prices, crops, places to
+   explore) now live in js/data.js, which loads before this script. */
+
+/* ----- Trough helpers ----- */
+// What a creature eats: 'meat' or 'fruit'
+function dietOf(creature) {
+    const def = CREATURES.find(c => c.name === creature.name);
+    return (def && def.diet) || 'fruit';
+}
+// What's in a trough (old saves only had fruit)
+function troughKind(tile) {
+    return tile.foodKind === 'meat' ? 'meat' : 'fruit';
+}
+// Is there food this creature can eat on this square?
+function hasFoodFor(tile, kind) {
+    return tile.type === 'food' && tile.foodLevel > 0 && troughKind(tile) === kind;
+}
+/* What it costs to fill a trough back to 100%. Topping up a half-full trough
+   costs half price. Switching to the other food throws the old food out, so full price. */
+function refillPrice(tile, kind) {
+    const full = TOOLS[FOODS[kind].tool].cost;
+    if (troughKind(tile) !== kind) return full;
+    return Math.max(5, Math.ceil(full * (100 - tile.foodLevel) / 100));
+}
+// Fill a trough with food (who = 'player' or 'robot'). Returns false if you can't afford it.
+function fillTrough(x, y, kind, who) {
+    const tile = state.grid[y][x];
+    // Homegrown food from the pantry first: free!
+    const crop = kind === 'meat' ? 'melon' : 'berry';
+    if (state.farm && state.farm.pantry[crop] > 0) {
+        state.farm.pantry[crop]--;
+        tile.foodLevel = 100;
+        tile.foodKind = kind;
+        renderTile(x, y);
+        popTile(x, y);
+        spawnFloatingText(x, y, `🧺 ${CROPS[crop].icon} Homegrown`, '#16a34a');
+        return true;
+    }
+    const price = refillPrice(tile, kind);
+    if (state.money < price) return false;
+    state.money -= price;
+    tile.foodLevel = 100;
+    tile.foodKind = kind;
+    renderTile(x, y);
+    popTile(x, y);
+    const icon = FOODS[kind].icon;
+    spawnFloatingText(x, y, who === 'robot' ? `🤖${icon} Refilled` : `${icon} -$${price}`, '#d97706');
+    return true;
+}
+
+/* ----- Drawing helpers -----
+   art('gnome') gives back a little <svg> that "stamps" the gnome drawing.
+   uiIcon('play') does the same for the white HUD button icons. */
+function art(key, extra = '') {
+    return `<svg class="art ${extra}"><use href="#art-${key}"/></svg>`;
+}
+function uiIcon(key) {
+    return `<svg class="ui"><use href="#ui-${key}"/></svg>`;
+}
+function randomGuestLook() {
+    const pick = list => list[Math.floor(Math.random() * list.length)];
+    return { kind: pick(GUEST_LOOKS.kinds), skin: pick(GUEST_LOOKS.skin), hair: pick(GUEST_LOOKS.hair),
+             shirt: pick(GUEST_LOOKS.shirt), hat: pick(GUEST_LOOKS.hat) };
+}
+
+// Core Game State
+let state = {
+    money: 1500,       // a new park: enough for a pen, a path and a few expeditions
+    day: 1,
+    dayTimer: 0,
+    dayDuration: 15 * 60, // seconds per in-game day (15 real minutes)
+    selectedTool: 'fence',
+    inputMode: 'build', // 'build' = one finger builds, 'move' = one finger slides the map,
+                        // 'remodel' = like build, but allowed to replace what's already there
+    gameSpeed: 1,      // 0 = paused, 1 = normal, 2 = fast
+    soundEnabled: true,
+    grid: [],          // 2D array of { type: 'grass'|'fence'|'path'|'food'|'entrance', foodLevel: number }
+    creatures: [],
+    guests: [],
+    workers: [],
+    enclosedSpeciesEver: new Set(),
+    workerUnlocked: false,
+    totalEarned: 0,    // every dollar ever earned (tickets, tips...), spending doesn't lower it
+    recentIncomeLog: [],
+    rating: 1.0,
+    recentMoods: [],   // moods of the last guests who went home (feeds the park rating)
+    unlockedCreatures: new Set(),   // creatures you're allowed to buy (catch one in the wild first)
+    caughtSpecies: new Set(),       // species you've befriended on an expedition
+    catchCount: {},                 // how many of each species you've caught: { Jackalope: 2 }
+    farm: null,                     // the Keeper's Cottage farm (see KEEPER'S COTTAGE); made by newFarm()
+    carrier: [],                    // caught creatures waiting to be let out: { species, nickname, golden }
+    nestEggs: [],                   // rare captive-bred eggs lying in pens: { id, species, sex, x, y }
+    explorer: { xp: 0, trips: 0, lantern: false, tripCost: 0 },
+    parkOpen: false,                // guests only come once they can see a creature
+    totalGuests: 0,    // every guest who ever bought a ticket
+    mapExpanded: false,
+    tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
+    unlockLog: {}      // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
+};
+
+let nextEntityId = 1;
+let tileElements = [];
+let habitatTiles = new Set();   // "x,y" keys of squares inside a closed pen
+let audioCtx = null;
+
+const $ = (id) => document.getElementById(id);
+
+/* =========================================================================
+   WEB AUDIO SYNTHESIZER (Retro Gentle Chimes - No external assets)
+   ========================================================================= */
+function playSound(type) {
+    if (!state.soundEnabled) return;
+    try {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+
+        if (type === 'build') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.start(now);
+            osc.stop(now + 0.09);
+        } else if (type === 'creature') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554.37, now + 0.07);
+            osc.frequency.setValueAtTime(659.25, now + 0.14);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            osc.start(now);
+            osc.stop(now + 0.25);
+        } else if (type === 'coin') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(987.77, now);
+            osc.frequency.setValueAtTime(1318.51, now + 0.06);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        } else if (type === 'clear') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(110, now + 0.1);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.start(now);
+            osc.stop(now + 0.11);
+        } else if (type === 'error') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(150, now);
+            gain.gain.setValueAtTime(0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.12);
+        } else if (type === 'alarm') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.setValueAtTime(440, now + 0.18);
+            osc.frequency.setValueAtTime(660, now + 0.36);
+            osc.frequency.setValueAtTime(440, now + 0.54);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+            osc.start(now);
+            osc.stop(now + 0.75);
+        } else if (type === 'unlock') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.09);
+            osc.frequency.setValueAtTime(783.99, now + 0.18);
+            osc.frequency.setValueAtTime(1046.50, now + 0.27);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.start(now);
+            osc.stop(now + 0.45);
+        }
+    } catch (e) {
+        // Ignore audio errors (browsers block sound until the first tap)
+    }
+}
+
+function earnMoney(amount) {
+    if (amount <= 0) return;
+    state.money += amount;
+    state.totalEarned += amount;
+    state.recentIncomeLog.push({ time: Date.now(), amount });
+    if (!state.workerUnlocked) checkWorkerUnlock();     // did that push us past the robot goal?
+}
+
+/* =========================================================================
+   INITIALIZATION & STARTER PARK LAYOUT
+   ========================================================================= */
+function init() {
+    buildGrid(SMALL_MAP);
+    buildToolbar();
+
+    // Try to load a saved park. If there isn't one, set up a fresh starter park.
+    const loaded = loadGame();
+    if (!loaded) {
+        // Starter gate & a short path so the player sees how guests enter
+        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x].type = 'entrance';
+        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 1].type = 'path';
+        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 2].type = 'path';
+    }
+    ensureTent();       // every park has an Explorer's Tent (older saves get one too)
+    ensureCottage();    // ...and a Keeper's Cottage
+    if (!state.farm) state.farm = newFarm();
+    createKeeper();     // ... and a Keeper (that's you!)
+
+    renderGrid();
+    recheckAllEnclosures();
+    /* The robot unlock is normally checked the moment you fence in a NEW species.
+       Parks saved back when the rule needed 5 species (Dragon included) already
+       had all 4 starters fenced, so that moment never comes again.
+       Checking once at startup unlocks robots for them. */
+    checkWorkerUnlock();
+    setupInput();
+    setupAutosave();
+    initialView();
+    updateUnlockTrackerUI();
+    updateRobotUI();
+    updateCreatureButtons();
+    updateGoalPill();
+    updateCatchPill();
+    applySpeedUI();
+    $('btn-sound').innerHTML = uiIcon(state.soundEnabled ? 'sound' : 'mute');
+    setTool('fence');
+    updateUI();
+    if (loaded) {
+        logMessage(`👋 Welcome back, Keeper! Your park is just how you left it (Day ${state.day}).`);
+    } else {
+        logMessage("Welcome! Build a pen with a gate, then tap the 🏕️ Explorer's Tent by the entrance to find your first creature.");
+    }
+
+    // Show the version everywhere it appears
+    document.querySelectorAll('.game-version').forEach(el => el.textContent = GAME_VERSION);
+    try { if (sessionStorage.getItem('mm-dev-ok') === '1') document.body.classList.add('dev-on'); } catch (e) {}
+
+    /* Open on the main menu. The one exception: right after "New Park"
+       reloaded the page, go straight into the fresh park. */
+    hasSave = loaded;
+    let skipMenu = false;
+    try { skipMenu = sessionStorage.getItem('mm-skip-menu') === '1'; sessionStorage.removeItem('mm-skip-menu'); } catch (e) {}
+    if (skipMenu) showHelpFirstTime();
+    else openMainMenu(true);
+
+    startFern();        // Fern's guided tour (hidden while the main menu is open)
+
+    // Start the game loop. The browser calls gameFrame about 60 times a second.
+    requestAnimationFrame(gameFrame);
+}
+
+/* Makes (or re-makes) the map at a given size. Squares that already exist
+   keep everything on them; new squares start as empty ground. */
+function buildGrid(size) {
+    GRID_SIZE = { ...size };
+    const world = $('world');
+    world.style.setProperty('--cols', size.w);     // tells the CSS how many columns/rows to draw
+    world.style.setProperty('--rows', size.h);
+
+    const oldGrid = state.grid;
+    const gridDiv = $('grid');
+    gridDiv.innerHTML = '';
+    tileElements = [];
+    state.grid = [];
+
+    for (let y = 0; y < size.h; y++) {
+        state.grid[y] = [];
+        tileElements[y] = [];
+        for (let x = 0; x < size.w; x++) {
+            const old = oldGrid[y] && oldGrid[y][x];
+            state.grid[y][x] = old || { type: 'grass', foodLevel: 0, dirt: 0, terrain: terrainFor(x, y) };
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            gridDiv.appendChild(tile);
+            tileElements[y][x] = tile;
+        }
+    }
+}
+
+/* What kind of ground a square has. The starting park is all meadow.
+   In the new land: snow in the top-right, embers in the bottom-right, meadow below.
+   The tileHash wiggle makes the snow/ember border look natural instead of ruler-straight. */
+function terrainFor(x, y) {
+    if (x < SMALL_MAP.w) return 'meadow';
+    const border = 10 + (tileHash(x, 99) % 3) - 1;      // 9, 10 or 11
+    return y <= border ? 'snow' : 'ember';
+}
+
+/* Builds every button in the bottom dock from the TOOLS and CREATURES lists.
+   Adding a creature to CREATURES automatically gives it a button. */
+function buildToolbar() {
+    const bar = $('toolbar');
+    bar.innerHTML = '';
+
+    const addButton = ({ id, icon, name, price, cost, extra = '' }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `tool-${id}`;
+        btn.className = `tool ${extra}`;
+        btn.dataset.cost = cost;
+        btn.innerHTML = `
+            <span class="ico">${icon}</span>
+            <span class="name">${name}</span>
+            <span class="price">${price}</span>`;
+        btn.addEventListener('click', () => setTool(id));
+        bar.appendChild(btn);
+        return btn;
+    };
+    const addSeparator = () => {
+        const s = document.createElement('div');
+        s.className = 'sep';
+        bar.appendChild(s);
+    };
+
+    ['fence', 'pengate', 'path', 'food', 'meat', 'pond', 'restroom', 'incubator'].forEach(id => {
+        const t = TOOLS[id];
+        addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
+    });
+    addButton({ id: 'clear', icon: art('clear'), name: 'Clear', price: 'Refund', cost: 0, extra: 'danger' });
+    addSeparator();
+    CREATURES.forEach(c => {
+        const btn = addButton({ id: c.name, icon: art(c.art), name: c.name, price: `$${c.cost.toLocaleString()}`, cost: c.cost });
+        btn.insertAdjacentHTML('beforeend', `<span class="lock-tag">${art('lock')}</span>`);
+    });
+    addSeparator();
+    const robot = addButton({ id: 'worker', icon: art('robot'), name: 'Robot', price: '$10k', cost: TOOLS.worker.cost, extra: 'magic locked' });
+    robot.insertAdjacentHTML('beforeend', `<span class="lock" id="worker-lock">${art('lock')}</span><span class="badge" id="worker-count">0</span>`);
+}
+
+/* =========================================================================
+   GAME LOOP
+   The browser calls gameFrame() right before it draws each frame
+   (usually 60 times a second). Each frame we:
+     1. work out how much time passed,
+     2. run a "simulation step" once per game second (creatures pick their
+        next square, guests walk, money comes in),
+     3. draw everyone partway between their old and new square.
+   Step 3 is called "interpolation" and is what makes movement smooth:
+   the rules still think in whole squares, but the eye sees a glide.
+   ========================================================================= */
+const STEP_SECONDS = 1;          // how often creatures/guests decide their next move
+let lastFrameTime = null;
+let stepClock = 0;               // time since the last simulation step
+
+function gameFrame(now) {
+    if (lastFrameTime === null) lastFrameTime = now;
+    // Seconds since the last frame. Capped, so coming back to a hidden tab
+    // doesn't make the whole park teleport.
+    const realDt = Math.min(0.25, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
+    const gameDt = (menuOpen || expeditionOpen) ? 0 : realDt * state.gameSpeed;   // the farm screen does NOT pause: crops keep growing   // 0 when paused or in the menu, double at 2x
+    state.dayTimer += gameDt;
+    stepClock += gameDt;
+
+    while (stepClock >= STEP_SECONDS) {
+        stepClock -= STEP_SECONDS;
+        simulationStep();
+    }
+    if (state.dayTimer >= state.dayDuration) {
+        advanceDay();
+    }
+
+    // The Keeper walks in real time (even while the park is paused), just not in menus
+    updateKeeper((menuOpen || expeditionOpen) ? 0 : realDt * (state.gameSpeed >= 2 ? 1.5 : 1));
+    renderEntities(stepClock / STEP_SECONDS);
+    renderKeeper();
+    updateDayVisuals();
+    requestAnimationFrame(gameFrame);
+}
+
+function simulationStep() {
+    // Remember where everyone starts this step, so we can glide them from here
+    [...state.creatures, ...state.guests, ...state.workers].forEach(e => {
+        e.fromX = e.x;
+        e.fromY = e.y;
+    });
+    updateCreatures();
+    tickIncubators();
+    tickFarm();
+    updateWorkers();
+    updateGuests();
+    markMoving();
+    maybeSpawnGuest();
+    updateRobotStatuses();
+    checkCreatureUnlocks();
+    checkLandGoal();
+    calculateParkRating();
+    updateUI();
+}
+
+/* Adds the "moving" class to anyone who changed square this step,
+   which switches their animation from breathing to hopping/walking. */
+function markMoving() {
+    const mark = (list, prefix) => list.forEach(e => {
+        const el = document.getElementById(`${prefix}-${e.id}`);
+        if (el) el.classList.toggle('moving', e.x !== e.fromX || e.y !== e.fromY);
+    });
+    mark(state.creatures, 'creature');
+    mark(state.workers, 'worker');
+    mark(state.guests, 'guest');
+}
+
+/* Smoothstep: starts slow, speeds up, slows down. Feels like an animal
+   taking a step. Guests use straight-line (linear) motion instead,
+   so they stroll at a steady pace. */
+function easeInOut(t) { return t * t * (3 - 2 * t); }
+
+function renderEntities(t) {
+    const draw = (list, prefix, ease) => list.forEach(e => {
+        const el = document.getElementById(`${prefix}-${e.id}`);
+        if (!el) return;
+        const k = ease(t);
+        let fx = e.fromX ?? e.x, fy = e.fromY ?? e.y;
+        let tx = e.x, ty = e.y, kk = k;
+        if (e.midX !== undefined) {
+            // Fast robots take two steps a second: first half to the middle square, second half on
+            if (k < 0.5) { tx = e.midX; ty = e.midY; kk = k * 2; }
+            else { fx = e.midX; fy = e.midY; kk = (k - 0.5) * 2; }
+        }
+        const x = fx + (tx - fx) * kk;
+        const y = fy + (ty - fy) * kk;
+        el.style.transform = `translate(${(x * TILE).toFixed(1)}px, ${(y * TILE).toFixed(1)}px)`;
+        el.style.zIndex = 10 + Math.round(y);   // lower on the map = drawn in front
+    });
+    draw(state.creatures, 'creature', easeInOut);
+    draw(state.workers, 'worker', easeInOut);
+    draw(state.guests, 'guest', t => t);
+}
+
+function advanceDay() {
+    state.dayTimer = 0;
+    state.day++;
+
+    const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0) + (state.farm && state.farm.pip ? FARM.pipWage : 0);
+    if (totalUpkeep > 0) {
+        state.money = Math.max(0, state.money - totalUpkeep);
+        spawnFloatingText(ENTRANCE_POS.x + 1, ENTRANCE_POS.y, `-$${totalUpkeep.toLocaleString()} Upkeep`, '#f43f5e');
+    }
+
+    playSound('coin');
+    logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep.toLocaleString()}.`);
+    tryBreeding();
+    updateUI();
+    saveGame(false);
+}
+
+let lastNightLook = null;
+/* Fills the day ring and tints the park orange at dusk, blue at night. */
+function updateDayVisuals() {
+    const p = Math.min(1, state.dayTimer / state.dayDuration);
+    $('day-ring').style.setProperty('--p', (p * 100).toFixed(1));
+
+    // In-game clock: the day runs from 6:00 AM to midnight, shown in 15-minute steps
+    const minutes = Math.floor((6 * 60 + p * 18 * 60) / 15) * 15;
+    const hour24 = Math.floor(minutes / 60) % 24;
+    const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+    const clockText = `${hour12}:${String(minutes % 60).padStart(2, '0')} ${hour24 < 12 ? 'AM' : 'PM'}`;
+    const clockEl = $('clock');
+    if (clockEl.textContent !== clockText) clockEl.textContent = clockText;
+
+    let color = 'rgba(0,0,0,0)';
+    if (p > 0.6 && p <= 0.8) {
+        const k = (p - 0.6) / 0.2;                            // 0 → 1 during dusk
+        color = `rgba(255, 130, 50, ${(0.18 * k).toFixed(3)})`;
+    } else if (p > 0.8) {
+        const k = (p - 0.8) / 0.2;                            // 0 → 1 during night
+        color = `rgba(${Math.round(255 - 225 * k)}, ${Math.round(130 - 90 * k)}, ${Math.round(50 + 70 * k)}, ${(0.18 + 0.24 * k).toFixed(3)})`;
+    }
+    $('sky').style.backgroundColor = color;
+    // Lanterns switch on from early evening ("night" class only changes twice a day)
+    const night = p > 0.72;
+    if (night !== lastNightLook) { lastNightLook = night; $('world').classList.toggle('night', night); }
+}
+
+/* =========================================================================
+   CAMERA: MOVING & ZOOMING THE MAP
+   We never scroll the page. Instead we keep three numbers - how far the
+   map is shifted (tx, ty) and how big it is (scale) - and apply them as
+   one CSS transform. This is how most 2D game cameras work.
+   ========================================================================= */
+const view = { scale: 1, tx: 0, ty: 0, minScale: 0.4, maxScale: 2.5 };
+// Map size in pixels (functions, because the map can grow)
+const worldW = () => GRID_SIZE.w * TILE;
+const worldH = () => GRID_SIZE.h * TILE;
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function viewportRect() { return $('viewport').getBoundingClientRect(); }
+
+// Keep at least part of the park on screen so you can't lose it
+function clampView() {
+    const r = viewportRect();
+    const w = worldW() * view.scale, h = worldH() * view.scale;
+    const pad = 24;
+    view.tx = w <= r.width  ? clamp(view.tx, pad, r.width - w - pad > pad ? r.width - w - pad : pad) : clamp(view.tx, r.width - w - pad, pad);
+    view.ty = h <= r.height ? clamp(view.ty, pad, r.height - h - pad > pad ? r.height - h - pad : pad) : clamp(view.ty, r.height - h - pad, pad);
+}
+
+function applyView() {
+    clampView();
+    $('world').style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})`;
+}
+
+function fitScale() {
+    const r = viewportRect();
+    return Math.min((r.width - 48) / worldW(), (r.height - 48) / worldH());
+}
+
+// Zoom so the whole park fits, centred
+function fitView() {
+    stopGlide();
+    const r = viewportRect();
+    view.scale = clamp(fitScale(), view.minScale, view.maxScale);
+    view.tx = (r.width - worldW() * view.scale) / 2;
+    view.ty = (r.height - worldH() * view.scale) / 2;
+    applyView();
+}
+
+// First view: big enough to tap squares easily, starting near the gate
+function initialView() {
+    const r = viewportRect();
+    const fit = fitScale();
+    view.minScale = Math.min(0.5, fit);
+    view.scale = clamp(Math.max(fit, 0.85), view.minScale, 1.4);
+    const w = worldW() * view.scale;
+    view.tx = w <= r.width ? (r.width - w) / 2 : 24;
+    view.ty = r.height / 2 - (ENTRANCE_POS.y + 0.5) * TILE * view.scale;
+    applyView();
+}
+
+// Zoom while keeping the point under (clientX, clientY) in the same spot
+function zoomAt(clientX, clientY, newScale) {
+    stopGlide();
+    const r = viewportRect();
+    const px = clientX - r.left, py = clientY - r.top;
+    const worldX = (px - view.tx) / view.scale;
+    const worldY = (py - view.ty) / view.scale;
+    view.scale = clamp(newScale, view.minScale, view.maxScale);
+    view.tx = px - worldX * view.scale;
+    view.ty = py - worldY * view.scale;
+    applyView();
+}
+
+function zoomBy(factor) {
+    const r = viewportRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, view.scale * factor);
+}
+
+/* ----- Gliding the camera -----
+   When the GAME moves the camera (Fern showing you something, 📍 Find on a
+   robot) it used to jump there in one frame, which made the whole park
+   seem to leap around. Now it glides there over about half a second.
+   If you touch the map while it's gliding, the glide stops: you're in charge. */
+let glide = null;
+function glideView(tx, ty, ms = 550) {
+    stopGlide();
+    const from = { tx: view.tx, ty: view.ty };
+    // Work out where clampView would stop us, so the glide ends exactly there (no bump at the end)
+    view.tx = tx; view.ty = ty; clampView();
+    const to = { tx: view.tx, ty: view.ty };
+    view.tx = from.tx; view.ty = from.ty;
+    if (Math.hypot(to.tx - from.tx, to.ty - from.ty) < 2) return;
+    const start = performance.now();
+    const step = (now) => {
+        if (!glide) return;
+        const k = easeInOut(Math.min(1, (now - start) / ms));
+        view.tx = from.tx + (to.tx - from.tx) * k;
+        view.ty = from.ty + (to.ty - from.ty) * k;
+        applyView();
+        glide = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    glide = requestAnimationFrame(step);
+}
+function stopGlide() {
+    if (glide) cancelAnimationFrame(glide);
+    glide = null;
+}
+
+/* Slide the tool bar (only the tool bar!) so a tool button is in view.
+   The browser's own scrollIntoView() also scrolls the whole page when it
+   thinks that helps, which can shove the game up or down on phones. */
+function scrollToolbarTo(btn, center) {
+    const bar = $('toolbar');
+    if (!bar || !btn) return;
+    const b = bar.getBoundingClientRect(), r = btn.getBoundingClientRect();
+    let left = bar.scrollLeft;
+    if (center) left += (r.left + r.width / 2) - (b.left + b.width / 2);
+    else if (r.left < b.left) left += r.left - b.left - 12;
+    else if (r.right > b.right) left += r.right - b.right + 12;
+    else return;                 // already fully visible: don't move anything
+    bar.scrollTo({ left, behavior: 'smooth' });
+}
+
+// Which map square is under this screen point? (null if off the map)
+function screenToTile(clientX, clientY) {
+    const r = viewportRect();
+    const x = Math.floor((clientX - r.left - view.tx) / view.scale / TILE);
+    const y = Math.floor((clientY - r.top - view.ty) / view.scale / TILE);
+    if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return null;
+    return { x, y };
+}
+
+/* =========================================================================
+   TOUCH & MOUSE INPUT
+   One set of "pointer" events covers mouse, finger and stylus.
+   - 1 finger in Build mode  → build / paint
+   - 1 finger in Move mode   → slide the map
+   - 2 fingers               → slide + pinch zoom (any mode)
+   - mouse wheel             → zoom; right-drag or Space+drag → slide
+   ========================================================================= */
+const pointers = new Map();   // every finger currently touching: id → {x, y}
+let gesture = null;           // what the current touch is doing
+let spaceHeld = false;
+const TAP_DELAY_MS = 110;     // wait this long before building, in case a 2nd finger lands
+const DRAG_THRESHOLD = 8;     // pixels a finger must move before it counts as a drag
+
+function setupInput() {
+    const vp = $('viewport');
+    vp.addEventListener('pointerdown', onPointerDown);
+    vp.addEventListener('pointermove', onPointerMove);
+    vp.addEventListener('pointerup', onPointerUp);
+    vp.addEventListener('pointercancel', onPointerCancel);
+    vp.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !gesture) hideGhost(); });
+    vp.addEventListener('contextmenu', (e) => e.preventDefault());
+    vp.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomAt(e.clientX, e.clientY, view.scale * Math.exp(-e.deltaY * 0.0015));
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') { spaceHeld = true; e.preventDefault(); }
+    });
+    window.addEventListener('keyup', (e) => { if (e.code === 'Space') spaceHeld = false; });
+    window.addEventListener('resize', () => applyView());
+    stopPageZoom();
+}
+
+/* ---------------------------------------------------------------------
+   STOP THE BROWSER ZOOMING THE WHOLE PAGE
+   Phones zoom the page when you tap twice quickly. CSS (touch-action)
+   asks them not to, but iPhone Safari doesn't always listen, so we
+   also step in with JavaScript. The map's own pinch zoom is separate:
+   it is drawn by the game, so it keeps working.
+   --------------------------------------------------------------------- */
+function stopPageZoom() {
+    let lastTouchEnd = 0;
+    // Where each finger first touched down, so we can tell a tap from a swipe
+    let touchStart = null;
+    document.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        touchStart = (e.touches.length === 1 && t) ? { x: t.clientX, y: t.clientY } : null;
+    }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+        const now = Date.now();
+        // A swipe (like scrolling the tool bar) is not a tap. Without this check,
+        // two quick swipes counted as a "double tap" and pressed whatever button
+        // was under your finger, which made the tool bar jump to that tool.
+        const t0 = e.changedTouches[0];
+        const swiped = !touchStart || !t0 || Math.hypot(t0.clientX - touchStart.x, t0.clientY - touchStart.y) > 10;
+        const quickSecondTap = now - lastTouchEnd < 350;
+        lastTouchEnd = swiped ? 0 : now;
+        if (swiped || !quickSecondTap || e.touches.length > 0) return;   // not a double tap (or still pinching)
+        if (e.target.closest('input, textarea, select')) return;  // let text boxes work normally
+        e.preventDefault();             // "browser, don't zoom!"
+        // preventDefault also swallows the button's click, so press it ourselves.
+        // (The map listens to pointer events instead, so it doesn't need this.)
+        if (!e.target.closest('#viewport') || e.target.closest('.map-ui')) {
+            const t = e.changedTouches[0];
+            e.target.dispatchEvent(new MouseEvent('click', {
+                bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY,
+            }));
+        }
+    }, { passive: false });
+    // Mouse double-click and Safari's two-finger page zoom.
+    document.addEventListener('dblclick', (e) => e.preventDefault());
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    document.addEventListener('gesturechange', (e) => e.preventDefault());
+}
+
+function onPointerDown(e) {
+    if (e.target.closest('.map-ui')) return;       // let the floating buttons work normally
+    // "Capture" makes this finger keep reporting to the map even if it slides
+    // over creatures or off the edge. (Touch already does this on its own,
+    // which is exactly why the old per-square listeners couldn't paint.)
+    stopGlide();                                    // touching the map takes the camera back from any glide
+    try { $('viewport').setPointerCapture(e.pointerId); } catch (err) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 2) { startPinch(); return; }
+    if (pointers.size > 2) return;
+
+    const wantsPan = state.inputMode === 'move' || e.button === 1 || e.button === 2 || spaceHeld;
+    if (state.inputMode === 'work' && !wantsPan) {
+        // Work mode: a tap moves the Keeper, a drag slides the map
+        gesture = { type: 'work', id: e.pointerId, sx: e.clientX, sy: e.clientY, stx: view.tx, sty: view.ty };
+        return;
+    }
+    if (wantsPan) {
+        gesture = { type: 'pan', id: e.pointerId, sx: e.clientX, sy: e.clientY, stx: view.tx, sty: view.ty };
+        $('viewport').classList.add('dragging');
+        hideGhost();
+    } else {
+        startPaint(e);
+    }
+}
+
+function onPointerMove(e) {
+    if (!pointers.has(e.pointerId)) {
+        // Mouse just hovering: show where you'd build
+        if (e.pointerType === 'mouse' && state.inputMode !== 'move' && state.inputMode !== 'work') showGhost(screenToTile(e.clientX, e.clientY));
+        return;
+    }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!gesture) return;
+
+    if (gesture.type === 'work' && e.pointerId === gesture.id
+        && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) > DRAG_THRESHOLD) {
+        gesture.type = 'pan';          // it's a drag after all: slide the map
+        // Count the slide from HERE, so the map doesn't leap the first few pixels at once
+        gesture.sx = e.clientX; gesture.sy = e.clientY;
+        gesture.stx = view.tx; gesture.sty = view.ty;
+        $('viewport').classList.add('dragging');
+    }
+    if (gesture.type === 'pinch') {
+        updatePinch();
+    } else if (gesture.type === 'pan' && e.pointerId === gesture.id) {
+        view.tx = gesture.stx + (e.clientX - gesture.sx);
+        view.ty = gesture.sty + (e.clientY - gesture.sy);
+        applyView();
+    } else if (gesture.type === 'paint' && e.pointerId === gesture.id) {
+        continuePaint(e);
+    }
+}
+
+function onPointerUp(e) {
+    pointers.delete(e.pointerId);
+    if (!gesture) return;
+
+    if (gesture.type === 'paint' && e.pointerId === gesture.id) {
+        if (!gesture.committed) commitPaintStart();   // it was a quick tap
+        gesture = null;
+        if (e.pointerType !== 'mouse') setTimeout(hideGhost, 250);
+    } else if (gesture.type === 'pan' && e.pointerId === gesture.id) {
+        gesture = null;
+    } else if (gesture.type === 'work' && e.pointerId === gesture.id) {
+        gesture = null;
+        const t = screenToTile(e.clientX, e.clientY);
+        if (t) keeperTapTile(t.x, t.y);
+    } else if (gesture.type === 'pinch' || gesture.type === 'none') {
+        // After a pinch, wait until ALL fingers lift before doing anything else
+        gesture = pointers.size === 0 ? null : { type: 'none' };
+    }
+    if (!gesture) $('viewport').classList.remove('dragging');
+}
+
+// The browser can cancel a touch (e.g. a phone call or a system gesture).
+// Reset cleanly so the game never gets stuck "still drawing".
+function onPointerCancel(e) {
+    pointers.delete(e.pointerId);
+    if (gesture && gesture.type === 'paint' && gesture.timer) clearTimeout(gesture.timer);
+    gesture = pointers.size === 0 ? null : { type: 'none' };
+    $('viewport').classList.remove('dragging');
+    hideGhost();
+}
+
+/* ----- Painting (building with one finger) ----- */
+function startPaint(e) {
+    const tile = screenToTile(e.clientX, e.clientY);
+    gesture = {
+        type: 'paint', id: e.pointerId,
+        sx: e.clientX, sy: e.clientY,
+        startTile: tile, lastTile: null,
+        committed: false, timer: null
+    };
+    showGhost(tile);
+    // Mouse clicks build straight away. Fingers wait a moment, because this
+    // might be the first finger of a two-finger pinch.
+    if (e.pointerType === 'mouse') commitPaintStart();
+    else gesture.timer = setTimeout(commitPaintStart, TAP_DELAY_MS);
+}
+
+function commitPaintStart() {
+    if (!gesture || gesture.type !== 'paint' || gesture.committed) return;
+    gesture.committed = true;
+    clearTimeout(gesture.timer);
+    const t = gesture.startTile;
+    if (t) {
+        handleTileInteract(t.x, t.y, { dragging: false });
+        gesture.lastTile = t;
+    }
+}
+
+function continuePaint(e) {
+    const tile = screenToTile(e.clientX, e.clientY);
+    showGhost(tile);
+
+    if (!gesture.committed) {
+        const moved = Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy);
+        if (moved < DRAG_THRESHOLD) return;
+        commitPaintStart();
+    }
+    if (!PAINT_TOOLS.includes(state.selectedTool) || !tile) return;
+
+    const last = gesture.lastTile;
+    if (!last) {
+        handleTileInteract(tile.x, tile.y, { dragging: true });
+    } else if (tile.x !== last.x || tile.y !== last.y) {
+        // A fast swipe can skip squares, so fill in every square between
+        // the last one and this one. Fences need no gaps!
+        stepsBetween(last, tile).forEach(p => handleTileInteract(p.x, p.y, { dragging: true }));
+    }
+    gesture.lastTile = tile;
+}
+
+/* Squares from a to b (not including a), moving only up/down/left/right,
+   so a diagonal swipe still makes a solid fence with no corner gaps. */
+function stepsBetween(a, b) {
+    const out = [];
+    let x = a.x, y = a.y;
+    const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
+    const sx = Math.sign(b.x - a.x), sy = Math.sign(b.y - a.y);
+    while (x !== b.x || y !== b.y) {
+        const progressX = dx === 0 ? Infinity : (Math.abs(x - a.x) + 0.5) / dx;
+        const progressY = dy === 0 ? Infinity : (Math.abs(y - a.y) + 0.5) / dy;
+        if (progressX <= progressY) x += sx; else y += sy;
+        out.push({ x, y });
+    }
+    return out;
+}
+
+/* ----- Pinch: two fingers slide and zoom together ----- */
+function twoFingers() {
+    const [a, b] = [...pointers.values()];
+    return { a, b, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
+}
+
+function startPinch() {
+    // If the first finger hasn't built yet, cancel that build
+    if (gesture && gesture.type === 'paint' && !gesture.committed) clearTimeout(gesture.timer);
+    const f = twoFingers();
+    gesture = { type: 'pinch', startDist: f.dist, startMid: f.mid, startScale: view.scale, stx: view.tx, sty: view.ty };
+    hideGhost();
+}
+
+function updatePinch() {
+    if (pointers.size < 2) return;
+    const g = gesture, f = twoFingers(), r = viewportRect();
+    // The map point that was under the fingers at the start...
+    const worldX = (g.startMid.x - r.left - g.stx) / g.startScale;
+    const worldY = (g.startMid.y - r.top - g.sty) / g.startScale;
+    // ...stays under the fingers as they move and spread.
+    view.scale = clamp(g.startScale * f.dist / g.startDist, view.minScale, view.maxScale);
+    view.tx = (f.mid.x - r.left) - worldX * view.scale;
+    view.ty = (f.mid.y - r.top) - worldY * view.scale;
+    applyView();
+}
+
+/* ----- Build preview outline ----- */
+function showGhost(tile) {
+    const g = $('ghost');
+    if (!tile) { g.classList.remove('show'); return; }
+    g.style.transform = `translate(${tile.x * TILE}px, ${tile.y * TILE}px)`;
+    g.classList.add('show');
+    // Red outline = you can't build here (too expensive, the gate, or protected outside Remodel)
+    const type = state.grid[tile.y][tile.x].type;
+    const tool = state.selectedTool;
+    const protectedSquare = TOOLS[tool] && tool !== 'clear' && tool !== 'worker' && type !== 'grass' && type !== tool
+        && !(type === 'broken' && tool === 'fence') && !(tool === 'pengate' && (type === 'fence' || type === 'broken'))
+        && !(type === 'food' && tool === 'meat')
+        && state.inputMode !== 'remodel';
+    g.classList.toggle('bad', costOfTool(tool) > state.money || type === 'entrance' || protectedSquare);
+}
+
+function hideGhost() { $('ghost').classList.remove('show'); }
+
+function setInputMode(mode) {
+    const was = state.inputMode;
+    state.inputMode = mode;
+    $('mode-build').classList.toggle('active', mode === 'build');
+    $('mode-move').classList.toggle('active', mode === 'move');
+    $('mode-remodel').classList.toggle('active', mode === 'remodel');
+    $('mode-work').classList.toggle('active', mode === 'work');
+    $('viewport').classList.toggle('mode-move', mode === 'move');
+    $('viewport').classList.toggle('mode-work', mode === 'work');
+    $('toolbar').classList.toggle('resting', mode === 'work');     // tools fade while you work (tap one to build again)
+    $('ghost').classList.toggle('remodel', mode === 'remodel');
+    if (mode === 'move' || mode === 'work') hideGhost();
+    if (mode === 'work' && was !== 'work') {
+        $('tool-hint').innerHTML = `${art('keeper')} Work <em>· tap to walk the Keeper · tap a trough, restroom or litter to do the chore</em>`;
+        logMessage('🧹 Work: tap anywhere to walk your Keeper. Tap a trough, restroom or litter and the Keeper goes and does it.');
+    } else if (was === 'work' && mode !== 'work') {
+        setTool(state.selectedTool);      // put the tool hint back
+    }
+    if (mode === 'remodel' && was !== 'remodel') {
+        logMessage('🔁 Remodel: you can now build over fences, paths and buildings (50% refund on what you replace).');
+    } else if (mode === 'build' && was === 'remodel') {
+        logMessage('🔨 Build: existing fences, paths and buildings are protected again.');
+    }
+}
+
+/* =========================================================================
+   SAVING & LOADING
+   localStorage is a small storage box the browser keeps for each website.
+   It only holds text, so we turn the park into text with JSON.stringify
+   ("JSON" is a text format for lists and objects) and turn it back with
+   JSON.parse. Saves stay on this device and this browser only.
+   ========================================================================= */
+let lastSaveTime = null;
+let resettingPark = false;     // true while starting a new park, so nothing re-saves the old one
+
+function saveGame(manual = false) {
+    if (resettingPark) return;
+    // Only the things we need to rebuild the park. Guests aren't saved:
+    // they're visitors, and new ones arrive when you come back.
+    logUnlocks();      // note anything that unlocked since the last save
+    const data = {
+        version: SAVE_VERSION,
+        savedAt: Date.now(),
+        money: state.money,
+        day: state.day,
+        dayTimer: state.dayTimer,
+        gameSpeed: state.gameSpeed,
+        soundEnabled: state.soundEnabled,
+        workerUnlocked: state.workerUnlocked,
+        totalEarned: Math.floor(state.totalEarned),
+        enclosedSpeciesEver: [...state.enclosedSpeciesEver],   // a Set can't be saved directly, so make it a list
+        recentMoods: state.recentMoods,
+        unlockedCreatures: [...state.unlockedCreatures],
+        totalGuests: state.totalGuests,
+        mapExpanded: state.mapExpanded,
+        parkOpen: state.parkOpen,
+        keeper: keeperSaveData(),
+        caughtSpecies: [...state.caughtSpecies],
+        catchCount: state.catchCount,
+        farm: state.farm,
+        carrier: state.carrier,
+        explorer: state.explorer,
+        tour: state.tour,
+        unlockLog: state.unlockLog,
+        nextEntityId,
+        grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow', incubating: t.incubating || undefined }))),
+        creatures: [...state.creatures, ...(keeper && keeper.holding ? [keeper.holding] : [])].map(c => ({
+            id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger, thirst: Math.round(c.thirst || 0),
+            hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0,
+            wild: c.wild || undefined, nickname: c.nickname || undefined, golden: c.golden || undefined,
+            sex: c.sex, bred: c.bred || undefined
+        })),
+        nestEggs: state.nestEggs,
+        workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing, upgrades: w.upgrades || {} }))
+    };
+    try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        lastSaveTime = data.savedAt;
+        updateSaveNote();
+        flashSaved();
+        if (manual) {
+            logMessage('💾 Park saved!');
+            playSound('coin');
+        }
+    } catch (e) {
+        // Private browsing or a full storage box can refuse to save
+        if (manual) logMessage("⚠️ Couldn't save. Is private browsing on?");
+    }
+}
+
+/* ----- Upgrading old saves -----
+   Every save remembers its SAVE_VERSION. When the game loads an older one,
+   it runs each upgrade step in order (1 -> 2, then 2 -> 3, ...) until the
+   save matches today's shape. Each step only adds or reshapes fields, so
+   nobody loses anything. To change a saved field's shape later:
+     1. add 1 to SAVE_VERSION
+     2. add a step here that turns the old shape into the new one */
+const SAVE_UPGRADES = {
+    // 1 -> 2: adds the unlock log. loadGame() fills it in for old parks.
+    1: data => { data.unlockLog = null; }
+};
+
+function upgradeSave(data) {
+    if (!data || typeof data !== 'object') return data;
+    let v = data.version || 1;
+    while (v < SAVE_VERSION) {
+        if (SAVE_UPGRADES[v]) SAVE_UPGRADES[v](data);
+        v++;
+    }
+    data.version = v;
+    return data;
+}
+
+/* ----- UNLOCK LOG -----
+   Writes down the in-game day each thing first unlocks. It changes nothing
+   in play: it's for tuning the pace later ("the Fairy took 9 days, the
+   Unicorn 31"). See it in the dev menu. */
+function currentUnlocks() {
+    const keys = [...state.unlockedCreatures].map(n => `creature:${n}`);
+    if (state.workerUnlocked) keys.push('robots');
+    if (state.mapExpanded) keys.push('newLand');
+    for (let r = 2; r <= explorerRank(); r++) keys.push(`explorerRank:${r}`);
+    return keys;
+}
+
+function logUnlocks(day = state.day) {
+    if (!state.unlockLog) state.unlockLog = {};
+    currentUnlocks().forEach(k => { if (!(k in state.unlockLog)) state.unlockLog[k] = day; });
+}
+
+// Returns true if a saved park was found and loaded
+function loadGame() {
+    let data;
+    try {
+        const text = localStorage.getItem(SAVE_KEY);
+        if (!text) return false;
+        data = JSON.parse(text);
+    } catch (e) {
+        return false;
+    }
+    data = upgradeSave(data);
+    // Ignore saves that don't match the map size they claim (e.g. a broken save)
+    const size = data && data.mapExpanded ? BIG_MAP : SMALL_MAP;
+    if (!data || !Array.isArray(data.grid) || data.grid.length !== size.h || data.grid[0].length !== size.w) {
+        return false;
+    }
+    if (data.mapExpanded) {
+        state.mapExpanded = true;
+        buildGrid(BIG_MAP);
+    }
+    state.totalGuests = data.totalGuests || 0;
+    // Expeditions are new. Parks from before them are already open, and keep what they had.
+    state.parkOpen = data.parkOpen ?? true;
+    state.keeper = data.keeper || null;
+    state.caughtSpecies = new Set(data.caughtSpecies || []);
+    // Older saves didn't count catches: every species you'd caught counts as 1
+    state.farm = data.farm ? { ...newFarm(), ...data.farm } : newFarm();
+    state.catchCount = data.catchCount || Object.fromEntries([...state.caughtSpecies].map(n => [n, 1]));
+    state.carrier = Array.isArray(data.carrier) ? data.carrier : [];
+    state.explorer = { xp: 0, trips: 0, lantern: false, tripCost: 0, ...(data.explorer || {}) };
+    // Fern's tour is new too. Older parks skip it (it can be replayed from Help).
+    const t = data.tour;
+    state.tour = t && Array.isArray(t.done)
+        ? { active: !!t.active, done: t.done, exploreDone: !!t.exploreDone, tripBase: t.tripBase || 0, replay: !!t.replay, finished: !!t.finished }
+        : { active: false, done: [], exploreDone: false, tripBase: 0, finished: true };
+
+    state.money = data.money ?? state.money;
+    state.day = data.day ?? 1;
+    state.dayTimer = data.dayTimer ?? 0;
+    state.gameSpeed = data.gameSpeed === 2 ? 2 : 1;   // never come back to a paused park
+    state.soundEnabled = data.soundEnabled ?? true;
+    // Older saves had one job for all robots (data.robotJob); use it as each robot's starting job
+    const oldSharedJob = data.robotJob === 'clean' ? 'clean' : 'feed';
+    state.workerUnlocked = !!data.workerUnlocked;
+    /* totalEarned is new. Older saves didn't count it, so the money you have
+       right now is used as a fair starting guess. */
+    state.totalEarned = data.totalEarned ?? Math.max(0, data.money || 0);
+    state.enclosedSpeciesEver = new Set(data.enclosedSpeciesEver || []);
+    state.recentMoods = data.recentMoods || [];
+    lastSaveTime = data.savedAt || null;
+
+    data.grid.forEach((row, y) => row.forEach((t, x) => {
+        // foodKind is new: troughs in older saves were all fruit
+        state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : 'fruit', dirt: t.dirt || 0, litter: t.litter || 0, terrain: t.terrain || terrainFor(x, y), incubating: t.incubating || null };
+    }));
+
+    (data.creatures || []).forEach(saved => {
+        const def = CREATURES.find(c => c.name === saved.name);
+        if (!def) return;   // a creature that no longer exists in the game
+        const creature = {
+            id: saved.id, name: def.name, emoji: def.emoji, appeal: wildAppeal(def, saved), upkeep: def.upkeep,
+            wild: !!saved.wild, nickname: saved.nickname || null, golden: !!saved.golden, bred: !!saved.bred,
+            sex: saved.sex === 'F' || saved.sex === 'M' ? saved.sex : randomSex(),   // older saves: pick one now
+            x: saved.x, y: saved.y, facing: saved.facing || 'left', hunger: saved.hunger ?? 15, thirst: saved.thirst ?? 0,
+            hatchIn: saved.hatchIn || 0, stress: saved.stress || 0, escaped: !!saved.escaped,
+            home: saved.home || null, sedatedFor: saved.sedatedFor || 0,
+            isEnclosed: false, enclosureTiles: []
+        };
+        state.creatures.push(creature);
+        createCreatureDOM(creature);
+    });
+
+    state.nestEggs = (Array.isArray(data.nestEggs) ? data.nestEggs : []).filter(e => CREATURES.some(c => c.name === e.species));
+    state.nestEggs.forEach(createNestEggDOM);
+
+    (data.workers || []).forEach(saved => {
+        const worker = {
+            id: saved.id, x: saved.x, y: saved.y, facing: saved.facing || 'left', task: 'Patrolling', cooldown: 0,
+            job: ROBOT_JOBS[saved.job] ? saved.job : oldSharedJob,
+            name: saved.name || pickRobotName(),
+            upgrades: saved.upgrades || {}      // older saves had no upgrades
+        };
+        state.workers.push(worker);
+        createWorkerDOM(worker);
+    });
+
+    /* Robots now also need $30,000 earned in total. A park that unlocked them under
+       the old rule but never bought one goes back to locked until it meets the new
+       goal. Anyone who already owns a robot keeps it, and keeps the unlock. */
+    if (state.workerUnlocked && state.workers.length === 0 && robotGoalsMissing().length > 0) {
+        state.workerUnlocked = false;
+    }
+
+    /* Which creatures can you buy? Older saves didn't track this, so we unlock
+       every species you already own or have ever fenced in. Nobody loses a creature. */
+    state.unlockedCreatures = new Set(data.unlockedCreatures || ['Gnome']);
+    // The game closed in the middle of an expedition: give the supplies money back
+    if (state.explorer.tripCost > 0) {
+        const refund = state.explorer.tripCost;
+        state.money += refund;
+        state.explorer.tripCost = 0;
+        setTimeout(() => logMessage(`🏕️ Your last expedition was cut short, so the supplies ($${refund}) were refunded.`), 1200);
+    }
+    state.creatures.forEach(c => state.unlockedCreatures.add(c.name));
+    state.enclosedSpeciesEver.forEach(name => state.unlockedCreatures.add(name));
+
+    /* The unlock log is new in save version 2. Older parks unlocked things
+       before anyone was counting, so those are logged as day 0 ("before the log"). */
+    if (data.unlockLog && typeof data.unlockLog === 'object') {
+        state.unlockLog = data.unlockLog;
+    } else {
+        state.unlockLog = {};
+        logUnlocks(0);
+    }
+
+    // Make sure new things never reuse an old id
+    const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));
+    nextEntityId = Math.max(data.nextEntityId || 1, maxId + 1);
+
+    // Parks saved before ponds existed: creatures now get thirsty
+    let hasPond = false;
+    forEachTile(t => { if (t.type === 'pond') hasPond = true; });
+    if (!hasPond && state.creatures.some(c => !(c.hatchIn > 0))) {
+        setTimeout(() => logMessage('💧 New: creatures get thirsty! Paint a 💧 Pond inside each pen so they can drink.'), 2200);
+    }
+
+    // Parks saved before meat existed: remind the keeper their fierce creatures changed diet
+    const meatEaters = [...new Set(state.creatures.filter(c => dietOf(c) === 'meat').map(c => c.name))];
+    let hasMeat = false;
+    forEachTile(t => { if (t.type === 'food' && troughKind(t) === 'meat') hasMeat = true; });
+    if (meatEaters.length && !hasMeat) {
+        setTimeout(() => logMessage(`🍖 New: ${meatEaters.join(', ')} now only eat${meatEaters.length > 1 ? '' : 's'} meat! Put a 🍖 Meat trough in their pens.`), 1500);
+    }
+    return true;
+}
+
+function setupAutosave() {
+    // Save every few seconds while playing...
+    setInterval(() => saveGame(false), AUTOSAVE_SECONDS * 1000);
+    // ...and the moment the game is hidden. Phones can close a tab in the
+    // background without warning, so "hidden" is the last safe moment to save.
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveGame(false);
+    });
+    window.addEventListener('pagehide', () => saveGame(false));
+}
+
+// Flash the 💾 button green for a moment so you can see it saved
+function flashSaved() {
+    const btn = $('btn-park');
+    btn.classList.add('saved');
+    setTimeout(() => btn.classList.remove('saved'), 700);
+}
+
+function updateSaveNote() {
+    if (!lastSaveTime) { $('save-note').textContent = 'Not saved yet'; return; }
+    const secs = Math.round((Date.now() - lastSaveTime) / 1000);
+    const when = secs < 5 ? 'just now' : secs < 60 ? `${secs} seconds ago` : `${Math.round(secs / 60)} min ago`;
+    $('save-note').textContent = `✅ Last saved ${when}`;
+}
+
+function toggleParkModal(show) {
+    $('park-modal').classList.toggle('show', show);
+    if (show) {
+        $('sum-day').textContent = state.day;
+        $('sum-money').textContent = `$${state.money >= 10000 ? Math.round(state.money / 1000) + 'k' : state.money.toLocaleString()}`;
+        $('sum-creatures').textContent = state.creatures.length;
+        renderGoals();
+        updateSaveNote();
+    }
+    resetNewParkButton();
+}
+
+/* Starting over erases the save, so the button asks twice.
+   (We use our own "tap again" button instead of the browser's confirm() popup,
+   which looks out of place and can freeze the game on some phones.) */
+let newParkTimer = null;
+function startNewPark() {
+    const btn = $('btn-new-park');
+    if (!btn.classList.contains('confirm')) {
+        btn.classList.add('confirm');
+        btn.textContent = '⚠️ Tap again to erase this park';
+        clearTimeout(newParkTimer);
+        newParkTimer = setTimeout(resetNewParkButton, 4000);
+        return;
+    }
+    resettingPark = true;
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    location.reload();      // reload the page = a fresh park
+}
+
+function resetNewParkButton() {
+    clearTimeout(newParkTimer);
+    const btn = $('btn-new-park');
+    btn.classList.remove('confirm');
+    btn.textContent = '🌱 Start a new park';
+}
