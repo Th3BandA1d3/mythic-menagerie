@@ -1696,9 +1696,10 @@ body.dev-on .dev-badge { display: block; }
 #link-pop {
     position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 74px); z-index: 300; transform: translate(-50%, -160%);
     display: flex; align-items: center; gap: 10px; width: min(92vw, 420px); padding: 10px 14px; border-radius: 16px;
-    background: #fffaf0; border: 2px solid #8fd4a2; box-shadow: 0 8px 24px rgba(0,0,0,0.25); transition: transform .35s cubic-bezier(.2,1.4,.4,1); pointer-events: none;
+    background: #fffaf0; border: 2px solid #8fd4a2; box-shadow: 0 8px 24px rgba(0,0,0,0.25); transition: transform .35s cubic-bezier(.2,1.4,.4,1), opacity .25s, visibility .35s; pointer-events: none;
+    opacity: 0; visibility: hidden;
 }
-#link-pop.show { transform: translate(-50%, 0); }
+#link-pop.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 #link-pop b { display: block; font-family: var(--font-fun); color: #1e6b3a; }
 #link-pop small { display: block; font-size: 12px; color: #5a4a30; }
 .lp-icons { flex: none; font-size: 24px; display: flex; align-items: center; gap: 2px; }
@@ -1999,6 +2000,63 @@ body.dev-on .exp-dev { display: flex; }
 .pip-card.hired { border-color: #8bc48a; background: #f1fbef; }
 .mini-btn { border: 2px solid var(--parchment-edge); background: var(--cream); border-radius: 10px; padding: 5px 8px; font: 700 12px/1 system-ui, sans-serif; color: var(--ink); cursor: pointer; }
 .mini-btn:disabled { opacity: 0.4; cursor: default; }
+/* ----- The Homestead map ----- */
+.farm-hint { font-weight: 600; color: var(--muted); font-size: 11px; margin-left: 4px; }
+.home-map {
+    position: relative; display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); gap: 3px; padding: 6px; border-radius: 16px; container-type: inline-size;
+    background: radial-gradient(circle at 20% 30%, #9ccf78, #7fb85e 70%); border: 3px solid #5f8f45; box-shadow: inset 0 2px 8px rgba(0,0,0,0.15);
+}
+.hcell { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; font: inherit; color: var(--ink); }
+.hcell.h-path { background: rgba(233, 205, 150, 0.55); }
+.hcell.h-cottage { cursor: pointer; }
+.hcell .h-big { position: absolute; left: 0; top: 0; width: calc(200% + 3px); height: calc(200% + 3px); z-index: 1; pointer-events: none; }
+.hcell .h-big .art { width: 100%; height: 100%; filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)); }
+.hcell.h-thing { background: rgba(255, 250, 236, 0.45); }
+.hcell.h-thing .art { width: 88%; height: 88%; filter: drop-shadow(1px 3px 1px rgba(0,0,0,0.3)); }
+.hcell.ghost .art { opacity: .35; filter: grayscale(1); }
+.hcell .h-emoji { font-size: 22px; }
+.hcell.h-pond { background: radial-gradient(ellipse at 50% 50%, #8fd3f0, #4aa3d0 70%); border-radius: 40%; }
+.hcell.h-buy { border: 2px dashed rgba(255,255,255,0.8); color: #fff; font-size: 18px; flex-direction: column; line-height: 1; }
+.hcell.h-buy small { font-size: 9px; font-weight: 700; }
+.hcell.h-bed { aspect-ratio: 1; border-radius: 8px; border: 2px solid #6b4423; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18); background: repeating-linear-gradient(180deg, #8b5a2b 0 6px, #7a4c22 6px 8px); }
+.hcell.h-bed.dry { background: repeating-linear-gradient(180deg, #b58a5e 0 6px, #a67b50 6px 8px); }
+.hcell.h-bed.ripe { box-shadow: 0 0 0 3px #f2b84b, inset 0 -3px 0 rgba(0,0,0,0.18); }
+.hcell.h-bed .plant .art { width: 30px; height: 30px; }
+.hcell.h-bed .plant.small .art { width: 18px; height: 18px; }
+.hcell.h-bed .bed-badge { font-size: 10px; right: 1px; top: 1px; }
+.hcell.h-bed .bed-bar { left: 4px; right: 4px; bottom: 3px; height: 4px; }
+.hcell > .bed-badge { position: absolute; right: 1px; top: 1px; font-size: 10px; background: #fff; border-radius: 8px; padding: 0 3px; font-weight: 800; }
+.hsprite {
+    /* 100cqw = the farmyard's inner width (it's a size container), so one square = that minus the gaps, / 9 */
+    --cell: calc((100cqw - (var(--w) - 1) * 3px) / var(--w));
+    position: absolute; z-index: 3; pointer-events: none;
+    width: var(--cell); aspect-ratio: 1;
+    left: calc(6px + var(--x) * (var(--cell) + 3px));
+    top: calc(6px + var(--y) * (var(--cell) + 3px));
+    transition: left .16s linear, top .16s linear;
+}
+.hsprite .art { width: 100%; height: 100%; filter: drop-shadow(1px 3px 1px rgba(0,0,0,0.3)); }
+.hsprite.flip .art { transform: scaleX(-1); }
+.hsprite.walking .art { animation: hopWalk .32s ease-in-out infinite; }
+.hsprite.pip { z-index: 2; }
+.travel-btn { position: absolute; left: 12px; top: 12px; padding: 6px 10px; border-radius: 999px; border: 2px solid var(--parchment-edge); background: #fff; font: 700 13px var(--font-fun); cursor: pointer; color: var(--ink); }
+.farm-card h2, .exp-card h2 { padding-left: 0; }
+.farm-card > h2, .exp-card > .travel-btn + h2 { margin-top: 34px; }
+/* ----- Travel map ----- */
+#travel-modal { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; background: rgba(10, 20, 15, 0.55); padding: 16px; }
+#travel-modal.show { display: flex; }
+.travel-card { width: min(94vw, 420px); }
+.travel-map { position: relative; height: 330px; margin: 8px 0 12px; border-radius: 18px; overflow: hidden;
+    background: radial-gradient(ellipse at 20% 85%, #9ccf78 0 30%, transparent 31%), radial-gradient(ellipse at 80% 18%, #e9c98f 0 28%, transparent 29%), linear-gradient(160deg, #cfe8c4, #a8cf8e 60%, #8fbf74); border: 3px solid #e1c793; }
+.travel-road { position: absolute; inset: 0; width: 100%; height: 100%; }
+.travel-stop { position: absolute; width: 46%; display: flex; flex-direction: column; align-items: center; padding: 8px 6px; border-radius: 16px; border: 2px solid #e1c793; background: rgba(255,250,236,0.95); font: inherit; color: var(--ink); cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+.travel-stop .ts-icon { font-size: 30px; line-height: 1; }
+.travel-stop b { font-family: var(--font-fun); font-size: 15px; }
+.travel-stop small { font-size: 11px; color: var(--muted); }
+.travel-stop.here { border-color: #2f9e5b; box-shadow: 0 0 0 3px rgba(47,158,91,0.3); }
+.travel-stop.s0 { left: 4%; bottom: 4%; }
+.travel-stop.s1 { left: 27%; top: 33%; }
+.travel-stop.s2 { right: 4%; top: 4%; }
 #farm-toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; transition: .25s; background: rgba(27,53,38,0.92); color: #fff; padding: 8px 14px; border-radius: 14px; font-size: 13px; max-width: 90vw; text-align: center; pointer-events: none; z-index: 97; }
 #farm-toast.show { opacity: 1; transform: translate(-50%, 0); }
 .tile.cottage { cursor: pointer; }

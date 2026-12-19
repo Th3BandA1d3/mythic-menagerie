@@ -188,6 +188,8 @@ function tickFarm() {
 function pipWork() {
     const f = state.farm;
     const ripe = f.beds.findIndex(bedRipe);
+    if (ripe !== -1) pipSpot = ripe;
+    else { const d = f.beds.findIndex(b => b.crop && !b.watered); if (d !== -1) pipSpot = d; }
     if (ripe !== -1) {
         const crop = f.beds[ripe].crop;
         harvestBed(ripe, true);
@@ -510,6 +512,8 @@ function openFarm() {
 
 function closeFarm() {
     farmOpen = false;
+    clearInterval(homeWalkTimer);
+    homeWalkTimer = null;
     $('farm').classList.remove('show');
     saveGame(false);
 }
@@ -521,22 +525,6 @@ function renderFarm() {
         return `<button class="seed ${f.seed === k ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseSeed('${k}')">
             <span class="pic">${art(c.art)}</span><b>${c.name}</b><small>${locked ? `🔒 ${cropLockReason(k)}` : `$${c.seed} · ${fmtTime(c.grow)}`}</small></button>`;
     }).join('');
-    const beds = f.beds.map((b, i) => {
-        const st = bedStage(b);
-        const c = b.crop && CROPS[b.crop];
-        let inner = '', badge = '';
-        if (st === 1) inner = '<i class="seeds"></i>';
-        if (st === 2) inner = `<span class="plant small">${art('sprout')}</span>`;
-        if (st === 3) inner = `<span class="plant">${art('sprout')}</span>`;
-        if (st === 4) inner = `<span class="plant ripe">${art(c.art)}</span>`;
-        if (b.crop && !b.watered) badge = '<span class="bed-badge">💧</span>';
-        else if (st === 4) badge = `<span class="bed-badge">${c.bloom ? '🐝' : '🧺'}</span>`;
-        const pct = c ? Math.min(100, Math.round(100 * b.grown / c.grow)) : 0;
-        const bar = c && b.watered && st < 4 ? `<span class="bed-bar"><i style="width:${pct}%"></i></span>` : '';
-        return `<button class="bed ${b.crop && !b.watered ? 'dry' : ''} ${st === 4 && !c.bloom ? 'ripe' : ''}" onclick="tapBed(${i})" aria-label="Garden bed ${i + 1}">${inner}${badge}${bar}</button>`;
-    }).join('');
-    const more = f.beds.length < FARM.maxBeds
-        ? `<button class="bed buy" onclick="buyBed()">＋<small>$${FARM.bedPrice(f.beds.length)}</small></button>` : '';
     syncQuality();
     const Q = farmQuality();
     const qualityTag = k => [Q.fine[k] ? `✨ ${Q.fine[k]} Fine` : '', Q.prize[k] ? `🏆 ${Q.prize[k]} Prize` : ''].filter(Boolean).join(' · ');
@@ -546,14 +534,15 @@ function renderFarm() {
     $('farm-body').innerHTML = `
         <div class="exp-card farm-card">
             <button class="farm-close" onclick="closeFarm()" aria-label="Back to the park">✕</button>
-            <h2>🏡 Keeper's Cottage</h2>
+            <button class="travel-btn" onclick="openTravel()">🗺️ Travel</button>
+            <h2>🏡 The Homestead</h2>
             ${levelBadge()}
             ${farmRankLine()}
-            <div class="farm-intro">Tap an empty bed to plant, tap again to water, and pick it when it's ripe. Homegrown food refills troughs for free.</div>
+            <div class="farm-intro">Pick a seed, then tap an empty bed to plant, tap again to water, and pick it when it's ripe. Homegrown food refills troughs for free.</div>
+            <div class="farm-label">🗺️ Your farmyard <small class="farm-hint">Tap something and the Keeper walks over to use it</small></div>
+            ${homeMapHtml()}
             <div class="farm-label">Seeds</div>
             <div class="seed-row">${seeds}</div>
-            <div class="farm-label">Garden beds</div>
-            <div class="bed-grid">${beds}${more}</div>
             <div class="farm-label">🧺 Pantry</div>
             ${pantry}
             ${bagCard()}
@@ -590,6 +579,167 @@ function hiveCard() {
     return `<div class="pip-card ${f.hive ? 'hired' : ''}">
         <span class="pic">${art('beehive')}</span>
         <div><b>Beehive</b><small>${note}</small></div>${btn}</div>`;
+}
+
+/* =========================================================================
+   THE HOMESTEAD MAP 🗺️
+   The top of the Cottage screen is a little farmyard you can walk around.
+   Tap a bed, the chest, the pot or the hive: the Keeper walks next to it
+   (shortest route around things, like the park Keeper) and then uses it.
+   Pip stands by the last bed Pip worked on.
+   ========================================================================= */
+let homeKeeper = null;        // { x, y } where the Keeper stands on the Homestead map
+let homeWalkTimer = null;
+let pipSpot = null;           // the bed index Pip last worked on
+
+function homeThing(x, y) {
+    const H = HOMESTEAD;
+    if (H.cottage.some(p => p.x === x && p.y === y)) return { kind: 'cottage' };
+    if (H.chest.x === x && H.chest.y === y) return { kind: 'chest' };
+    if (H.pot.x === x && H.pot.y === y) return { kind: 'pot' };
+    if (H.hive.x === x && H.hive.y === y) return { kind: 'hive' };
+    if (H.pond.some(p => p.x === x && p.y === y)) return { kind: 'pond' };
+    const i = H.beds.findIndex(p => p.x === x && p.y === y);
+    if (i !== -1) return { kind: i < state.farm.beds.length ? 'bed' : i === state.farm.beds.length && i < FARM.maxBeds ? 'buybed' : 'grass', i };
+    return { kind: 'grass' };
+}
+function homeWalkable(x, y) {
+    if (x < 0 || y < 0 || x >= HOMESTEAD.w || y >= HOMESTEAD.h) return false;
+    return homeThing(x, y).kind === 'grass';
+}
+// Shortest walk (breadth-first search) to any square next to the target
+function homeRoute(from, target) {
+    const goal = (x, y) => Math.abs(x - target.x) + Math.abs(y - target.y) === 1 && homeWalkable(x, y)
+        || (x === target.x && y === target.y && homeWalkable(x, y));
+    if (goal(from.x, from.y)) return [];
+    const prev = {}, key = (x, y) => `${x},${y}`;
+    const queue = [from];
+    prev[key(from.x, from.y)] = null;
+    while (queue.length) {
+        const p = queue.shift();
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const n = { x: p.x + dx, y: p.y + dy };
+            if (!homeWalkable(n.x, n.y) || key(n.x, n.y) in prev) continue;
+            prev[key(n.x, n.y)] = p;
+            if (goal(n.x, n.y)) {
+                const path = [n];
+                let c = p;
+                while (c && !(c.x === from.x && c.y === from.y)) { path.unshift(c); c = prev[key(c.x, c.y)]; }
+                return path;
+            }
+            queue.push(n);
+        }
+    }
+    return null;
+}
+
+function tapHome(x, y) {
+    if (!homeKeeper) homeKeeper = { ...HOMESTEAD.door };
+    const thing = homeThing(x, y);
+    if (thing.kind === 'pond' || thing.kind === 'cottage') {
+        farmToast(thing.kind === 'pond' ? '🐸 A frog hops into the pond. Ribbit!' : '🏡 Home sweet home. Fern\'s old academy books line the shelves.');
+        return;
+    }
+    const route = homeRoute(homeKeeper, { x, y });
+    if (!route) { playSound('error'); return; }
+    clearInterval(homeWalkTimer);
+    const arrive = () => { clearInterval(homeWalkTimer); homeWalkTimer = null; setHomeWalking(false); useHomeThing(thing, x, y); };
+    if (!route.length) { arrive(); return; }
+    setHomeWalking(true);
+    homeWalkTimer = setInterval(() => {
+        const next = route.shift();
+        if (!next || !farmOpen) { arrive(); return; }
+        homeKeeper.facing = next.x < homeKeeper.x ? 'left' : next.x > homeKeeper.x ? 'right' : homeKeeper.facing;
+        homeKeeper.x = next.x;
+        homeKeeper.y = next.y;
+        placeHomeKeeper();
+        if (!route.length) arrive();
+    }, HOMESTEAD.stepMs);
+}
+function setHomeWalking(on) { const k = $('hkeeper'); if (k) k.classList.toggle('walking', on); }
+
+// What the Keeper does on arriving
+function useHomeThing(thing, x, y) {
+    if (thing.kind === 'grass') return;
+    if (thing.kind === 'bed') { tapBed(thing.i); return; }
+    if (thing.kind === 'buybed') { buyBed(); return; }
+    if (thing.kind === 'chest') { if (bagCount() < BAIT_BAG.size) fillBag(); else farmToast(`🎒 The bait bag is full: ${bagSummary()}`); return; }
+    if (thing.kind === 'pot') {
+        const f = state.farm;
+        if (!f.pot) buyPot();
+        else if (f.cooking) farmToast(`🍲 Still bubbling: ${fmtTime(f.cooking)} left`);
+        else startCooking();
+        return;
+    }
+    if (thing.kind === 'hive') {
+        if (!state.farm.hive) buyHive();
+        else farmToast(`🐝 Bzzz! ${state.farm.pantry.honey} 🍯 honey drops in the pantry.`);
+    }
+}
+
+function placeHomeKeeper() {
+    const k = $('hkeeper');
+    if (!k || !homeKeeper) return;
+    k.style.setProperty('--x', homeKeeper.x);
+    k.style.setProperty('--y', homeKeeper.y);
+    k.classList.toggle('flip', homeKeeper.facing === 'left');
+}
+
+function homeMapHtml() {
+    const f = state.farm, H = HOMESTEAD;
+    if (!homeKeeper) homeKeeper = { ...H.door, facing: 'right' };
+    let cells = '';
+    for (let y = 0; y < H.h; y++) for (let x = 0; x < H.w; x++) {
+        const t = homeThing(x, y);
+        let cls = 'hcell', inner = '';
+        if (t.kind === 'cottage') { cls += ' h-cottage'; if (x === 0 && y === 0) inner = `<span class="h-big">${art('cottage')}</span>`; }
+        else if (t.kind === 'chest') { cls += ' h-thing'; inner = '<span class="h-emoji">🎒</span>' + (bagCount() ? `<span class="bed-badge">${bagCount()}</span>` : ''); }
+        else if (t.kind === 'pot') { cls += ' h-thing' + (f.pot ? '' : ' ghost'); inner = art('cookpot') + (f.cooking ? '<span class="bed-badge">🔥</span>' : ''); }
+        else if (t.kind === 'hive') { cls += ' h-thing' + (f.hive ? '' : ' ghost'); inner = art('beehive'); }
+        else if (t.kind === 'pond') cls += ' h-pond';
+        else if (t.kind === 'buybed') { cls += ' h-buy'; inner = `＋<small>$${FARM.bedPrice(f.beds.length)}</small>`; }
+        else if (t.kind === 'bed') {
+            const b = f.beds[t.i], st = bedStage(b), c = b.crop && CROPS[b.crop];
+            cls += ' bed h-bed' + (b.crop && !b.watered ? ' dry' : '') + (st === 4 && !c.bloom ? ' ripe' : '');
+            if (st === 1) inner = '<i class="seeds"></i>';
+            if (st === 2) inner = `<span class="plant small">${art('sprout')}</span>`;
+            if (st === 3) inner = `<span class="plant">${art('sprout')}</span>`;
+            if (st === 4) inner = `<span class="plant ripe">${art(c.art)}</span>`;
+            if (b.crop && !b.watered) inner += '<span class="bed-badge">💧</span>';
+            else if (st === 4) inner += `<span class="bed-badge">${c.bloom ? '🐝' : '🧺'}</span>`;
+            const pct = c ? Math.min(100, Math.round(100 * b.grown / c.grow)) : 0;
+            if (c && b.watered && st < 4) inner += `<span class="bed-bar"><i style="width:${pct}%"></i></span>`;
+        } else if (y === 2 || y === 4 || y === 6) cls += ' h-path';
+        cells += `<button class="${cls}" onclick="tapHome(${x},${y})" aria-label="${t.kind === 'bed' ? 'Garden bed ' + (t.i + 1) : t.kind}">${inner}</button>`;
+    }
+    const pipAt = f.pip && pipSpot !== null && H.beds[pipSpot] ? { x: H.beds[pipSpot].x, y: H.beds[pipSpot].y + 1 } : (f.pip ? { x: 7, y: 2 } : null);
+    return `<div class="home-map" style="--w:${H.w};--h:${H.h}">${cells}
+        <div class="hsprite" id="hkeeper" style="--x:${homeKeeper.x};--y:${homeKeeper.y}">${art('keeper')}</div>
+        ${pipAt ? `<div class="hsprite pip" style="--x:${pipAt.x};--y:${pipAt.y}">${art('pip')}</div>` : ''}
+    </div>`;
+}
+
+/* =========================================================================
+   THE TRAVEL MAP 🗺️
+   Three stops: the park, the Homestead and the Wildlands trailhead.
+   ========================================================================= */
+function openTravel() {
+    if (menuOpen) return;
+    const here = expeditionOpen ? 'wildlands' : farmOpen ? 'homestead' : 'park';
+    if (expeditionOpen && exp && exp.phase !== undefined) { farmToast('🧭 Head home from the Wildlands first!'); logMessage('🧭 Head home from the Wildlands first!'); return; }
+    $('travel-stops').innerHTML = TRAVEL_STOPS.map((s, i) => `
+        <button class="travel-stop s${i} ${s.key === here ? 'here' : ''}" onclick="travelTo('${s.key}')">
+            <span class="ts-icon">${s.icon}</span><b>${s.name}</b><small>${s.key === here ? '📍 You are here' : s.note}</small>
+        </button>`).join('');
+    $('travel-modal').classList.add('show');
+    playSound('build');
+}
+function closeTravel() { $('travel-modal').classList.remove('show'); }
+function travelTo(key) {
+    closeTravel();
+    if (key === 'park') { if (farmOpen) closeFarm(); if (expeditionOpen && !exp) closeExpedition(); return; }
+    if (key === 'homestead') { if (expeditionOpen && !exp) closeExpedition(); if (!farmOpen) openFarm(); return; }
+    if (key === 'wildlands') { if (farmOpen) closeFarm(); if (!expeditionOpen) openExpedition(); }
 }
 
 function devGiveHoney() {
