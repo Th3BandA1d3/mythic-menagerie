@@ -148,7 +148,7 @@ const SAVE_VERSION = 6;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.9.1';
+const GAME_VERSION = 'v2.9.2';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -394,7 +394,18 @@ const CROPS = {
     berry:  { name: 'Moonberries', icon: '🫐', art: 'moonberry', seed: 8,  grow: 360, yield: 3, sell: 6,  use: 'Fills a fruit trough' },
     melon:  { name: 'Meatmelons',  icon: '🍈', art: 'meatmelon', seed: 15, grow: 600, yield: 2, sell: 14, use: 'Fills a meat trough', needsLand: true },
     flower: { name: 'Starflowers', icon: '🌸', art: 'starflower', seed: 6,  grow: 180, yield: 0, sell: 0,  use: 'Bees turn blooms into honey', explorerRank: 2, bloom: 900 },
-    honey:  { name: 'Honey drops', icon: '🍯', art: 'honey',      seed: 0,  grow: 0,   yield: 0, sell: 5,  use: 'Mossglen Woods lures', fromHive: true }
+    honey:  { name: 'Honey drops', icon: '🍯', art: 'honey',      seed: 0,  grow: 0,   yield: 0, sell: 5,  use: 'Mossglen Woods lures', fromHive: true },
+    soy:    { name: 'Soybeans',    icon: '🫘', art: 'soy',        seed: 10, grow: 420, yield: 3, sell: 5,  use: 'Cook them into Savory Bites', explorerRank: 3 },
+    savoryBites: { name: 'Savory Bites', icon: '🍢', art: 'savory', seed: 0, grow: 0, yield: 0, sell: 24, use: 'Fills a meat trough · wild Imps and Yetis love them', cooked: true }
+};
+
+// The cooking pot at the Cottage: soybeans in, Savory Bites out
+const POT = {
+    price: 250,
+    explorerRank: 3,          // you pick up the recipe at Explorer rank 3
+    soyIn: 3,                 // 3 soybeans...
+    bitesOut: 2,              // ...make 2 Savory Bites
+    cookSeconds: 90           // in 1.5 game minutes
 };
 
 const FARM = {
@@ -421,7 +432,6 @@ const BIOMES = {
 // Names for a creature's favoriteBait. Crops use CROPS; these are the ones coming later.
 const BAIT_NAMES = {
     oats: '🌾 Golden Oats (coming soon)',
-    savoryBites: '🍢 Savory Bites (coming soon)',
     dragonsFeast: '🍖 Dragon\'s Feast (a legend recipe)'
 };
 

@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.9.1">
+    <link rel="stylesheet" href="css/style.css?v=2.9.2">
 </head>
 <body>
 
@@ -834,6 +834,36 @@
         <path d="M-1 -4 V4 M3 -3.5 V3.5" stroke="#2b2140" stroke-width="2"/>
     </g>
 </symbol>
+<!-- Soybeans: a fuzzy green pod with three beans -->
+<symbol id="art-soy" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M40 8 C44 4 50 6 48 12" fill="none"/>
+        <path d="M44 12 C56 22 50 44 34 54 C22 60 10 56 12 48 C14 40 24 40 28 32 C32 24 32 14 44 12 Z" fill="#8cc95a"/>
+    </g>
+    <circle cx="38" cy="22" r="5" fill="#d9e9a0" stroke="#5e8a32" stroke-width="1.8"/>
+    <circle cx="32" cy="34" r="5.5" fill="#d9e9a0" stroke="#5e8a32" stroke-width="1.8"/>
+    <circle cx="22" cy="46" r="5" fill="#d9e9a0" stroke="#5e8a32" stroke-width="1.8"/>
+</symbol>
+<!-- Savory Bites: a skewer of cooked bites -->
+<symbol id="art-savory" viewBox="0 0 64 64">
+    <path d="M10 56 L54 10" stroke="#9a5d2e" stroke-width="4" stroke-linecap="round"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <rect x="14" y="36" width="14" height="14" rx="5" transform="rotate(-45 21 43)" fill="#c8662a"/>
+        <rect x="25" y="25" width="14" height="14" rx="5" transform="rotate(-45 32 32)" fill="#e9a24a"/>
+        <rect x="36" y="14" width="14" height="14" rx="5" transform="rotate(-45 43 21)" fill="#c8662a"/>
+    </g>
+    <path d="M18 42 L22 40 M29 31 L33 29 M40 20 L44 18" stroke="#ffe2b0" stroke-width="2" stroke-linecap="round"/>
+</symbol>
+<!-- Cooking pot: a round black pot with steam -->
+<symbol id="art-cookpot" viewBox="0 0 64 64">
+    <path d="M24 14 C20 10 28 8 24 4 M34 14 C30 10 38 8 34 4 M44 14 C40 10 48 8 44 4" stroke="#b9c3d0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M6 26 H12 M52 26 H58" fill="none" stroke-width="4"/>
+        <path d="M10 22 H54 V40 C54 52 44 58 32 58 C20 58 10 52 10 40 Z" fill="#3d4656"/>
+        <ellipse cx="32" cy="22" rx="22" ry="5" fill="#e9a24a"/>
+    </g>
+    <path d="M16 34 C16 44 22 50 28 52" stroke="#6b7689" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</symbol>
 <symbol id="art-honey" viewBox="0 0 64 64">
     <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
         <path d="M18 24 H46 L50 52 C50 58 14 58 14 52 Z" fill="#f2b84b"/>
@@ -952,7 +982,7 @@
             <ul>
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
                 <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
-                <li><span class="e">🏡</span><div>Tap the <b>Keeper's Cottage</b> to tend your farm. Plant seeds, water them once, and harvest when ripe. <b>🫐 Moonberries</b> and <b>🍈 Meatmelons</b> refill troughs for free, and <b>🥕 Carrots</b> go on Dunes trips for free. At Explorer rank 2 you can keep a <b>🐝 beehive</b>: plant <b>🌸 Starflowers</b> and the bees make <b>🍯 honey drops</b> for Woods trips (Fairies in your park make them busier). Pack carrots and honey into your <b>🎒 bait bag</b>: trips use the bag first, and unused lures come back in it. Hire <b>Pip the farmhand</b> to do the farm work for you.</div></li>
+                <li><span class="e">🏡</span><div>Tap the <b>Keeper's Cottage</b> to tend your farm. Plant seeds, water them once, and harvest when ripe. <b>🫐 Moonberries</b> and <b>🍈 Meatmelons</b> refill troughs for free, and <b>🥕 Carrots</b> go on Dunes trips for free. At Explorer rank 2 you can keep a <b>🐝 beehive</b>: plant <b>🌸 Starflowers</b> and the bees make <b>🍯 honey drops</b> for Woods trips (Fairies in your park make them busier). Pack carrots and honey into your <b>🎒 bait bag</b>: trips use the bag first, and unused lures come back in it. At Explorer rank 3 you can grow <b>🫘 Soybeans</b> and cook them into <b>🍢 Savory Bites</b> in a cooking pot; they fill meat troughs too. Hire <b>Pip the farmhand</b> to do the farm work (and the cooking) for you.</div></li>
                 <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
                 <li><span class="e">🐾</span><div>The <b>🐾 button</b> at the top lists all your animals with their comfort and appeal. Tap one to open its card, and use the <b>‹ ›</b> arrows to flip through them.</div></li>
                 <li><span class="e">📖</span><div>The <b>📖 Field journal</b> (in the 🐾 menu) keeps a page for every creature you've seen or befriended, with what it needs and Fern's notes. Its <b>🔗 Loop</b> page lights up each way your park, farm and exploring help each other.</div></li>
@@ -1129,6 +1159,7 @@
             <button onclick="devRankUp()">🎖️ +1 Explorer rank</button>
             <button onclick="devGrowFarm()">🌾 Ripen crops</button>
             <button onclick="devGiveHoney()">🍯 +5 honey</button>
+            <button onclick="devGiveSoy()">🫘 +6 soybeans</button>
         </div>
         <div class="dev-note">In the Wildlands, dev buttons under the map reveal it, add water, or jump to the creature.</div>
 
@@ -1272,18 +1303,18 @@
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
-<script src="js/data.js?v=2.9.1"></script>
+<script src="js/data.js?v=2.9.2"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.9.1"></script>
-<script src="js/draw.js?v=2.9.1"></script>
-<script src="js/park.js?v=2.9.1"></script>
-<script src="js/expeditions.js?v=2.9.1"></script>
-<script src="js/wildlands.js?v=2.9.1"></script>
-<script src="js/homestead.js?v=2.9.1"></script>
-<script src="js/journal.js?v=2.9.1"></script>
-<script src="js/ui.js?v=2.9.1"></script>
+<script src="js/core.js?v=2.9.2"></script>
+<script src="js/draw.js?v=2.9.2"></script>
+<script src="js/park.js?v=2.9.2"></script>
+<script src="js/expeditions.js?v=2.9.2"></script>
+<script src="js/wildlands.js?v=2.9.2"></script>
+<script src="js/homestead.js?v=2.9.2"></script>
+<script src="js/journal.js?v=2.9.2"></script>
+<script src="js/ui.js?v=2.9.2"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {
