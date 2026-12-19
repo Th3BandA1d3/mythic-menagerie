@@ -714,7 +714,7 @@ function updateCreatures() {
             return;      // eggs don't move or get hungry
         }
 
-        creature.hunger = Math.min(100, creature.hunger + 3);
+        creature.hunger = Math.min(100, creature.hunger + 3 * (TRAITS[creature.trait] ? TRAITS[creature.trait].hunger : 1));
         creature.thirst = Math.min(100, (creature.thirst || 0) + WATER_RULES.thirstPerSecond);
         updateStress(creature);
 
@@ -2262,7 +2262,7 @@ function useIncubator(x, y) {
     const inc = tile.incubating;
     if (inc && inc.left <= 0) {
         const nickname = BREEDING.names[rnd(BREEDING.names.length)];
-        state.carrier.push({ species: inc.species, nickname, sex: inc.sex, bred: true });
+        state.carrier.push({ species: inc.species, nickname, sex: inc.sex, bred: true, trait: randomTrait() });
         tile.incubating = null;
         spawnFloatingText(x, y, `🐣 ${nickname}!`, '#f59e0b');
         playSound('unlock');
@@ -2422,7 +2422,7 @@ function renderCreatureCard() {
             <div>
                 <h2>${title}</h2>
                 <div class="cc-sub">${kind}</div>
-                <div class="cc-tags">${sex}<span>${creatureOrigin(c)}</span></div>
+                <div class="cc-tags">${sex}<span>${creatureOrigin(c)}</span>${TRAITS[c.trait] ? `<span class="trait">${TRAITS[c.trait].icon} ${TRAITS[c.trait].name}</span>` : ''}</div>
             </div>
         </div>
         ${isEgg ? '' : comfortBars(c)}
@@ -2432,6 +2432,7 @@ function renderCreatureCard() {
             <div>Feeling<b>${mood}</b></div>
             <div>Sells for<b>$${sellPrice(c).toLocaleString()}</b></div>
         </div>
+        ${TRAITS[c.trait] ? `<div class="cc-note">${TRAITS[c.trait].icon} <b>${TRAITS[c.trait].name}:</b> ${TRAITS[c.trait].park}</div>` : ''}
         <div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`;
     const btn = $('btn-sell');
     if (!btn.classList.contains('confirm')) btn.textContent = `💰 Sell for $${sellPrice(c).toLocaleString()}`;

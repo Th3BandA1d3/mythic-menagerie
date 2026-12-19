@@ -974,7 +974,7 @@ function saveGame(manual = false) {
             id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger, thirst: Math.round(c.thirst || 0),
             hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0,
             wild: c.wild || undefined, nickname: c.nickname || undefined, golden: c.golden || undefined,
-            sex: c.sex, bred: c.bred || undefined
+            sex: c.sex, bred: c.bred || undefined, trait: c.trait || undefined
         })),
         nestEggs: state.nestEggs,
         workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing, upgrades: w.upgrades || {} }))
@@ -1014,7 +1014,12 @@ const SAVE_UPGRADES = {
     // 3 -> 4: adds the field journal. loadGame() fills it in from what the park already has.
     3: data => { data.journal = null; },
     // 4 -> 5: adds the Keeper's bait bag, empty
-    4: data => { data.baitBag = { carrot: 0, honey: 0 }; }
+    4: data => { data.baitBag = { carrot: 0, honey: 0 }; },
+    // 5 -> 6: befriended and park-born creatures get a personality trait
+    5: data => {
+        (data.creatures || []).forEach(c => { if ((c.wild || c.bred) && !c.trait) c.trait = randomTrait(); });
+        (data.carrier || []).forEach(c => { if (!c.trait) c.trait = randomTrait(); });
+    }
 };
 
 function upgradeSave(data) {
@@ -1109,6 +1114,7 @@ function loadGame() {
             id: saved.id, name: def.name, emoji: def.emoji, appeal: wildAppeal(def, saved), upkeep: def.upkeep,
             wild: !!saved.wild, nickname: saved.nickname || null, golden: !!saved.golden, bred: !!saved.bred,
             sex: saved.sex === 'F' || saved.sex === 'M' ? saved.sex : randomSex(),   // older saves: pick one now
+            trait: TRAITS[saved.trait] ? saved.trait : null,
             x: saved.x, y: saved.y, facing: saved.facing || 'left', hunger: saved.hunger ?? 15, thirst: saved.thirst ?? 0,
             hatchIn: saved.hatchIn || 0, stress: saved.stress || 0, escaped: !!saved.escaped,
             home: saved.home || null, sedatedFor: saved.sedatedFor || 0,
