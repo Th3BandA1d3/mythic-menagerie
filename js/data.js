@@ -135,7 +135,7 @@ const ROBOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Widget', 'Rivet', 'Pixel', 'C
 const SAVE_KEY = 'mythic-menagerie-save-v1';   // never rename: it would lose everyone's park
 /* SAVE_VERSION is the "shape" of the save. When a saved field has to change
    shape, add 1 here and add a step to SAVE_UPGRADES (see SAVING & LOADING). */
-const SAVE_VERSION = 4;
+const SAVE_VERSION = 5;
 
 /* ----- Version & dev menu -----
    GAME_VERSION shows at the bottom of the main menu. Bump it when you release,
@@ -148,7 +148,7 @@ const SAVE_VERSION = 4;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.7.1';
+const GAME_VERSION = 'v2.7.2';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -381,6 +381,14 @@ const LOOP_LINKS = [
     { key: 'farmPark', from: '🏡', to: '🏞️', title: 'The farm feeds the park',     text: 'Homegrown food filled a trough for free.', hint: 'Refill a trough with moonberries or meatmelons from the pantry.' },
     { key: 'farmWild', from: '🏡', to: '🧭', title: 'The farm packs your bait',    text: 'Lures from the pantry went along on a trip.', hint: 'Grow carrots or honey, then go on a trip.' }
 ];
+
+/* The Keeper's bait bag: lures from the pantry ride along on every trip, and
+   any that aren't used come back in the bag. Later, in the Wildlands, the
+   Keeper places bait from this bag on the map. */
+const BAIT_BAG = {
+    size: 10,                      // how many lures fit in the bag, all kinds together
+    kinds: ['carrot', 'honey']     // pantry crops that count as bait
+};
 
 /* The beehive turns blooming Starflowers into honey drops for Woods trips.
    Each blooming bed adds to the hive; Fairies living in your park make the
