@@ -124,6 +124,7 @@ function renderPacking() {
         ? `<div class="exp-warn">🐾 <b>${state.carrier[0].nickname}</b> is still waiting in the carrier. Tap <b>Place</b> at the top of the park map.</div>` : '';
     $('exp-body').innerHTML = `
         <div class="exp-card">
+            <button class="travel-btn" onclick="openTravel()">🗺️ Travel</button>
             <h2>🧭 Wildlands Trailhead</h2>
             ${levelBadge()}
             <div class="exp-rank">Explorer rank ${explorerRank()} · ${e.trips} trip${e.trips === 1 ? '' : 's'} · ${xpIn}/${EXPEDITION.xpPerRank} XP to the next rank

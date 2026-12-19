@@ -148,7 +148,7 @@ const SAVE_VERSION = 6;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.9.3';
+const GAME_VERSION = 'v2.10.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -427,6 +427,28 @@ const FARM = {
     fineSell: 2,                       // a Fine crop sells for 2x
     prizeSell: 4                       // a Prize crop sells for 4x
 };
+
+/* The Homestead map: a little walkable farmyard, 9 squares wide and 7 tall.
+   The Keeper walks to whatever you tap, then uses it. Beds fill the bed
+   spots in order (6 on row 3, then 6 on row 5); rows 2, 4 and 6 are paths. */
+const HOMESTEAD = {
+    w: 9, h: 7,
+    cottage: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }],
+    door: { x: 2, y: 1 },                // where the Keeper starts
+    chest: { x: 3, y: 0 },               // the bait bag lives in this chest
+    pot: { x: 5, y: 0 },
+    hive: { x: 8, y: 0 },
+    pond: [{ x: 8, y: 4 }, { x: 8, y: 5 }],
+    beds: [1, 2, 3, 4, 5, 6].map(x => ({ x, y: 3 })).concat([1, 2, 3, 4, 5, 6].map(x => ({ x, y: 5 }))),
+    stepMs: 170
+};
+
+// The travel map's three stops
+const TRAVEL_STOPS = [
+    { key: 'park',      icon: '🏞️', name: 'Your Park',            note: 'Pens, guests and robots' },
+    { key: 'homestead', icon: '🏡', name: 'The Homestead',         note: 'Beds, pantry, hive and pot' },
+    { key: 'wildlands', icon: '🧭', name: 'The Wildlands',         note: 'Trailhead to the zones' }
+];
 
 // The three levels shown together: park, explorer, farm. They're "in harmony"
 // when none is more than HARMONY.gap ahead of the others.
