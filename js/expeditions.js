@@ -126,7 +126,8 @@ function renderPacking() {
         <div class="exp-card">
             <h2>🧭 Wildlands Trailhead</h2>
             <div class="exp-rank">Explorer rank ${explorerRank()} · ${e.trips} trip${e.trips === 1 ? '' : 's'} · ${xpIn}/${EXPEDITION.xpPerRank} XP to the next rank
-                <div class="xpbar"><i style="width:${xpIn}%"></i></div></div>
+                <div class="xpbar"><i style="width:${xpIn}%"></i></div>
+                ${nextRankPrize()}</div>
             <div class="exp-time">${WILD_TIMES[wildTime()].icon} <b>${WILD_TIMES[wildTime()].name}</b> in the Wildlands. ${WILD_TIMES[wildTime()].note}</div>
             <h3>Where to?</h3>
             ${Object.entries(DESTINATIONS).map(([key, dd]) => {
@@ -156,6 +157,17 @@ function renderPacking() {
             <button class="big-btn secondary" onclick="closeExpedition()">Back to the park</button>
             <div class="exp-note">The park pauses while you're away.${devFreeTrips ? ' <b>DEV: free trips on.</b>' : ''}</div>
         </div>`;
+}
+
+// What the next Explorer rank brings (shown under the XP bar)
+function nextRankPrize() {
+    const next = explorerRank() + 1;
+    const prizes = [];
+    Object.values(DESTINATIONS).filter(dd => dd.rank === next).forEach(dd => prizes.push(`${dd.icon} ${dd.name}`));
+    const seeds = seedsAtRank(next);
+    if (seeds.length) prizes.push(`🌱 seeds: ${seedNames(seeds)}`);
+    if (HIVE.explorerRank === next) prizes.push('🐝 beekeeping');
+    return prizes.length ? `<div class="rank-prize">Next rank: ${prizes.join(' · ')}</div>` : '';
 }
 
 function chooseDest(key) {
@@ -413,8 +425,14 @@ function finishTrip(how) {
         else if (have < need) parts.push(`🧭 ${d.caught.species}s caught: <b>${have}/${need}</b>. Catch ${need - have} more to buy them in the shop.`);
         if (parts.length) unlockNote = `<div class="exp-warn">${parts.join('<br>')}</div>`;
     }
-    const rankNote = rankUp && Object.values(DESTINATIONS).some(dd => dd.rank === explorerRank())
+    let rankNote = rankUp && Object.values(DESTINATIONS).some(dd => dd.rank === explorerRank())
         ? `<div class="exp-warn">🗺️ Rank ${explorerRank()}! A new place to explore has opened: <b>${Object.values(DESTINATIONS).find(dd => dd.rank === explorerRank()).name}</b>.</div>` : '';
+    // New rank = new seeds to plant at the Cottage
+    const newSeeds = rankUp ? seedsAtRank(explorerRank()) : [];
+    if (newSeeds.length) {
+        rankNote += `<div class="exp-warn">🌱 You brought home new seeds: <b>${seedNames(newSeeds)}</b>. Plant them at the 🏡 Cottage!</div>`;
+        logMessage(`🌱 New seeds at the Cottage: ${seedNames(newSeeds)}`);
+    }
     const nextBtn = d.caught
         ? `<button class="big-btn" onclick="closeExpedition(); startPlacingCatch()">🏡 Place ${d.caught.nickname} in a pen</button>`
         : '<button class="big-btn" onclick="closeExpedition()">Back to the park</button>';
