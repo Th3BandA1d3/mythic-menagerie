@@ -2582,7 +2582,7 @@
     <ellipse cx="32" cy="33" rx="5" ry="9" fill="#fff6c8"/>
 </symbol>
 
-<!-- ===== Fern, the head ranger who gives the guided tour =====
+<!-- ===== Fern, your teacher from the magic academy, who gives the guided tour =====
      Head and shoulders: a wide ranger hat with a fern sprig, an auburn braid,
      a green ranger vest with a leaf badge. -->
 <symbol id="art-fern" viewBox="0 0 64 64">
@@ -2791,7 +2791,7 @@
                 <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there, or tap <b>🚚 Move</b> and pick a square in another pen: the Keeper carries it over (the pen needs a 🚪 Gate). Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
                 <li><span class="e">💕</span><div>Every creature is <b>♂ male</b> or <b>♀ female</b>. A pen with a happy, fed pair of the same kind may, very rarely, lay a <b>captive-bred egg</b> at dawn. Tap it so the Keeper carries it to an <b>🥚 Incubator</b>. When it hatches, tap the incubator and release the park-born baby into a pen. Guests love them (+15% appeal).</div></li>
                 <li><span class="e">🏕️</span><div>A new park starts <b>empty</b>. Tap the <b>Explorer's Tent</b> by the gate to go on an expedition and befriend your first creature. Your park opens to guests once they can see a creature from a path.</div></li>
-                <li><span class="e">🌿</span><div><b>Fern</b>, the head ranger, can walk you through it all step by step. Replay her tour with the button below.</div></li>
+                <li><span class="e">🌿</span><div><b>Fern</b>, your teacher from the magic academy, can walk you through it all step by step. Replay her tour with the button below.</div></li>
             </ul>
             <h3>Controls</h3>
             <ul>
@@ -2925,6 +2925,7 @@
             <button onclick="devUnlockLand()">New land</button>
             <button onclick="devGuests(100)">+100 guests</button>
         </div>
+        <div class="dev-note" id="dev-unlock-log"></div>
 
         <h3>⏩ Time</h3>
         <div class="dev-row" id="dev-speed">
@@ -3210,7 +3211,10 @@
 
     // Each robot gets a name so you can tell them apart in the Robots panel
     const ROBOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Widget', 'Rivet', 'Pixel', 'Cog', 'Zap', 'Dynamo', 'Beep'];
-    const SAVE_KEY = 'mythic-menagerie-save-v1';
+    const SAVE_KEY = 'mythic-menagerie-save-v1';   // never rename: it would lose everyone's park
+    /* SAVE_VERSION is the "shape" of the save. When a saved field has to change
+       shape, add 1 here and add a step to SAVE_UPGRADES (see SAVING & LOADING). */
+    const SAVE_VERSION = 2;
 
     /* ----- Version & dev menu -----
        GAME_VERSION shows at the bottom of the main menu. Bump it when you release.
@@ -3222,7 +3226,7 @@
            printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
        (A short code could still be guessed by a determined person, so this is
        a lock for curious players, not real security.) */
-    const GAME_VERSION = 'v2.6.0';
+    const GAME_VERSION = 'v2.6.1';
     const DEV_TAPS_NEEDED = 7;
     const DEV_PASSCODE_SALT = 'mythic-menagerie:';
     const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -3367,7 +3371,8 @@
         parkOpen: false,                // guests only come once they can see a creature
         totalGuests: 0,    // every guest who ever bought a ticket
         mapExpanded: false,
-        tour: { active: true, done: [], exploreDone: false, tripBase: 0 }   // Fern's guided tour (see FERN'S GUIDED TOUR)
+        tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
+        unlockLog: {}      // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
     };
 
     let nextEntityId = 1;
@@ -6467,8 +6472,9 @@
         if (resettingPark) return;
         // Only the things we need to rebuild the park. Guests aren't saved:
         // they're visitors, and new ones arrive when you come back.
+        logUnlocks();      // note anything that unlocked since the last save
         const data = {
-            version: 1,
+            version: SAVE_VERSION,
             savedAt: Date.now(),
             money: state.money,
             day: state.day,
@@ -6490,6 +6496,7 @@
             carrier: state.carrier,
             explorer: state.explorer,
             tour: state.tour,
+            unlockLog: state.unlockLog,
             nextEntityId,
             grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow', incubating: t.incubating || undefined }))),
             creatures: [...state.creatures, ...(keeper && keeper.holding ? [keeper.holding] : [])].map(c => ({
@@ -6516,6 +6523,46 @@
         }
     }
 
+    /* ----- Upgrading old saves -----
+       Every save remembers its SAVE_VERSION. When the game loads an older one,
+       it runs each upgrade step in order (1 -> 2, then 2 -> 3, ...) until the
+       save matches today's shape. Each step only adds or reshapes fields, so
+       nobody loses anything. To change a saved field's shape later:
+         1. add 1 to SAVE_VERSION
+         2. add a step here that turns the old shape into the new one */
+    const SAVE_UPGRADES = {
+        // 1 -> 2: adds the unlock log. loadGame() fills it in for old parks.
+        1: data => { data.unlockLog = null; }
+    };
+
+    function upgradeSave(data) {
+        if (!data || typeof data !== 'object') return data;
+        let v = data.version || 1;
+        while (v < SAVE_VERSION) {
+            if (SAVE_UPGRADES[v]) SAVE_UPGRADES[v](data);
+            v++;
+        }
+        data.version = v;
+        return data;
+    }
+
+    /* ----- UNLOCK LOG -----
+       Writes down the in-game day each thing first unlocks. It changes nothing
+       in play: it's for tuning the pace later ("the Fairy took 9 days, the
+       Unicorn 31"). See it in the dev menu. */
+    function currentUnlocks() {
+        const keys = [...state.unlockedCreatures].map(n => `creature:${n}`);
+        if (state.workerUnlocked) keys.push('robots');
+        if (state.mapExpanded) keys.push('newLand');
+        for (let r = 2; r <= explorerRank(); r++) keys.push(`explorerRank:${r}`);
+        return keys;
+    }
+
+    function logUnlocks(day = state.day) {
+        if (!state.unlockLog) state.unlockLog = {};
+        currentUnlocks().forEach(k => { if (!(k in state.unlockLog)) state.unlockLog[k] = day; });
+    }
+
     // Returns true if a saved park was found and loaded
     function loadGame() {
         let data;
@@ -6526,6 +6573,7 @@
         } catch (e) {
             return false;
         }
+        data = upgradeSave(data);
         // Ignore saves that don't match the map size they claim (e.g. a broken save)
         const size = data && data.mapExpanded ? BIG_MAP : SMALL_MAP;
         if (!data || !Array.isArray(data.grid) || data.grid.length !== size.h || data.grid[0].length !== size.w) {
@@ -6620,6 +6668,15 @@
         }
         state.creatures.forEach(c => state.unlockedCreatures.add(c.name));
         state.enclosedSpeciesEver.forEach(name => state.unlockedCreatures.add(name));
+
+        /* The unlock log is new in save version 2. Older parks unlocked things
+           before anyone was counting, so those are logged as day 0 ("before the log"). */
+        if (data.unlockLog && typeof data.unlockLog === 'object') {
+            state.unlockLog = data.unlockLog;
+        } else {
+            state.unlockLog = {};
+            logUnlocks(0);
+        }
 
         // Make sure new things never reuse an old id
         const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));
@@ -6908,7 +6965,17 @@
         if (show) {
             document.body.classList.add('dev-on');
             updateDevButtons();
+            renderUnlockLog();
         }
+    }
+
+    // The unlock log (see UNLOCK LOG), oldest first. Day 0 = before the log existed.
+    function renderUnlockLog() {
+        logUnlocks();
+        const rows = Object.entries(state.unlockLog).sort((a, b) => a[1] - b[1]);
+        $('dev-unlock-log').innerHTML = rows.length
+            ? '📜 <b>Unlock log</b> (in-game day): ' + rows.map(([k, d]) => `${k.replace(/^\w+:/, m => m === 'creature:' ? '' : m)} <b>${d === 0 ? 'before log' : 'day ' + d}</b>`).join(' · ')
+            : '📜 Unlock log: nothing unlocked yet.';
     }
 
     function devLock() {
@@ -7140,7 +7207,7 @@
             blurb: 'A wild jackalope lives out here. Follow its tracks to the right burrow, then win its trust.',
             tiles: { sand: 'Sand', dune: 'Dune', cactus: 'cactus', rock: 'rock', oasis: 'oasis', burrow: 'burrow' },
             trail: 'paw', rotateTrail: true,
-            lure: { name: 'Carrots', one: 'carrot', art: 'carrot', note: 'jackalopes love them' },
+            lure: { name: 'Carrots', one: 'carrot', art: 'carrot', note: 'jackalopes love them', pantry: 'carrot' },   // pantry: which farm crop pays for this lure
             variant: { wild: 'Dune', rare: 'Golden-Antler' },
             names: ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'],
             nerveStart: 15, humChance: 1,
@@ -7166,7 +7233,7 @@
             blurb: 'A shy fairy hides in one of three mushroom rings. Follow the glowing lights it leaves behind. Fairies spook easily!',
             tiles: { sand: 'Moss', dune: 'Brambles', cactus: 'tree', rock: 'stump', oasis: 'spring', burrow: 'shroomring' },
             trail: 'glow', rotateTrail: false,
-            lure: { name: 'Honey drops', one: 'honey drop', art: 'honey', note: 'fairies can\'t resist them' },
+            lure: { name: 'Honey drops', one: 'honey drop', art: 'honey', note: 'fairies can\'t resist them', pantry: null },   // no farm honey yet, so always bought
             variant: { wild: 'Moss', rare: 'Moonlit' },
             names: ['Willow', 'Bramble', 'Twinkle', 'Dewdrop', 'Thistle', 'Lumen', 'Briar', 'Sorrel', 'Glimmer', 'Acorn', 'Petal', 'Wisp'],
             nerveStart: 30, humChance: 1.15,         // fairies start more nervous, but love music
@@ -7262,7 +7329,7 @@
     /* ----- Packing screen ----- */
     function packCost() {
         if (devFreeTrips) return 0;
-        return packing.water * EXPEDITION.waterPrice + Math.max(0, packing.carrots - pantryLures()) * EXPEDITION.carrotPrice;
+        return packing.water * EXPEDITION.waterPrice + Math.max(0, packing.carrots - pantryLures(packing.dest)) * EXPEDITION.carrotPrice;
     }
 
     function stepperRow(item, pic, name, note, value) {
@@ -7304,7 +7371,7 @@
                 ${waiting}
                 <h3>Pack your bag</h3>
                 ${stepperRow('water', 'water', 'Water', `$${EXPEDITION.waterPrice} each · 1 per step, 2 on ${D.tiles.dune.toLowerCase()}`, packing.water)}
-                ${stepperRow('carrots', D.lure.art, D.lure.name, (pantryLures() ? `🧺 ${pantryLures()} free from your farm, then ` : '') + `$${EXPEDITION.carrotPrice} each · ${D.lure.note}`, packing.carrots)}
+                ${stepperRow('carrots', D.lure.art, D.lure.name, (pantryLures(packing.dest) ? `🧺 ${pantryLures(packing.dest)} free from your farm, then ` : '') + `$${EXPEDITION.carrotPrice} each · ${D.lure.note}`, packing.carrots)}
                 <div class="pack-row">
                     <span class="pic">${art('lantern')}</span>
                     <div><b>Lantern</b><small>Clears the fog 2 squares away instead of 1. Yours to keep.</small></div>
@@ -7356,7 +7423,8 @@
         if (packing.water < 1) { playSound('error'); return; }
         state.money -= cost;
         state.explorer.tripCost = cost;          // refunded if the game closes mid-trip
-        if (destOf(packing.dest).lure.name === 'Carrots') state.farm.pantry.carrot -= Math.min(packing.carrots, pantryLures());
+        const lureCrop = destOf(packing.dest).lure.pantry;
+        if (lureCrop) state.farm.pantry[lureCrop] -= Math.min(packing.carrots, pantryLures(packing.dest));
         saveGame(false);
         exp = makeDesert();
         exp.destKey = packing.dest;
@@ -8065,7 +8133,9 @@
 
     /* =========================================================================
        FERN'S GUIDED TOUR 🌿
-       Fern, the head ranger, walks new keepers through the basics.
+       Fern runs a magic academy, and the Keeper was her star pupil in creature
+       care. She has trusted them with an old sanctuary that's been closed for
+       years, and walks them through the basics.
 
        HOW IT WORKS
        - FERN_STEPS (below) is the script: one entry per thing Fern says.
@@ -8124,7 +8194,7 @@
             id: 'welcome', chapter: 'build', screen: 'park',
             say: () => state.tour.replay
                 ? "Back for a refresher? Happy to help! I'll walk you through the basics again. If you've already done a step, just tap <b>Next</b>."
-                : "Hi, I'm <b>Fern</b>, the head ranger here! Your park is brand new, so let's get it ready for its very first magical resident. I'll show you each step. It only takes a few minutes.",
+                : "Welcome, my star pupil! No one at my academy cared for creatures better than you, so I'm trusting you with this old sanctuary. It's been closed for years. Let's get it ready for its very first magical resident. I'll show you each step. It only takes a few minutes.",
             next: 'Show me around!', alt: { label: 'Skip the tour', action: () => fernSkip() }
         },
         {
@@ -8394,7 +8464,7 @@
         const html = `
             <div class="fern-face"><svg class="art"><use href="#art-fern"/></svg></div>
             <div>
-                <div class="who"><b>Fern</b><span class="role">Head Ranger</span>
+                <div class="who"><b>Fern</b><span class="role">Your Teacher</span>
                     <span class="fern-chip">${ch.label} · ${num}/${parkSteps.length}</span>
                     <button class="min-btn" onclick="fernCollapse()" title="Hide Fern for now" aria-label="Hide Fern">–</button></div>
                 <div class="say ${cheer ? 'cheer' : ''}">${cheer || fernText(step.say)}</div>
@@ -9706,7 +9776,12 @@
         if (spot) state.grid[spot.y][spot.x].type = 'cottage';
     }
 
-    function pantryLures() { return state.farm ? state.farm.pantry.carrot : 0; }
+    // How many lures for this trip the farm pantry can pay for. Only lures with a
+    // pantry crop count, so carrots never pay for honey drops on a Woods trip.
+    function pantryLures(destKey) {
+        const crop = destOf(destKey).lure.pantry;
+        return (state.farm && crop) ? (state.farm.pantry[crop] || 0) : 0;
+    }
     function cropUnlocked(key) { return !CROPS[key].needsLand || state.mapExpanded; }
     function bedRipe(b) { return b.crop && b.grown >= CROPS[b.crop].grow; }
     function farmHasRipe() { return !!(state.farm && state.farm.beds.some(bedRipe)); }
