@@ -1,6 +1,8 @@
 /* =========================================================================
    MYTHIC MENAGERIE: EXPEDITIONS
-   The Explorer's Tent and its trips. The Wildlands will replace this file.
+   The Explorer's Tent: packing for a trip, meeting a creature face to face
+   (the trust-and-nerve encounter), coming home, and placing what you
+   befriended. The map you walk around on lives in js/wildlands.js.
 
    Loaded by index.html in this order: data, core, draw, park, expeditions,
    homestead, ui. All of them share their names with each other, so any
@@ -9,12 +11,12 @@
 
 /* =========================================================================
    EXPEDITIONS 🏕️
-   Walk into the Explorer's Tent, pack a bag, and explore the Whispering
-   Dunes to befriend a wild jackalope.
+   Walk into the Explorer's Tent, pack a bag, and head into the Wildlands
+   to befriend a wild creature.
 
    A trip moves through "phases". Game makers call this a state machine:
-     'explore'   walking the desert map
-     'encounter' face to face with the jackalope
+     'explore'   walking around the Wildlands map (js/wildlands.js)
+     'encounter' face to face with the creature
      'naming'    you befriended it, now give it a name
      'result'    back home, counting up what you found
    The packing screen shows when there is no trip yet (exp === null).
@@ -33,7 +35,6 @@ function speciesArt(species) {
 
 let exp = null;                  // the trip in progress. Not saved: closing the game cancels it (and refunds the supplies)
 let expeditionOpen = false;      // pauses the park, like the main menu
-let expWalkTimer = null;
 let packing = { water: EXPEDITION.startWater, carrots: EXPEDITION.startCarrots, dest: 'dunes' };
 let placingCatch = false;        // true while the next tap on the map places a caught creature
 let devFreeTrips = false;
@@ -79,7 +80,7 @@ function openExpedition() {
 }
 
 function closeExpedition() {
-    clearInterval(expWalkTimer);
+    stopWild();
     $('expedition').classList.remove('woods');
     expeditionOpen = false;
     exp = null;
@@ -195,7 +196,7 @@ function setOff() {
     if (fromFarm > 0) state.farm.pantry[lureCrop] -= fromFarm;
     if (fromBag + fromFarm > 0) noteLink('farmWild');
     saveGame(false);
-    exp = makeDesert();
+    exp = makeZone(destOf(packing.dest));
     exp.destKey = packing.dest;
     exp.D = destOf(packing.dest);
     $('expedition').classList.toggle('woods', exp.D.theme === 'woods');
@@ -209,313 +210,8 @@ function setOff() {
     exp.hint = exp.D.words.start;
     revealAround();
     renderExplore();
+    startWild();
     playSound('unlock');
-}
-
-/* ----- Making a new random desert -----
-   1. Put 3 burrows in the top half, spread apart.
-   2. Sprinkle cacti, rocks and dunes (never right next to the start).
-   3. Check every burrow can be reached. If not, try again with fewer obstacles.
-   4. Pick which burrow the jackalope is in, and lay a winding trail of tracks to it.
-   5. Add an oasis and some treasure. */
-function makeDesert() {
-    const W = EXPEDITION.mapW, H = EXPEDITION.mapH;
-    const start = { x: Math.floor(W / 2), y: H - 1 };
-    for (let tries = 0; ; tries++) {
-        const obstacleRate = 0.15 * Math.max(0, 1 - tries / 40);
-        const cells = [];
-        for (let y = 0; y < H; y++) {
-            cells[y] = [];
-            for (let x = 0; x < W; x++) cells[y][x] = { type: 'sand', seen: false, track: null, treasure: null, g: rnd(3) };
-        }
-        const burrows = [];
-        for (let guard = 0; burrows.length < 3 && guard < 300; guard++) {
-            const b = { x: rnd(W), y: rnd(7) };
-            if (!burrows.some(o => cheb(o, b) < 3)) burrows.push(b);
-        }
-        if (burrows.length < 3) continue;
-        burrows.forEach(b => { cells[b.y][b.x].type = 'burrow'; });
-
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-            const c = cells[y][x];
-            if (c.type !== 'sand' || cheb({ x, y }, start) <= 1) continue;
-            const r = Math.random();
-            if (r < obstacleRate) c.type = Math.random() < 0.6 ? 'cactus' : 'rock';
-            else if (r < obstacleRate + 0.18) c.type = 'dune';
-        }
-        const d = { W, H, cells, start, burrows, pos: { ...start }, facing: 'right' };
-        const dist = desertDistances(d, start);
-        if (burrows.some(b => dist[b.y][b.x] === undefined)) continue;
-
-        d.home = burrows[rnd(3)];       // where the jackalope is hiding
-        layTrail(d, start);
-
-        // An oasis 4 to 9 steps from the start
-        const free = [];
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-            const c = cells[y][x];
-            if ((c.type === 'sand' || c.type === 'dune') && !c.track && cheb({ x, y }, start) > 1) free.push({ x, y, dist: dist[y][x] });
-        }
-        const oasisSpots = free.filter(p => p.dist >= 4 && p.dist <= 9);
-        if (oasisSpots.length) {
-            const o = oasisSpots[rnd(oasisSpots.length)];
-            cells[o.y][o.x].type = 'oasis';
-            free.splice(free.findIndex(p => p.x === o.x && p.y === o.y), 1);
-        }
-        // Treasure: 3 bits of desert glass, and a fossil half the time
-        const loot = ['glass', 'glass', 'glass'];
-        if (Math.random() < 0.5) loot.push('fossil');
-        loot.forEach(kind => {
-            const spots = free.filter(p => p.dist !== undefined && !cells[p.y][p.x].treasure && cells[p.y][p.x].type !== 'oasis');
-            if (!spots.length) return;
-            const p = spots[rnd(spots.length)];
-            cells[p.y][p.x].treasure = kind;
-        });
-        return d;
-    }
-}
-
-function walkable(c) { return c.type !== 'cactus' && c.type !== 'rock'; }
-function stepCost(c) { return c.type === 'dune' ? 2 : 1; }
-
-// How many steps from "from" to every square (undefined = can't get there)
-function desertDistances(d, from) {
-    const dist = d.cells.map(row => row.map(() => undefined));
-    dist[from.y][from.x] = 0;
-    const queue = [from];
-    while (queue.length) {
-        const p = queue.shift();
-        for (const n of desertNeighbors(d, p)) {
-            if (dist[n.y][n.x] !== undefined || !walkable(d.cells[n.y][n.x])) continue;
-            dist[n.y][n.x] = dist[p.y][p.x] + 1;
-            queue.push(n);
-        }
-    }
-    return dist;
-}
-
-function desertNeighbors(d, p) {
-    return [[0, -1], [1, 0], [0, 1], [-1, 0]]
-        .map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy }))
-        .filter(n => n.x >= 0 && n.y >= 0 && n.x < d.W && n.y < d.H);
-}
-
-/* Lays paw tracks from "from" to the jackalope's burrow. Each square gets a random
-   "cost" so the trail wanders instead of going in a straight line (this is
-   Dijkstra's algorithm: always grow the cheapest route found so far). */
-function layTrail(d, from) {
-    d.cells.forEach(row => row.forEach(c => { c.track = null; }));
-    const key = p => p.y * d.W + p.x;
-    const weight = d.cells.map(row => row.map(c => 1 + Math.random() * 3 + (c.type === 'dune' ? 1.5 : 0)));
-    const best = new Map([[key(from), 0]]);
-    const prev = new Map();
-    const open = [from];
-    while (open.length) {
-        open.sort((a, b) => best.get(key(a)) - best.get(key(b)));
-        const p = open.shift();
-        if (p.x === d.home.x && p.y === d.home.y) break;
-        for (const n of desertNeighbors(d, p)) {
-            if (!walkable(d.cells[n.y][n.x])) continue;
-            const cost = best.get(key(p)) + weight[n.y][n.x];
-            if (!best.has(key(n)) || cost < best.get(key(n))) {
-                best.set(key(n), cost);
-                prev.set(key(n), p);
-                if (!open.some(o => o.x === n.x && o.y === n.y)) open.push(n);
-            }
-        }
-    }
-    // Walk back from the burrow to build the trail in order
-    const trail = [];
-    let p = d.home;
-    while (p && !(p.x === from.x && p.y === from.y)) { trail.unshift(p); p = prev.get(key(p)); }
-    trail.unshift(from);
-    // Tracks start a couple of squares out, with a few gaps (but never right before the burrow)
-    for (let i = 2; i < trail.length - 1; i++) {
-        if (i < trail.length - 3 && Math.random() < 0.2) continue;
-        const here = trail[i], next = trail[i + 1];
-        const c = d.cells[here.y][here.x];
-        if (c.type === 'burrow') continue;
-        const angle = { '0,-1': 0, '1,0': 90, '0,1': 180, '-1,0': 270 }[`${next.x - here.x},${next.y - here.y}`];
-        c.track = { angle, fresh: i / (trail.length - 1) };
-    }
-}
-
-function revealAround() {
-    const r = state.explorer.lantern ? 2 : 1;
-    const d = exp;
-    for (let y = d.pos.y - r; y <= d.pos.y + r; y++) for (let x = d.pos.x - r; x <= d.pos.x + r; x++) {
-        if (x >= 0 && y >= 0 && x < d.W && y < d.H) d.cells[y][x].seen = true;
-    }
-}
-
-/* ----- Drawing the desert ----- */
-function renderExplore() {
-    const d = exp;
-    let cells = '';
-    for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++) {
-        cells += `<button class="dcell" id="dc-${x}-${y}" onclick="tapDesert(${x},${y})" aria-label="Desert square"></button>`;
-    }
-    $('exp-body').innerHTML = `
-        <div class="exp-top">
-            <div class="exp-stat" id="exp-water" title="Water">${art('water')}<b>0</b></div>
-            <div class="exp-stat" id="exp-carrots" title="${d.D.lure.name}">${art(d.D.lure.art)}<b>0</b></div>
-            <div class="exp-stat" id="exp-loot" title="Treasure found">${art('glass')}<b>0</b></div>
-            <button class="exp-home" id="exp-home" onclick="headHome()">🏕️ Head home</button>
-        </div>
-        <div class="exp-hint" id="exp-hint"></div>
-        <div class="desert ${d.D.theme || ''}" id="desert">${cells}<div class="dkeeper" id="dkeeper">${art('keeper')}</div></div>
-        <div class="exp-dev">DEV:
-            <button onclick="devRevealDesert()">Reveal map</button>
-            <button onclick="devDesertWater()">+10 water</button>
-            <button onclick="devGoToBurrow()">Go to jackalope</button>
-        </div>`;
-    refreshExplore();
-}
-
-function refreshExplore() {
-    const d = exp;
-    if (!d || d.phase !== 'explore') return;
-    $('exp-water').querySelector('b').textContent = d.water;
-    $('exp-water').classList.toggle('low', d.water <= 3);
-    $('exp-carrots').querySelector('b').textContent = d.carrots;
-    $('exp-loot').querySelector('b').textContent = d.found.glass + d.found.fossil;
-    $('exp-home').classList.toggle('pulse', !!d.caught);
-    $('exp-hint').innerHTML = d.hint;
-    const dist = desertDistances(d, d.pos);
-    for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++) {
-        const c = d.cells[y][x];
-        const el = $(`dc-${x}-${y}`);
-        let cls = `dcell d-${c.type} g${c.g}`;
-        if (!c.seen) cls += ' fog';
-        else if (walkable(c) && dist[y][x] !== undefined) cls += ' reach';
-        if (c.checked) cls += ' checked';
-        if (c.used) cls += ' used';
-        let html = '';
-        if (c.type === 'cactus' || c.type === 'rock' || c.type === 'oasis' || c.type === 'burrow') html += art(d.D.tiles[c.type]);
-        if (c.track) html += `<svg class="art paw" style="${d.D.rotateTrail ? `transform:rotate(${c.track.angle}deg);` : ''}opacity:${(0.3 + c.track.fresh * 0.7).toFixed(2)}"><use href="#art-${d.D.trail}"/></svg>`;
-        if (c.treasure) html += art(c.treasure, 'treasure');
-        if (el.className !== cls) el.className = cls;
-        if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
-    }
-    const k = $('dkeeper');
-    k.style.setProperty('--x', d.pos.x);
-    k.style.setProperty('--y', d.pos.y);
-    k.classList.toggle('flip', d.facing === 'left');
-}
-
-function setHint(text) {
-    exp.hint = text;
-    if ($('exp-hint')) $('exp-hint').innerHTML = text;
-}
-
-/* ----- Walking -----
-   Tap any square you can see. The Keeper walks there one step at a time
-   (shortest route through squares you've already seen), drinking water as they go. */
-function tapDesert(x, y) {
-    const d = exp;
-    if (!d || d.phase !== 'explore' || d.walking) return;
-    const c = d.cells[y][x];
-    if (x === d.pos.x && y === d.pos.y) {
-        if (c.type === 'burrow') arriveAtBurrow(x, y);
-        return;
-    }
-    if (!c.seen || !walkable(c)) {
-        playSound('error');
-        setHint(!c.seen ? d.D.words.fog : `${d.D.words.block[c.type]} ${c.type === 'cactus' && d.D.words.block.cactus.includes('Cacti') ? 'block' : 'blocks'} the way.`);
-        return;
-    }
-    const route = desertRoute(d, d.pos, { x, y });
-    if (!route) { playSound('error'); setHint("🚫 You can't find a way there yet."); return; }
-    walkRoute(route);
-}
-
-// Shortest route through squares the Keeper has already seen
-function desertRoute(d, from, to) {
-    const key = p => `${p.x},${p.y}`;
-    const prev = new Map([[key(from), null]]);
-    const queue = [from];
-    while (queue.length) {
-        const p = queue.shift();
-        if (p.x === to.x && p.y === to.y) break;
-        for (const n of desertNeighbors(d, p)) {
-            const c = d.cells[n.y][n.x];
-            if (prev.has(key(n)) || !c.seen || !walkable(c)) continue;
-            prev.set(key(n), p);
-            queue.push(n);
-        }
-    }
-    if (!prev.has(key(to))) return null;
-    const route = [];
-    for (let p = to; p && key(p) !== key(from); p = prev.get(key(p))) route.unshift(p);
-    return route;
-}
-
-function walkRoute(route) {
-    const d = exp;
-    d.walking = true;
-    $('dkeeper').classList.add('walking');
-    let i = 0;
-    const stop = () => {
-        clearInterval(expWalkTimer);
-        d.walking = false;
-        if ($('dkeeper')) $('dkeeper').classList.remove('walking');
-    };
-    const takeStep = () => {
-        if (exp !== d || d.phase !== 'explore') { stop(); return; }
-        const next = route[i++];
-        if (!next) { stop(); refreshExplore(); return; }
-        const c = d.cells[next.y][next.x];
-        const cost = stepCost(c);
-        if (d.water < cost) { stop(); finishTrip('rescue'); return; }
-        d.water -= cost;
-        if (next.x !== d.pos.x) d.facing = next.x > d.pos.x ? 'right' : 'left';
-        d.pos = { x: next.x, y: next.y };
-        revealAround();
-        if (stepEvents(c, next)) { stop(); refreshExplore(); return; }
-        refreshExplore();
-    };
-    takeStep();
-    expWalkTimer = setInterval(takeStep, 190);
-}
-
-// Things that happen when you step on a square. Returns true to stop walking.
-function stepEvents(c, p) {
-    const d = exp;
-    if (c.treasure) {
-        d.found[c.treasure]++;
-        setHint(c.treasure === 'fossil' ? d.D.words.fossil : d.D.words.treasure);
-        c.treasure = null;
-        playSound('coin');
-        return true;
-    }
-    if (c.type === 'oasis' && !c.used) {
-        c.used = true;
-        d.water += EXPEDITION.oasisWater;
-        setHint(`${d.D.words.water} (+${EXPEDITION.oasisWater}).`);
-        playSound('unlock');
-        return true;
-    }
-    if (c.type === 'burrow') {
-        arriveAtBurrow(p.x, p.y);
-        return true;
-    }
-    if (d.water === 0) setHint('⚠️ Out of water! One more step and you\'ll need rescuing.');
-    else if (d.water <= 3) setHint(`💧 Only ${d.water} water left. ${d.D.words.lowWater}`);
-    else if (c.track) setHint(c.track.fresh > 0.7 ? d.D.words.trackFresh : d.D.words.track);
-    return false;
-}
-
-function arriveAtBurrow(x, y) {
-    const d = exp;
-    const c = d.cells[y][x];
-    if (d.home && d.home.x === x && d.home.y === y && !d.caught) {
-        startEncounter();
-        return;
-    }
-    c.checked = true;
-    playSound('clear');
-    setHint(d.caught ? d.D.words.safe : !d.home ? d.D.words.gone : d.D.words.empty);
-    refreshExplore();
 }
 
 /* ----- Encounter: befriending the jackalope -----
@@ -527,13 +223,16 @@ function arriveAtBurrow(x, y) {
 
 function startEncounter() {
     const d = exp;
+    stopWalking();
     d.phase = 'encounter';
     markSeen(d.D.species);           // it goes in the field journal
     if (!d.enc) {
-        d.enc = { trust: d.trustCarry || 0, nerve: d.D.nerveStart, mood: 'curious', msg: d.D.words.appear };
+        // A creature you found napping starts a little calmer
+        const nerve = Math.max(0, d.D.nerveStart - (d.drowsy ? 10 : 0));
+        d.enc = { trust: d.trustCarry || 0, nerve, mood: 'curious', msg: d.drowsy ? `💤 It blinks awake, still sleepy. ${d.D.words.appear}` : d.D.words.appear };
         d.trustCarry = 0;
     } else {
-        d.enc.msg = `The ${d.D.species.toLowerCase()} peeks out again. It remembers you.`;
+        d.enc.msg = `The ${d.D.species.toLowerCase()} turns back to you. It remembers you.`;
     }
     d.enc.mood = pickMood();
     playSound('creature');
@@ -621,37 +320,6 @@ function encAct(action) {
     renderEncounter(anim || '');
 }
 
-function leaveEncounter() {
-    exp.phase = 'explore';
-    renderExplore();
-    setHint('↩️ You back away quietly. Tap the burrow to try again.');
-}
-
-// Nerve full: it runs to another burrow (or is gone for the day)
-function bolt() {
-    const d = exp;
-    d.bolts++;
-    const trust = d.enc.trust;
-    d.enc = null;
-    d.phase = 'explore';
-    d.cells[d.pos.y][d.pos.x].checked = true;
-    playSound('error');
-    if (d.bolts > EXPEDITION.maxBolts) {
-        d.home = null;
-        d.cells.forEach(row => row.forEach(c => { c.track = null; }));
-        renderExplore();
-        setHint(`💨 Zoom! It vanished into the ${d.D.theme === 'woods' ? 'trees' : 'dunes'} for good today. Grab any treasure and head home.`);
-        return;
-    }
-    const others = d.burrows.filter(b => !(b.x === d.pos.x && b.y === d.pos.y));
-    d.home = others[rnd(others.length)];
-    d.cells[d.home.y][d.home.x].checked = false;
-    layTrail(d, d.pos);
-    d.trustCarry = Math.floor(trust / 2);
-    renderExplore();
-    setHint(`💨 Zoom! It ${d.D.theme === 'woods' ? 'flew to another mushroom ring. Follow the bright lights' : 'bolted to another burrow. Follow the fresh tracks'}!`);
-}
-
 function befriended() {
     const d = exp;
     d.phase = 'naming';
@@ -671,18 +339,6 @@ function befriended() {
         </div>`;
 }
 
-function nameCatch() {
-    const d = exp;
-    const raw = ($('catch-name').value || '').trim().replace(/[<>&"]/g, '');
-    d.caught = { species: d.D.species, nickname: raw || d.D.names[0], golden: !!d.golden };
-    d.enc = null;
-    d.cells[d.pos.y][d.pos.x].checked = true;
-    d.cells.forEach(row => row.forEach(c => { c.track = null; }));
-    d.phase = 'explore';
-    renderExplore();
-    setHint(`🧺 ${d.caught.nickname} is snug in your carrier. Head home whenever you're ready!`);
-}
-
 /* ----- Coming home ----- */
 function headHome() {
     if (!exp || exp.walking) return;
@@ -690,7 +346,7 @@ function headHome() {
 }
 
 function finishTrip(how) {
-    clearInterval(expWalkTimer);
+    stopWild();
     const d = exp;
     let { glass, fossil } = d.found;
     if (how === 'rescue') { glass = Math.floor(glass / 2); fossil = Math.floor(fossil / 2); }
@@ -882,23 +538,6 @@ function devGiveJackalope() {
     updateCreatureButtons();
     updateCatchPill();
     devDone('🐇 A jackalope is in your carrier');
-}
-function devRevealDesert() {
-    if (!exp) return;
-    exp.cells.forEach(row => row.forEach(c => { c.seen = true; }));
-    refreshExplore();
-}
-function devDesertWater() {
-    if (!exp) return;
-    exp.water += 10;
-    refreshExplore();
-}
-function devGoToBurrow() {
-    if (!exp || !exp.home || exp.walking) return;
-    exp.pos = { ...exp.home };
-    revealAround();
-    refreshExplore();
-    startEncounter();
 }
 function devFullTrust() {
     if (!exp || !exp.enc) return;

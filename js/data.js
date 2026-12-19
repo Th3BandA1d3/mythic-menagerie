@@ -148,7 +148,7 @@ const SAVE_VERSION = 5;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.7.2';
+const GAME_VERSION = 'v2.8.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -225,17 +225,23 @@ const GROUND_NAMES = { any: '🌿 Any ground', meadow: '🌾 Meadow', snow: '❄
 /* ----- EXPEDITIONS: trip prices and the places you can explore ----- */
 
 const EXPEDITION = {
-    waterPrice: 6,  maxWater: 30, startWater: 18,     // 1 water per step (2 on a dune)
+    waterPrice: 6,  maxWater: 30, startWater: 22,     // 1 water per step (2 on a dune)
     carrotPrice: 12, maxCarrots: 5, startCarrots: 2,
     lanternPrice: 60,
-    mapW: 9, mapH: 13,
+    mapW: 13, mapH: 19,         // a Wildlands zone, in squares (you see 9 x 11 at a time)
+    viewCols: 9, viewRows: 11,
+    hideSpots: 4,               // burrows / mushroom rings where the creature naps
+    oases: 2,
     oasisWater: 8,              // an oasis refills this much, once
     glassValue: 40,             // desert glass sells for this
     fossilValue: 150,           // a museum buys fossils for this
     wildBonus: 0.25,            // wild-caught creatures: +25% appeal
     goldenBonus: 0.5,           // Golden-Antler: +50% appeal
     goldenChance: 0.1,          // 1 in 10
-    maxBolts: 2,                // the jackalope can run to a new burrow twice; the third time it's gone for the day
+    maxBolts: 2,                // a creature can run off twice; the third time it's gone for the day
+    trackFade: 0.0015,          // how fast tracks fade each creature tick (a fresh track lasts about 2.5 minutes)
+    wildTickMs: 250,            // creatures think 4 times a second
+    wanderEvery: 4,             // a wandering creature takes a step every 4 ticks (1 second)
     xpTrip: 10, xpCatch: 30, xpTreasure: 5, xpPerRank: 100
 };
 
@@ -248,7 +254,7 @@ const TENT_POS = { x: 0, y: 5 };            // next to the park entrance
 const DESTINATIONS = {
     dunes: {
         name: 'Whispering Dunes', icon: '🏜️', species: 'Jackalope', art: 'jackalope', rank: 1,
-        blurb: 'A wild jackalope lives out here. Follow its tracks to the right burrow, then win its trust.',
+        blurb: 'A wild jackalope roams the dunes. Follow its tracks, walk up to it, then win its trust.',
         tiles: { sand: 'Sand', dune: 'Dune', cactus: 'cactus', rock: 'rock', oasis: 'oasis', burrow: 'burrow' },
         trail: 'paw', rotateTrail: true,
         lure: { name: 'Carrots', one: 'carrot', art: 'carrot', note: 'jackalopes love them', pantry: 'carrot' },   // pantry: which farm crop pays for this lure
@@ -256,12 +262,13 @@ const DESTINATIONS = {
         names: ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'],
         nerveStart: 15, humChance: 1,
         words: {
-            start: '🐾 Find the jackalope\'s tracks. Fresher (darker) tracks mean you\'re getting close.',
+            start: '🐾 Find the jackalope\'s tracks. Darker tracks are fresher. Spot it, then walk up next to it.',
+            spot: '👀 There it is! Walk up next to the jackalope to say hello.',
+            asleep: '💤 It\'s napping by its burrow. A sleepy jackalope is a calmer jackalope.',
             track: '🐾 Tracks! Follow the way the toes point.', trackFresh: '🐾 These tracks are really fresh. It\'s close!',
-            water: '🌴 An oasis! You refill your water', empty: '🕳️ Just an empty burrow. Look for fresher tracks!',
-            gone: '🕳️ Empty. The jackalope has gone for today. Head home and try again tomorrow.',
-            safe: '🕳️ An empty burrow. Your jackalope is safe in the carrier.',
-            appear: 'A twitchy nose and two little antlers poke out of the burrow...',
+            water: '🌴 An oasis! You refill your water',
+            gone: '💨 The jackalope has gone for today. Head home and try again tomorrow.',
+            appear: 'A twitchy nose and two little antlers turn your way...',
             block: { cactus: '🌵 Ouch! Cacti', rock: '🪨 Rocks' }, fog: '🌫️ Too foggy to see. Walk closer first.',
             treasure: '✨ Desert glass! It sparkles like a jewel.', fossil: '🦴 A fossil! A museum will pay well for this.',
             lowWater: 'Find the oasis or head home soon.'
@@ -274,7 +281,7 @@ const DESTINATIONS = {
     },
     woods: {
         name: 'Mossglen Woods', icon: '🌲', species: 'Fairy', art: 'fairy', rank: 2, theme: 'woods',
-        blurb: 'A shy fairy hides in one of three mushroom rings. Follow the glowing lights it leaves behind. Fairies spook easily!',
+        blurb: 'A shy fairy flits between the trees. Follow the glowing lights it leaves behind. Fairies spook easily!',
         tiles: { sand: 'Moss', dune: 'Brambles', cactus: 'tree', rock: 'stump', oasis: 'spring', burrow: 'shroomring' },
         trail: 'glow', rotateTrail: false,
         lure: { name: 'Honey drops', one: 'honey drop', art: 'honey', note: 'fairies can\'t resist them', pantry: 'honey' },   // the beehive on the farm makes these
@@ -283,11 +290,12 @@ const DESTINATIONS = {
         nerveStart: 30, humChance: 1.15,         // fairies start more nervous, but love music
         words: {
             start: '✨ Look for glowing lights between the trees. Brighter lights mean the fairy passed by recently.',
-            track: '✨ Fairy lights! They lead to its mushroom ring.', trackFresh: '✨ These lights are really bright. It\'s close!',
-            water: '💧 A clear spring! You refill your water', empty: '🍄 Just an empty mushroom ring. Look for brighter lights!',
-            gone: '🍄 Empty. The fairy has flown off for today. Head home and try again tomorrow.',
-            safe: '🍄 An empty ring. Your fairy is safe in the carrier.',
-            appear: 'A tiny glow flickers in the mushroom ring... and two little wings peek out.',
+            spot: '👀 A tiny glow between the trees... the fairy! Walk up next to it.',
+            asleep: '💤 It\'s dozing in a mushroom ring. Tiptoe over.',
+            track: '✨ Fairy lights! Follow them to the fairy.', trackFresh: '✨ These lights are really bright. It\'s close!',
+            water: '💧 A clear spring! You refill your water',
+            gone: '✨ The fairy has flown off for today. Head home and try again tomorrow.',
+            appear: 'A tiny glow flickers... and two little wings flutter as it turns to look at you.',
             block: { cactus: '🌳 A big tree', rock: '🪵 A mossy stump' }, fog: '🌫️ Too misty to see. Walk closer first.',
             treasure: '✨ A glowing crystal! It hums softly.', fossil: '🦴 An ancient fossil in the roots!',
             lowWater: 'Find the spring or head home soon.'
