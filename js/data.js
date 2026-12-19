@@ -148,7 +148,7 @@ const SAVE_VERSION = 6;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.10.0';
+const GAME_VERSION = 'v2.10.1';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -396,8 +396,22 @@ const CROPS = {
     flower: { name: 'Starflowers', icon: '🌸', art: 'starflower', seed: 6,  grow: 180, yield: 0, sell: 0,  use: 'Bees turn blooms into honey', explorerRank: 2, bloom: 900 },
     honey:  { name: 'Honey drops', icon: '🍯', art: 'honey',      seed: 0,  grow: 0,   yield: 0, sell: 5,  use: 'Mossglen Woods lures', fromHive: true },
     soy:    { name: 'Soybeans',    icon: '🫘', art: 'soy',        seed: 10, grow: 420, yield: 3, sell: 5,  use: 'Cook them into Savory Bites', explorerRank: 3 },
+    oats:   { name: 'Golden Oats', icon: '🌾', art: 'oats',       seed: 12, grow: 480, yield: 3, sell: 9,  use: 'Unicorns and Centaurs love them', seasons: ['summer', 'autumn'] },
+    frostroot: { name: 'Frostroot', icon: '❄️', art: 'frostroot', seed: 9, grow: 300, yield: 3, sell: 10, use: 'Fills a fruit trough · grows fine in the cold', seasons: ['winter'], coldHardy: true },
     savoryBites: { name: 'Savory Bites', icon: '🍢', art: 'savory', seed: 0, grow: 0, yield: 0, sell: 24, use: 'Fills a meat trough · wild Imps and Yetis love them', cooked: true }
 };
+
+/* Seasons: every SEASON_DAYS in-game days the season changes (spring,
+   summer, autumn, winter, then spring again). Each one changes how fast
+   crops grow, and some seeds can only be planted in their seasons (a crop
+   that's already planted keeps growing when its season ends). */
+const SEASON_DAYS = 30;
+const SEASONS = [
+    { key: 'spring', name: 'Spring', icon: '🌸', grow: 1.15, note: 'Crops grow 15% faster.' },
+    { key: 'summer', name: 'Summer', icon: '☀️', grow: 1,    note: 'Golden Oats can be planted.' },
+    { key: 'autumn', name: 'Autumn', icon: '🍂', grow: 1,    note: 'Last chance for Golden Oats.' },
+    { key: 'winter', name: 'Winter', icon: '❄️', grow: 0.75, note: 'Crops grow 25% slower, except Frostroot.' }
+];
 
 // The cooking pot at the Cottage: soybeans in, Savory Bites out
 const POT = {
@@ -468,7 +482,6 @@ const BIOMES = {
 
 // Names for a creature's favoriteBait. Crops use CROPS; these are the ones coming later.
 const BAIT_NAMES = {
-    oats: '🌾 Golden Oats (coming soon)',
     dragonsFeast: '🍖 Dragon\'s Feast (a legend recipe)'
 };
 

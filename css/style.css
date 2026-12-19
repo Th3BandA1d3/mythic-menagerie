@@ -1704,6 +1704,9 @@ body.dev-on .dev-badge { display: block; }
 #link-pop small { display: block; font-size: 12px; color: #5a4a30; }
 .lp-icons { flex: none; font-size: 24px; display: flex; align-items: center; gap: 2px; }
 .lp-icons i { font-style: normal; font-size: 14px; color: #8fb89a; }
+.season-line { margin: 4px 0; font-size: 13px; color: #5a4a30; }
+.day-ring { position: relative; }
+.season-icon { position: absolute; right: -6px; bottom: -6px; font-style: normal; font-size: 13px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.4)); }
 .rank-prize { margin-top: 6px; font-size: 12px; font-weight: 700; color: #5b4a8c; }
 .exp-time { margin: 8px 0 2px; padding: 8px 10px; border-radius: 12px; background: rgba(255,250,236,0.7); font-size: 13px; color: #6e4a1a; }
 .exp-naptime { display: block; font-weight: 700; color: #5b4a8c; }

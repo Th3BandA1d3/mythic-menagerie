@@ -299,6 +299,15 @@ function devSkipDay() {
     devDone();
 }
 
+// Jump to the first morning of the next season
+function devNextSeason() {
+    const target = state.day + (SEASON_DAYS - seasonDay()) + 1;
+    state.day = target - 1;
+    advanceDay();
+    if (farmOpen) renderFarm();
+    devDone(`${seasonOf().icon} It's ${seasonOf().name} (day ${state.day})`);
+}
+
 function devNight() {
     state.dayTimer = Math.max(state.dayTimer, state.dayDuration * 0.82);
     devDone('Jumped to night');
