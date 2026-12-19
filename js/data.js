@@ -148,7 +148,7 @@ const SAVE_VERSION = 5;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.8.0';
+const GAME_VERSION = 'v2.8.1';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -242,6 +242,16 @@ const EXPEDITION = {
     trackFade: 0.0015,          // how fast tracks fade each creature tick (a fresh track lasts about 2.5 minutes)
     wildTickMs: 250,            // creatures think 4 times a second
     wanderEvery: 4,             // a wandering creature takes a step every 4 ticks (1 second)
+    // Noise: every step makes some, sneaking makes much less, and it fades while you're quiet
+    noiseStep: 10,              // a normal step on sand or grass
+    noiseLoud: 20,             // a normal step on dunes or brambles (crunchy!)
+    sneakNoise: 0.2,            // sneaking makes only 1/5 of the noise...
+    sneakStepMs: 330,           // ...but you walk slower (a normal step takes 190-200 ms)
+    noiseFade: 3,              // noise drops this much each creature tick (12 a second)
+    hearRange: 4,               // an awake creature hears you this many squares away
+    hearAsleep: 2,              // a napping one only hears you when you're very close
+    noiseAlert: 60,             // at this much noise it looks up (❗)
+    noiseNerve: 0.35,           // the noise you arrive with adds to its starting nerve (full = +35)
     xpTrip: 10, xpCatch: 30, xpTreasure: 5, xpPerRank: 100
 };
 

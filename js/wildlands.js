@@ -61,7 +61,7 @@ function makeZone(D) {
         if (spots.length < EXPEDITION.hideSpots) continue;
         spots.forEach(b => { cells[b.y][b.x].type = 'burrow'; });
 
-        const d = { W, H, cells, start, spots, pos: { ...start }, facing: 'right', ticks: 0 };
+        const d = { W, H, cells, start, spots, pos: { ...start }, facing: 'right', ticks: 0, noise: 0, sneak: false };
         const dist = desertDistances(d, start);
         if (spots.some(b => dist[b.y][b.x] === undefined)) continue;
 
@@ -215,7 +215,11 @@ function renderExplore() {
         </div>
         <div class="wild-controls">
             <div class="wjoy" id="wjoy" aria-label="Joystick: drag to walk"><i id="wjoy-thumb"></i></div>
-            <div class="wild-tip">Drag the stick to walk, or tap a square you can see.</div>
+            <div class="wild-side">
+                <button class="wsneak ${d.sneak ? 'on' : ''}" id="wsneak" onclick="toggleSneak()" aria-pressed="${d.sneak}">🤫 <span>${d.sneak ? 'Sneaking' : 'Sneak'}</span></button>
+                <div class="meter noise" id="wnoise"><span>🔊 Noise</span><div><i></i></div></div>
+                <div class="wild-tip">${isTouch() ? 'Drag the stick to walk, or tap a square you can see.' : 'Arrow keys or WASD to walk. C to sneak.'}</div>
+            </div>
         </div>
         <div class="exp-dev">DEV:
             <button onclick="devRevealDesert()">Reveal map</button>
@@ -267,6 +271,12 @@ function placeWildSprites() {
     k.style.setProperty('--x', d.pos.x);
     k.style.setProperty('--y', d.pos.y);
     k.classList.toggle('flip', d.facing === 'left');
+    k.classList.toggle('sneak', !!d.sneak);
+    const bar = $('wnoise');
+    if (bar) {
+        bar.querySelector('i').style.width = `${Math.round(d.noise)}%`;
+        bar.classList.toggle('loud', d.noise >= EXPEDITION.noiseAlert);
+    }
     const w = $('dwild'), cr = d.creature;
     const show = cr && !cr.gone && d.cells[cr.y][cr.x].seen;
     w.classList.toggle('show', !!show);
@@ -275,7 +285,7 @@ function placeWildSprites() {
         w.style.setProperty('--y', cr.y);
         w.classList.toggle('flip', cr.facing === 'left');
         w.className = w.className.replace(/\bst-\w+/g, '').trim() + ` st-${cr.state}`;
-        w.querySelector('.dwild-bubble').textContent = cr.state === 'sleep' ? '💤' : cr.state === 'flee' ? '💨' : cr.state === 'graze' ? '…' : '';
+        w.querySelector('.dwild-bubble').textContent = cr.state === 'flee' ? '💨' : cr.alert ? '❗' : cr.state === 'sleep' ? '💤' : cr.state === 'graze' ? '…' : '';
     }
 }
 
@@ -305,11 +315,14 @@ function stepTo(next) {
     const cost = stepCost(c);
     if (d.water < cost) { stopWalking(); finishTrip('rescue'); return false; }
     d.water -= cost;
+    makeNoise(c);
     if (next.x !== d.pos.x) d.facing = next.x > d.pos.x ? 'right' : 'left';
     d.pos = { x: next.x, y: next.y };
     revealAround();
     const stop = stepEvents(c);
     refreshExplore();
+    const cr2 = d.creature;
+    if (d.noise >= 100 && canHear(d, cr2)) { startle(d, cr2); return false; }
     if (checkMeet()) return false;
     return !stop;
 }
@@ -362,7 +375,7 @@ function walkRoute(route) {
         if (!next || !stepTo(next)) stopWalking();
     };
     takeStep();
-    if (d.walking) walkTimer = setInterval(takeStep, 190);
+    if (d.walking) walkTimer = setInterval(takeStep, d.sneak ? EXPEDITION.sneakStepMs : 190);
 }
 
 // Things that happen when you step on a square. Returns true to stop walking.
@@ -386,6 +399,62 @@ function stepEvents(c) {
     else if (d.water <= 3) setHint(`💧 Only ${d.water} water left. ${d.D.words.lowWater}`);
     else if (c.track && !(d.creature && d.creature.spotted && !d.creature.gone)) setHint(c.track.fresh > 0.7 ? d.D.words.trackFresh : d.D.words.track);
     return false;
+}
+
+/* ----- Noise and sneaking -----
+   Every step makes noise (crunchy dunes and brambles make double). Sneaking
+   makes much less but you walk slower. The meter drains while you're quiet.
+   A creature that hears you (close enough, and noise high enough) looks up;
+   if the meter fills while it can hear you, it runs off. The noise you
+   arrive with also makes it jumpier when you meet (more starting nerve). */
+function makeNoise(c) {
+    const d = exp;
+    let n = stepCost(c) > 1 ? EXPEDITION.noiseLoud : EXPEDITION.noiseStep;
+    if (d.sneak) n *= EXPEDITION.sneakNoise;
+    d.noise = clamp(d.noise + n, 0, 100);
+}
+
+function toggleSneak() {
+    const d = exp;
+    if (!d || d.phase !== 'explore') return;
+    d.sneak = !d.sneak;
+    const b = $('wsneak');
+    if (b) {
+        b.classList.toggle('on', d.sneak);
+        b.setAttribute('aria-pressed', d.sneak);
+        b.querySelector('span').textContent = d.sneak ? 'Sneaking' : 'Sneak';
+    }
+    playSound('build');
+    // Walk at the new speed
+    if (joyTimer) { const dir = joyDir; stopJoy(); joyDir = dir; startJoy(); }
+    placeWildSprites();
+}
+
+// How far away the creature can hear you right now
+function canHear(d, cr) {
+    if (!cr || cr.gone || cr.state === 'flee') return false;
+    return cheb(d.pos, cr) <= (cr.state === 'sleep' ? EXPEDITION.hearAsleep : EXPEDITION.hearRange);
+}
+
+// Called every creature tick
+function listen(d, cr) {
+    d.noise = Math.max(0, d.noise - EXPEDITION.noiseFade);
+    if (!cr || cr.gone) return;
+    const hears = canHear(d, cr);
+    cr.alert = hears && d.noise >= EXPEDITION.noiseAlert;
+    if (hears && d.noise >= 100) startle(d, cr);
+}
+
+// Too loud! It runs to the hiding spot farthest from you (this doesn't count as a bolt)
+function startle(d, cr) {
+    stopWalking();
+    const far = [...d.spots].sort((a, b) => cheb(b, d.pos) - cheb(a, d.pos))[0];
+    cr.home = far;
+    cr.route = zoneRoute(d, cr, far, false) || [];
+    cr.state = 'flee';
+    cr.alert = false;
+    playSound('error');
+    setHint(`👂 Too loud! It heard you and ran off. Try <b>🤫 Sneak</b> when you get close.`);
 }
 
 /* ----- Meeting the creature -----
@@ -427,6 +496,7 @@ function wildTick() {
         if (c.track.fresh <= 0.05) { c.track = null; faded = true; }
     }));
     const cr = d.creature;
+    listen(d, cr);
     let moved = false;
     if (cr && !cr.gone) moved = creatureThink(d, cr);
     // First time you see it: say so
@@ -563,7 +633,7 @@ function startJoy() {
     if (joyTimer) return;
     stopWalking();
     joyStep();
-    joyTimer = setInterval(joyStep, 200);
+    joyTimer = setInterval(joyStep, exp && exp.sneak ? EXPEDITION.sneakStepMs : 200);
 }
 
 function stopJoy() {
@@ -586,6 +656,7 @@ function joyStep() {
 // Arrow keys / WASD on a computer
 const WILD_KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyC' && !e.repeat && exp && exp.phase === 'explore' && expeditionOpen) { toggleSneak(); return; }
     const dir = WILD_KEYS[e.code];
     if (!dir || !exp || exp.phase !== 'explore' || !expeditionOpen) return;
     e.preventDefault();

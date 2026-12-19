@@ -544,8 +544,8 @@ const FERN_STEPS = [
     {
         id: 'tracks', chapter: 'explore', screen: 'desert', target: '#desert',
         say: () => isTouch()
-            ? 'Welcome to the dunes! <b>Drag the round stick</b> to walk, or <b>tap a square</b> you can see. Follow the 🐾 <b>paw prints</b>: darker ones are fresher. When you spot the jackalope, <b>walk up next to it</b>. Watch your 💧 water!'
-            : 'Welcome to the dunes! Use the <b>arrow keys</b> (or drag the round stick) to walk, or <b>click a square</b> you can see. Follow the 🐾 <b>paw prints</b>: darker ones are fresher. When you spot the jackalope, <b>walk up next to it</b>. Watch your 💧 water!',
+            ? 'Welcome to the dunes! <b>Drag the round stick</b> to walk, or <b>tap a square</b> you can see. Follow the 🐾 <b>paw prints</b>: darker ones are fresher. When you get close, tap <b>🤫 Sneak</b> so it won\'t hear you, then <b>walk up next to it</b>. Watch your 💧 water!'
+            : 'Welcome to the dunes! Use the <b>arrow keys</b> (or drag the round stick) to walk, or <b>click a square</b> you can see. Follow the 🐾 <b>paw prints</b>: darker ones are fresher. When you get close, press <b>C</b> or click <b>🤫 Sneak</b> so it won\'t hear you, then <b>walk up next to it</b>. Watch your 💧 water!',
         next: "Let's find it!"
     },
     {
