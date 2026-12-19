@@ -228,8 +228,11 @@ function startEncounter() {
     markSeen(d.D.species);           // it goes in the field journal
     if (!d.enc) {
         // A creature you found napping starts a little calmer
-        const nerve = Math.max(0, d.D.nerveStart - (d.drowsy ? 10 : 0));
-        d.enc = { trust: d.trustCarry || 0, nerve, mood: 'curious', msg: d.drowsy ? `💤 It blinks awake, still sleepy. ${d.D.words.appear}` : d.D.words.appear };
+        // ...and one that heard you stomping up starts jumpier
+        const noisy = Math.round((d.noise || 0) * EXPEDITION.noiseNerve);
+        const nerve = clamp(d.D.nerveStart - (d.drowsy ? 10 : 0) + noisy, 0, 99);
+        const intro = noisy >= 10 ? `👂 It heard you coming and looks jumpy (<b>+${noisy} nerve</b>). ` : d.drowsy ? '💤 It blinks awake, still sleepy. ' : '';
+        d.enc = { trust: d.trustCarry || 0, nerve, mood: 'curious', msg: intro + d.D.words.appear };
         d.trustCarry = 0;
     } else {
         d.enc.msg = `The ${d.D.species.toLowerCase()} turns back to you. It remembers you.`;
