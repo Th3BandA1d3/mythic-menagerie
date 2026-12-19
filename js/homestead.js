@@ -111,6 +111,13 @@ function bagCard() {
         <div><b>Bait bag · ${full}/${BAIT_BAG.size}</b><small>${bagSummary()} · goes on every trip; unused lures come back</small></div>
         <span style="display:flex;gap:4px"><button class="mini-btn" onclick="fillBag()">Fill</button>${full ? '<button class="mini-btn" onclick="emptyBag()">Empty</button>' : ''}</span></div>`;
 }
+/* Seeds come home with you from the Wildlands: each crop's explorerRank says
+   which Explorer rank brings its seeds (no explorerRank = you start with it). */
+function seedsAtRank(rank) {
+    return Object.entries(CROPS).filter(([, c]) => !c.fromHive && (c.explorerRank || 1) === rank).map(([k]) => k);
+}
+function seedNames(keys) { return keys.map(k => `${CROPS[k].icon} ${CROPS[k].name}`).join(', '); }
+
 function cropUnlocked(key) {
     const c = CROPS[key];
     if (c.fromHive) return false;                              // honey isn't planted
