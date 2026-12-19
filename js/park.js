@@ -473,8 +473,8 @@ function requirementMet(rule) {
 // e.g. "⭐ 2.0 and 40 guests (now ⭐ 1.6, 22 guests)"
 function requirementText(def, withProgress = false) {
     const r = def.unlock || {};
-    if (r.caught) return `catching ${r.count || 1} wild ${r.caught}s (🏕️ Explorer's Tent)` + (withProgress ? ` (${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1} so far)` : '');
-    if (r.firstCatch) return 'your first expedition catch (🏕️ Explorer\'s Tent)';
+    if (r.caught) return `catching ${r.count || 1} wild ${r.caught}s (🧭 Wildlands Trailhead)` + (withProgress ? ` (${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1} so far)` : '');
+    if (r.firstCatch) return 'your first creature from the Wildlands (🧭 Trailhead)';
     const finale = r.land && (r.stars || r.guests);      // the Dragon: new land AND more
     if (r.land && !finale) return `🗺️ the new land (⭐ ${LAND_GOAL.stars} and $${LAND_GOAL.money.toLocaleString()})`;
     const parts = [];
@@ -512,8 +512,8 @@ function updateCreatureButtons() {
         btn.classList.toggle('locked', locked);
         const r = def.unlock || {};
         btn.querySelector('.price').textContent = !locked ? `$${def.cost.toLocaleString()}`
-            : r.caught ? `🏕️ ${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1}`
-            : r.firstCatch ? '🏕️ Explore'
+            : r.caught ? `🧭 ${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1}`
+            : r.firstCatch ? '🧭 Explore'
             : r.land && (!r.stars || !state.mapExpanded) ? '🗺️ New land'
             : `⭐ ${r.stars.toFixed(1)}`;
     });
@@ -561,7 +561,7 @@ function updateGoalPill() {
     if (!state.parkOpen) {
         const html = state.creatures.length || state.carrier.length
             ? '🎉 Opening soon: let guests see a creature from a path'
-            : "🏕️ Find your first creature at the Explorer's Tent";
+            : "🧭 Find your first creature at the Wildlands Trailhead";
         if (pill.innerHTML !== html) pill.innerHTML = html;
         pill.classList.add('show');
         return;
@@ -1892,7 +1892,7 @@ function ratingTips() {
    keeper.t             how far (0 to 1) toward route[0] the Keeper has got
    keeper.task          what to do on arrival ({ kind, x, y, ... })
    ========================================================================= */
-const CHORE_ICONS = { trough: '🍎', restroom: '🧽', litter: '🗑️', capture: '💤', transfer: '🤲', drop: '🏡', tent: '🏕️', cottage: '🏡', egg: '🥚', incubator: '🐣', walk: '' };
+const CHORE_ICONS = { trough: '🍎', restroom: '🧽', litter: '🗑️', capture: '💤', transfer: '🤲', drop: '🏡', tent: '🧭', cottage: '🏡', egg: '🥚', incubator: '🐣', walk: '' };
 let keeper = null;
 
 function keeperCanEnter(x, y) {

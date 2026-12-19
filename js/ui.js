@@ -447,7 +447,7 @@ function dist(a, b) {
    ========================================================================= */
 const FERN_CHAPTERS = {
     build:   { label: '🔨 Build' },
-    explore: { label: '🏕️ Explore' },
+    explore: { label: '🧭 Explore' },
     care:    { label: '💚 Care' }
 };
 
@@ -532,20 +532,25 @@ const FERN_STEPS = [
         id: 'tent', chapter: 'explore', screen: 'park',
         target: () => fernTentTile(),
         say: () => state.explorer.trips > state.tour.tripBase
-            ? "No jackalope last time? It happens to every explorer! Tap the 🏕️ <b>Explorer's Tent</b> to try again. Tip: take a couple of carrots."
-            : "Now the fun part! A wild <b>jackalope</b> lives out in the Whispering Dunes. Tap the 🏕️ <b>Explorer's Tent</b> by the gate to go and find it.",
+            ? "No jackalope last time? It happens to every explorer! Tap the 🧭 <b>Wildlands Trailhead</b> to try again. Tip: take a couple of carrots."
+            : "Now the fun part! A wild <b>jackalope</b> lives out in the Whispering Dunes. Tap the 🧭 <b>Wildlands Trailhead</b> by the gate to head out and find it.",
         alt: () => state.creatures.length ? { label: 'Skip this part', action: () => { state.tour.exploreDone = true; fernTick(true); } } : null,
         frame: () => { const t = fernTentPos(); return t ? [t] : null; }
     },
     {
         id: 'pack', chapter: 'explore', screen: 'tent', target: '#exp-body button[onclick="setOff()"]',
-        say: '<b>Pack your bag</b> here. Water lets you walk (1 sip per step, 2 on dunes) and carrots win a jackalope\'s trust fast. The amounts already set are a good start. Tap <b>Set off</b> when you\'re ready!'
+        say: '<b>Pack your bag</b> here. 💧 Water lets you walk (1 sip per step, 2 on dunes). 🥕 Carrots win a jackalope\'s trust fast, and you can also drop one on the ground as bait. The amounts already set are a good start. Tap <b>Set off</b> when you\'re ready!'
     },
     {
         id: 'tracks', chapter: 'explore', screen: 'desert', target: '#desert',
         say: () => isTouch()
-            ? 'Welcome to the dunes! <b>Drag the round stick</b> to walk, or <b>tap a square</b> you can see. Follow the 🐾 <b>paw prints</b>: darker ones are fresher. When you get close, tap <b>🤫 Sneak</b> so it won\'t hear you, then <b>walk up next to it</b>. Watch your 💧 water!'
-            : 'Welcome to the dunes! Use the <b>arrow keys</b> (or drag the round stick) to walk, or <b>click a square</b> you can see. Follow the 🐾 <b>paw prints</b>: darker ones are fresher. When you get close, press <b>C</b> or click <b>🤫 Sneak</b> so it won\'t hear you, then <b>walk up next to it</b>. Watch your 💧 water!',
+            ? 'Welcome to the <b>Whispering Dunes</b>, Zone 1 of the Wildlands! <b>Drag the round stick</b> to walk, or <b>tap a square</b> you can see. Follow the 🐾 <b>paw prints</b>: darker ones are fresher. Watch your 💧 water!'
+            : 'Welcome to the <b>Whispering Dunes</b>, Zone 1 of the Wildlands! Use the <b>arrow keys</b> (or drag the round stick) to walk, or <b>click a square</b> you can see. Follow the 🐾 <b>paw prints</b>: darker ones are fresher. Watch your 💧 water!',
+        next: 'Got it!'
+    },
+    {
+        id: 'sneak', chapter: 'explore', screen: 'desert', target: '.wild-side',
+        say: () => `Jackalopes have big ears! Every step fills the 🔊 <b>Noise</b> meter. When you get close, ${isTouch() ? 'tap' : 'press <b>C</b> or click'} <b>🤫 Sneak</b> to creep quietly. Or <b>drop a 🥕 bait</b>, step back, and let it come to you: a full tummy makes it calmer. Then <b>walk up next to it</b> to say hello.`,
         next: "Let's find it!"
     },
     {
@@ -573,8 +578,8 @@ const FERN_STEPS = [
         target: () => placingCatch ? null : state.carrier.length ? $('catch-pill') : fernTentTile(),
         say: () => !state.carrier.length
             ? state.creatures.length
-                ? 'Creatures always go <b>inside a pen</b>. Catch new ones at the 🏕️ tent. Once you have caught 3 of a kind you can also buy them from the shop at the bottom (shop creatures arrive as eggs).'
-                : "Your carrier is empty. Tap the 🏕️ <b>Explorer's Tent</b> to find a creature."
+                ? 'Creatures always go <b>inside a pen</b>. Befriend new ones in the Wildlands (🧭 trailhead). Once you have caught 3 of a kind you can also buy them from the shop at the bottom (shop creatures arrive as eggs).'
+                : "Your carrier is empty. Tap the 🧭 <b>Wildlands Trailhead</b> to find a creature."
             : placingCatch
                 ? `Now tap a square <b>inside your pen</b> to let ${state.carrier[0].nickname} out.`
                 : `Tap <b>Place ${state.carrier[0].nickname}</b> at the top of the map.`,
@@ -1098,7 +1103,7 @@ function renderAnimalsMenu() {
         ? `${list.length} animal${list.length === 1 ? '' : 's'} · ⭐ ${appeal} appeal · $${upkeep.toLocaleString()}/day upkeep${needy ? ` · <b style="color:#c2410c">${needy} need${needy === 1 ? 's' : ''} help</b>` : ''}`
         : '';
     if (!list.length) {
-        $('animals-list').innerHTML = `<div class="animals-empty">No animals yet! Tap the 🏕️ Explorer's Tent to go on an expedition and befriend one.</div>`;
+        $('animals-list').innerHTML = `<div class="animals-empty">No animals yet! Tap the 🧭 Wildlands Trailhead to head out and befriend one.</div>`;
         return;
     }
     $('animals-list').innerHTML = list.map(c => {

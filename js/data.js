@@ -148,7 +148,7 @@ const SAVE_VERSION = 5;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.8.2';
+const GAME_VERSION = 'v2.8.3';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -269,7 +269,7 @@ const TENT_POS = { x: 0, y: 5 };            // next to the park entrance
    rock, oasis, burrow); "tiles" says what each one looks like here. */
 const DESTINATIONS = {
     dunes: {
-        name: 'Whispering Dunes', icon: '🏜️', species: 'Jackalope', art: 'jackalope', rank: 1,
+        name: 'Whispering Dunes', icon: '🏜️', species: 'Jackalope', art: 'jackalope', rank: 1, zone: 1,
         blurb: 'A wild jackalope roams the dunes. Follow its tracks, walk up to it, then win its trust.',
         tiles: { sand: 'Sand', dune: 'Dune', cactus: 'cactus', rock: 'rock', oasis: 'oasis', burrow: 'burrow' },
         trail: 'paw', rotateTrail: true,
@@ -296,7 +296,7 @@ const DESTINATIONS = {
         }
     },
     woods: {
-        name: 'Mossglen Woods', icon: '🌲', species: 'Fairy', art: 'fairy', rank: 2, theme: 'woods',
+        name: 'Mossglen Woods', icon: '🌲', species: 'Fairy', art: 'fairy', rank: 2, zone: 2, theme: 'woods',
         blurb: 'A shy fairy flits between the trees. Follow the glowing lights it leaves behind. Fairies spook easily!',
         tiles: { sand: 'Moss', dune: 'Brambles', cactus: 'tree', rock: 'stump', oasis: 'spring', burrow: 'shroomring' },
         trail: 'glow', rotateTrail: false,
@@ -400,7 +400,7 @@ const TIER_NAMES = { starter: 'Starter', early: 'Early', mid: 'Mid', late: 'Late
 const LOOP_LINKS = [
     { key: 'wildFarm', from: '🧭', to: '🏡', title: 'Exploring grows the farm',  text: 'Explorer rank 2 brings home Starflower seeds and beekeeping.', hint: 'Reach Explorer rank 2.' },
     { key: 'wildPark', from: '🧭', to: '🏞️', title: 'Wild friends join the park', text: 'A creature you befriended in the wild moved into your park.', hint: 'Befriend a creature on a trip and let it out in a pen.' },
-    { key: 'parkWild', from: '🏞️', to: '🧭', title: 'The park pays for trips',     text: 'Park money bought supplies for an expedition.', hint: 'Go on a trip from the Explorer\'s Tent.' },
+    { key: 'parkWild', from: '🏞️', to: '🧭', title: 'The park pays for trips',     text: 'Park money bought supplies for an expedition.', hint: 'Head out from the Wildlands Trailhead.' },
     { key: 'parkFarm', from: '🏞️', to: '🏡', title: 'The park builds the farm',    text: 'Park money bought a bed, a beehive or Pip\'s help.', hint: 'Buy a garden bed, the beehive or hire Pip.' },
     { key: 'farmPark', from: '🏡', to: '🏞️', title: 'The farm feeds the park',     text: 'Homegrown food filled a trough for free.', hint: 'Refill a trough with moonberries or meatmelons from the pantry.' },
     { key: 'farmWild', from: '🏡', to: '🧭', title: 'The farm packs your bait',    text: 'Lures from the pantry went along on a trip.', hint: 'Grow carrots or honey, then go on a trip.' }

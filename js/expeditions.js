@@ -1,6 +1,6 @@
 /* =========================================================================
    MYTHIC MENAGERIE: EXPEDITIONS
-   The Explorer's Tent: packing for a trip, meeting a creature face to face
+   The Wildlands Trailhead (the old Explorer's Tent): packing for a trip, meeting a creature face to face
    (the trust-and-nerve encounter), coming home, and placing what you
    befriended. The map you walk around on lives in js/wildlands.js.
 
@@ -11,7 +11,7 @@
 
 /* =========================================================================
    EXPEDITIONS 🏕️
-   Walk into the Explorer's Tent, pack a bag, and head into the Wildlands
+   Walk to the Wildlands Trailhead, pack a bag, and head into the Wildlands
    to befriend a wild creature.
 
    A trip moves through "phases". Game makers call this a state machine:
@@ -50,8 +50,10 @@ function wildAppeal(def, c) {
 }
 function explorerRank() { return 1 + Math.floor(state.explorer.xp / EXPEDITION.xpPerRank); }
 
-/* ----- The tent on the park map ----- */
-// Every park gets one tent. New parks put it next to the gate; older saves get it on the nearest free square.
+/* ----- The trailhead on the park map -----
+   It used to be the Explorer's Tent. The square keeps the type 'tent' so
+   old saves load without changes; only the picture and the words changed. */
+// Every park gets one trailhead. New parks put it next to the gate; older saves get it on the nearest free square.
 function ensureTent() {
     let has = false;
     forEachTile(t => { if (t.type === 'tent') has = true; });
@@ -121,7 +123,7 @@ function renderPacking() {
         ? `<div class="exp-warn">🐾 <b>${state.carrier[0].nickname}</b> is still waiting in the carrier. Tap <b>Place</b> at the top of the park map.</div>` : '';
     $('exp-body').innerHTML = `
         <div class="exp-card">
-            <h2>🏕️ Explorer's Tent</h2>
+            <h2>🧭 Wildlands Trailhead</h2>
             <div class="exp-rank">Explorer rank ${explorerRank()} · ${e.trips} trip${e.trips === 1 ? '' : 's'} · ${xpIn}/${EXPEDITION.xpPerRank} XP to the next rank
                 <div class="xpbar"><i style="width:${xpIn}%"></i></div></div>
             <h3>Where to?</h3>
@@ -130,7 +132,7 @@ function renderPacking() {
                 const chosen = packing.dest === key;
                 return `<button class="exp-dest ${dd.theme || ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseDest('${key}')">
                     <div class="pic">${art(dd.art)}</div>
-                    <div><b>${dd.icon} ${dd.name}</b>${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}</div>
+                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}</div>
                 </button>`;
             }).join('')}
             ${waiting}
@@ -274,7 +276,6 @@ function renderEncounter(anim = null) {      // null = first look (card slides i
                 <button onclick="encAct('sit')">🤫 Sit still<small>Safe · calms it down</small></button>
                 <button onclick="encAct('hum')">🎵 Hum a tune<small>A gamble</small></button>
                 <button class="finish" onclick="encAct('reach')">🤲 Reach out<small>Catch it! Needs high trust</small></button>
-                <button disabled>🥊 Spar<small>Needs a team (coming soon)</small></button>
                 <button onclick="leaveEncounter()">↩️ Back away<small>Return to the map</small></button>
             </div>
             <div class="exp-dev">DEV: <button onclick="devFullTrust()">Trust 100</button></div>
@@ -381,7 +382,7 @@ function finishTrip(how) {
         shopUnlocked = !state.unlockedCreatures.has(d.caught.species);
         checkCreatureUnlocks();
         shopUnlocked = shopUnlocked && state.unlockedCreatures.has(d.caught.species);
-        updateCreatureButtons();      // shows the new 🏕️ 2/3 progress
+        updateCreatureButtons();      // shows the new 🧭 2/3 progress
     }
     d.phase = 'result';
     saveGame(false);
@@ -393,7 +394,7 @@ function finishTrip(how) {
     if (leftover > 0) rows.push(`<div class="result-row"><span class="pic">${art(d.D.lure.art)}</span><div><b>${d.D.lure.name} × ${leftover}</b>Back in your 🎒 bait bag</div><span class="val">🎒</span></div>`);
     rows.push(`<div class="result-row"><span class="pic">🎖️</span><div><b>Explorer XP</b>${rankUp ? `Rank up! You're now rank ${explorerRank()}.` : `Rank ${explorerRank()}`}</div><span class="val">+${xp}</span></div>`);
 
-    const title = how === 'rescue' ? '🐫 Rescued!' : d.caught ? '🎉 Back with a new friend!' : '🏕️ Back at the park';
+    const title = how === 'rescue' ? '🐫 Rescued!' : d.caught ? '🎉 Back with a new friend!' : '🧭 Back at the park';
     const intro = how === 'rescue'
         ? 'You ran out of water. A friendly camel caravan carried you home, but half your treasure fell out on the way.'
         : d.caught ? 'What a trip! Build it a cozy pen (6+ squares) and guests will come running.'
@@ -406,7 +407,7 @@ function finishTrip(how) {
         const parts = [];
         if (firstCatch) parts.push('🔓 Your first catch! <b>Gnomes</b> can now be bought in the shop.');
         if (shopUnlocked) parts.push(`🔓 That's ${need} ${d.caught.species}s caught! You can now buy them in the shop too (wild ones are still free, and guests like them more).`);
-        else if (have < need) parts.push(`🏕️ ${d.caught.species}s caught: <b>${have}/${need}</b>. Catch ${need - have} more to buy them in the shop.`);
+        else if (have < need) parts.push(`🧭 ${d.caught.species}s caught: <b>${have}/${need}</b>. Catch ${need - have} more to buy them in the shop.`);
         if (parts.length) unlockNote = `<div class="exp-warn">${parts.join('<br>')}</div>`;
     }
     const rankNote = rankUp && Object.values(DESTINATIONS).some(dd => dd.rank === explorerRank())
