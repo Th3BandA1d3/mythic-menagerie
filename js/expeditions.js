@@ -188,7 +188,8 @@ function setOff() {
     state.money -= cost;
     state.explorer.tripCost = cost;          // refunded if the game closes mid-trip
     const lureCrop = destOf(packing.dest).lure.pantry;
-    if (lureCrop) state.farm.pantry[lureCrop] -= Math.min(packing.carrots, pantryLures(packing.dest));
+    const fromFarm = lureCrop ? Math.min(packing.carrots, pantryLures(packing.dest)) : 0;
+    if (fromFarm > 0) { state.farm.pantry[lureCrop] -= fromFarm; noteLink('farmWild'); }
     saveGame(false);
     exp = makeDesert();
     exp.destKey = packing.dest;
@@ -523,6 +524,7 @@ function arriveAtBurrow(x, y) {
 function startEncounter() {
     const d = exp;
     d.phase = 'encounter';
+    markSeen(d.D.species);           // it goes in the field journal
     if (!d.enc) {
         d.enc = { trust: d.trustCarry || 0, nerve: d.D.nerveStart, mood: 'curious', msg: d.D.words.appear };
         d.trustCarry = 0;

@@ -933,6 +933,58 @@ button { font: inherit; color: inherit; cursor: pointer; }
     backdrop-filter: blur(3px);
 }
 #park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show, #creature-modal.show, #animals-modal.show { display: flex; }
+
+/* ----- The field journal (js/journal.js) ----- */
+#journal-modal {
+    position: fixed; inset: 0; z-index: 101; display: none;
+    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(10, 20, 14, 0.6); backdrop-filter: blur(3px);
+}
+#journal-modal.show { display: flex; }
+#journal-modal .card { max-height: 88vh; display: flex; flex-direction: column; }
+#journal-body { overflow-y: auto; margin: 8px -4px 0; padding: 0 4px; flex: 1; min-height: 0; }
+.journal-open {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+    margin-top: 8px; min-height: 44px; padding: 8px 12px; border-radius: 12px;
+    border: 2px solid #c9a86a; background: #fff6dc; font: 700 15px/1.2 inherit; color: var(--ink); cursor: pointer;
+}
+.journal-open small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.journal-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.journal-tabs button {
+    min-height: 44px; border-radius: 12px; border: 2px solid var(--parchment-edge); background: #fff;
+    font: 700 14px/1 inherit; color: var(--muted); cursor: pointer;
+}
+.journal-tabs button.chosen { background: #2f8a57; border-color: #2f8a57; color: #fff; }
+.j-biome { margin: 12px 2px 2px; font-weight: 800; font-size: 14px; color: var(--ink); }
+.journal-entry {
+    display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; align-items: start;
+    margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 2px solid var(--parchment-edge);
+    font-size: 14px; color: var(--ink);
+}
+.journal-entry.friend { border-color: #9bd3a8; }
+.journal-entry.unknown { background: #f4efe4; }
+.journal-entry .pic { width: 48px; height: 48px; display: grid; place-items: center; }
+.journal-entry .pic .art { width: 44px; height: 44px; }
+.journal-entry small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.journal-entry .j-lore { font-style: italic; }
+.art.silhouette { filter: brightness(0); opacity: .35; }   /* an unknown creature: just its shape */
+.j-badge { font-size: 11px; font-weight: 700; color: #2f8a57; }
+.journal-entry.seen .j-badge { color: #2f6db0; }
+.j-tier { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--cream); border-radius: 8px; padding: 2px 6px; }
+.j-needs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.j-needs span { background: var(--cream); border-radius: 8px; padding: 2px 7px; font-size: 12px; font-weight: 700; }
+.j-hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.loop-link {
+    display: grid; grid-template-columns: 70px 1fr 24px; gap: 8px; align-items: center;
+    margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: #f4efe4; border: 2px dashed var(--parchment-edge);
+    font-size: 14px; color: var(--muted);
+}
+.loop-link.on { background: #fff; border: 2px solid #f2b84b; color: var(--ink); box-shadow: 0 0 0 3px rgba(242, 184, 75, .18); }
+.loop-link small { display: block; font-size: 12px; color: var(--muted); }
+.loop-icons { font-size: 20px; text-align: center; white-space: nowrap; filter: grayscale(1); opacity: .5; }
+.loop-link.on .loop-icons { filter: none; opacity: 1; }
+.loop-icons i { font-style: normal; font-size: 13px; margin: 0 2px; }
+.loop-check { text-align: center; }
 #animals-modal .card { max-height: 88vh; display: flex; flex-direction: column; }
 #animals-list { overflow-y: auto; margin: 8px -4px 0; padding: 0 4px; flex: 1; min-height: 0; }
 .animal-row {

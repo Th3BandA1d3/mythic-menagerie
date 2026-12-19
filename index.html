@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.7.0">
+    <link rel="stylesheet" href="css/style.css?v=2.7.1">
 </head>
 <body>
 
@@ -934,6 +934,7 @@
                 <li><span class="e">🏡</span><div>Tap the <b>Keeper's Cottage</b> to tend your farm. Plant seeds, water them once, and harvest when ripe. <b>🫐 Moonberries</b> and <b>🍈 Meatmelons</b> refill troughs for free, and <b>🥕 Carrots</b> go on desert trips for free. At Explorer rank 2 you can keep a <b>🐝 beehive</b>: plant <b>🌸 Starflowers</b> and the bees make <b>🍯 honey drops</b> for Woods trips (Fairies in your park make them busier). Hire <b>Pip the farmhand</b> to do the farm work for you.</div></li>
                 <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
                 <li><span class="e">🐾</span><div>The <b>🐾 button</b> at the top lists all your animals with their comfort and appeal. Tap one to open its card, and use the <b>‹ ›</b> arrows to flip through them.</div></li>
+                <li><span class="e">📖</span><div>The <b>📖 Field journal</b> (in the 🐾 menu) keeps a page for every creature you've seen or befriended, with what it needs and Fern's notes. Its <b>🔗 Loop</b> page lights up each way your park, farm and exploring help each other.</div></li>
                 <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there, or tap <b>🚚 Move</b> and pick a square in another pen: the Keeper carries it over (the pen needs a 🚪 Gate). Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
                 <li><span class="e">💕</span><div>Every creature is <b>♂ male</b> or <b>♀ female</b>. A pen with a happy, fed pair of the same kind may, very rarely, lay a <b>captive-bred egg</b> at dawn. Tap it so the Keeper carries it to an <b>🥚 Incubator</b>. When it hatches, tap the incubator and release the park-born baby into a pen. Guests love them (+15% appeal).</div></li>
                 <li><span class="e">🏕️</span><div>A new park starts <b>empty</b>. Tap the <b>Explorer's Tent</b> by the gate to go on an expedition and befriend your first creature. Your park opens to guests once they can see a creature from a path.</div></li>
@@ -1210,8 +1211,21 @@
     <div class="card">
         <h2>🐾 Your Animals</h2>
         <div id="animals-summary" class="cc-sub"></div>
+        <button class="journal-open" onclick="openJournal()">📖 Field journal<small id="journal-progress"></small></button>
         <div id="animals-list"></div>
         <button class="big-btn secondary" onclick="closeAnimalsMenu()">Done</button>
+    </div>
+</div>
+
+<div id="journal-modal" onclick="if (event.target === this) closeJournal()">
+    <div class="card">
+        <h2>📖 Field Journal</h2>
+        <div class="journal-tabs">
+            <button id="jtab-creatures" onclick="journalTab('creatures')">🐾 Creatures</button>
+            <button id="jtab-loop" onclick="journalTab('loop')">🔗 The Loop</button>
+        </div>
+        <div id="journal-body"></div>
+        <button class="big-btn secondary" onclick="closeJournal()">Done</button>
     </div>
 </div>
 
@@ -1234,16 +1248,17 @@
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
-<script src="js/data.js?v=2.7.0"></script>
+<script src="js/data.js?v=2.7.1"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.7.0"></script>
-<script src="js/draw.js?v=2.7.0"></script>
-<script src="js/park.js?v=2.7.0"></script>
-<script src="js/expeditions.js?v=2.7.0"></script>
-<script src="js/homestead.js?v=2.7.0"></script>
-<script src="js/ui.js?v=2.7.0"></script>
+<script src="js/core.js?v=2.7.1"></script>
+<script src="js/draw.js?v=2.7.1"></script>
+<script src="js/park.js?v=2.7.1"></script>
+<script src="js/expeditions.js?v=2.7.1"></script>
+<script src="js/homestead.js?v=2.7.1"></script>
+<script src="js/journal.js?v=2.7.1"></script>
+<script src="js/ui.js?v=2.7.1"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

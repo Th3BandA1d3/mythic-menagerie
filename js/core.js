@@ -47,6 +47,7 @@ function fillTrough(x, y, kind, who) {
         renderTile(x, y);
         popTile(x, y);
         spawnFloatingText(x, y, `🧺 ${CROPS[crop].icon} Homegrown`, '#16a34a');
+        noteLink('farmPark');
         return true;
     }
     const price = refillPrice(tile, kind);
@@ -108,7 +109,8 @@ let state = {
     totalGuests: 0,    // every guest who ever bought a ticket
     mapExpanded: false,
     tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
-    unlockLog: {}      // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
+    unlockLog: {},     // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
+    journal: { seen: {}, friends: {}, loop: {} }   // the field journal (see js/journal.js)
 };
 
 let nextEntityId = 1;
@@ -938,6 +940,7 @@ function saveGame(manual = false) {
     // Only the things we need to rebuild the park. Guests aren't saved:
     // they're visitors, and new ones arrive when you come back.
     logUnlocks();      // note anything that unlocked since the last save
+    updateJournal();   // and anything new for the field journal
     const data = {
         version: SAVE_VERSION,
         savedAt: Date.now(),
@@ -962,6 +965,7 @@ function saveGame(manual = false) {
         explorer: state.explorer,
         tour: state.tour,
         unlockLog: state.unlockLog,
+        journal: state.journal,
         nextEntityId,
         grid: state.grid.map(row => row.map(t => ({ type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : undefined, dirt: t.dirt || 0, litter: t.litter || undefined, terrain: t.terrain || 'meadow', incubating: t.incubating || undefined }))),
         creatures: [...state.creatures, ...(keeper && keeper.holding ? [keeper.holding] : [])].map(c => ({
@@ -1004,7 +1008,9 @@ const SAVE_UPGRADES = {
             data.farm.hive = data.farm.hive || false;
             data.farm.pantry = { honey: 0, ...(data.farm.pantry || {}) };
         }
-    }
+    },
+    // 3 -> 4: adds the field journal. loadGame() fills it in from what the park already has.
+    3: data => { data.journal = null; }
 };
 
 function upgradeSave(data) {
@@ -1150,6 +1156,13 @@ function loadGame() {
         state.unlockLog = {};
         logUnlocks(0);
     }
+    /* The field journal is new in save version 4. Older parks fill it in from what
+       they already have, as day 0, quietly (no pop-ups for old news). */
+    const j = data.journal;
+    state.journal = j && typeof j === 'object'
+        ? { seen: j.seen || {}, friends: j.friends || {}, loop: j.loop || {} }
+        : { seen: {}, friends: {}, loop: {} };
+    updateJournal(j ? state.day : 0, true);
 
     // Make sure new things never reuse an old id
     const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));
