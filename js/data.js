@@ -261,7 +261,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.21.1';
+const GAME_VERSION = 'v2.21.2';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -335,7 +335,10 @@ const CREATURES = [
     // A legend: the shop sells Dragons only after Fern's lesson "The Dragon's Return" (js/legends.js).
     // Parks that unlocked it the old way (Cinder Flats, 4 stars, 600 guests) keep it.
     { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 4050, minPen: 20, habitat: 'any', unlock: { quest: 'dragon' }, hatch: 60, strong: true, diet: 'meat',
-      biome: 'cinder', tier: 'legend', favoriteBait: 'dragonsFeast', activeAt: 'any', companionSkill: null, lore: 'Fern says: the old dragon will only come home to a sanctuary it trusts.' }
+      biome: 'cinder', tier: 'legend', favoriteBait: 'dragonsFeast', activeAt: 'any', companionSkill: null, lore: 'Fern says: the old dragon will only come home to a sanctuary it trusts.' },
+    // The legend of the sea (v2.21.2): Fern's lesson "The Kraken's Song". Lives in a lagoon pen.
+    { name: 'Kraken',    cost: 24000, emoji: '🐙', art: 'kraken',    egg: ['#e3dcff', '#7b5cd6'], appeal: 340, upkeep: 4300, minPen: 20, habitat: 'water', unlock: { quest: 'kraken' }, hatch: 60, strong: true, diet: 'meat',
+      biome: 'coast', tier: 'legend', favoriteBait: 'deepseaFeast', activeAt: 'night', companionSkill: null, lore: 'Fern says: on still nights the kraken sings the whole lagoon to sleep. Hum along, softly.' }
 ];
 // The four starter species must all be enclosed to unlock Robot Workers
 const STARTER_CREATURES = CREATURES.filter(c => ['Gnome', 'Jackalope', 'Fairy', 'Unicorn'].includes(c.name));
@@ -966,6 +969,27 @@ const WILD_SPECIES = {
             nervous:  { icon: '💨', text: '<b>Smoke curling from her nose.</b> Don\'t rush her.' }
         }
     },
+    // 🐙 The legend of the sea: only met through Fern's lesson, with a Deepsea Feast in the pack
+    'Kraken': {
+        dest: 'coast', rank: 8, weight: 0, legend: true, fierce: true,
+        names: ['Brinewhisper'],
+        variant: { wild: 'Deep', rare: 'Abyssal' },
+        nerveStart: 30, humChance: 1.3,
+        hum: 'She hums the tune right back to you, in harmony', flee: 'slips under the waves without a ripple',
+        place: 'deep water', boltTrail: 'slid back into the sea. Follow the wet trail along the beach',
+        words: {
+            start: '🌊 Long, curling marks in the wet sand, as wide as a cart. Something huge came out of the sea tonight.',
+            spot: '👀 Great curling arms in the shallows, and two gentle eyes... Brinewhisper! Walk up next to her.',
+            asleep: '💤 She\'s floating half asleep at the water\'s edge, humming in her dreams.',
+            gone: '🌊 Brinewhisper has sunk back into the deep for today. Come back tomorrow with another feast.',
+            appear: 'A huge, gentle kraken rises from the shallows and studies you with eyes as big as dinner plates. She\'s wary... but she smells the feast.'
+        },
+        moods: {
+            curious:  { icon: '🎵', text: '<b>Humming softly.</b> She\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Arms reaching closer.</b> She smells the feast!' },
+            nervous:  { icon: '💧', text: '<b>Sinking lower in the water.</b> Don\'t rush her.' }
+        }
+    },
     'Selkie': {
         dest: 'coast', rank: 9, weight: 1,
         names: ['Marlow', 'Skerry', 'Nessa', 'Rona', 'Finn', 'Brine', 'Murdo', 'Isla', 'Tamsin', 'Wave'],
@@ -1033,7 +1057,8 @@ const BIOMES = {
 
 // Names for a creature's favoriteBait. Crops use CROPS; these are the ones coming later.
 const BAIT_NAMES = {
-    dragonsFeast: '🍖 Dragon\'s Feast (a legend recipe)'
+    dragonsFeast: '🍖 Dragon\'s Feast (a legend recipe)',
+    deepseaFeast: '🐚 Deepsea Feast (a legend recipe)'
 };
 
 const TIER_NAMES = { starter: 'Starter', early: 'Early', mid: 'Mid', late: 'Late', legend: 'Legend' };
@@ -1108,7 +1133,19 @@ const STORY = [
       ],
       letter: ['I watched the whole thing from the hill with my old telescope. You walked right up to the oldest dragon in the world holding a plate of dinner. Grandmother would have fainted.',
           'Ashmantle is home. When she curls up on the warm rocks of your roost, every creature in the valley will know the sanctuary is truly alive again. Expect crowds: word travels fast when a dragon comes back.',
-          'There is one more who never came home. On quiet nights I still think I can hear her singing.'] }
+          'There is one more who never came home. On quiet nights I still think I can hear her singing.'] },
+    { key: 'kraken', title: 'The Kraken\'s Song', reward: 15000, prize: 'Brinewhisper, home in your lagoon',
+      hero: () => art('kraken'),
+      intro: 'Old Brinewhisper sang in the lagoon every night of my childhood. To call her home you\'ll need a friend from the sea, a lagoon worthy of her, and a feast from the deep.',
+      tasks: [
+          { id: 'selkie', text: 'Befriend a Selkie on the 🌊 Saltglass Coast' },
+          { id: 'lagoon', text: 'Build a Great Lagoon: a closed pen of 24+ squares, at least half 💧 Pond, with a 🐚 Big shell' },
+          { id: 'kfeast', text: 'Cook a 🐚 Deepsea Feast in the Homestead pot' },
+          { id: 'kraken', text: 'Bring the feast to the 🌊 Saltglass Coast and win the Kraken\'s trust' }
+      ],
+      letter: ['Keeper, I\'m writing this by the open window. I can hear her. The whole valley can hear her.',
+          'Brinewhisper is singing in your lagoon, the same old song she sang when I was six. I had forgotten the second verse. I don\'t think I will forget it again.',
+          'Grandmother used to say a sanctuary is only finished when every creature in the valley has a page in the Keeper\'s journal. She never managed it. Neither did I. I have a feeling you might.'] }
 ];
 /* ----- The legends 🐉 (js/legends.js) -----
    The Dragon (and later the Kraken) can't be bought or met by chance. Fern's
@@ -1116,17 +1153,22 @@ const STORY = [
    at the Homestead. With all that ready, the next trip to its zone (with the
    feast in your pack) meets the legend itself. */
 const LEGENDS = {
-    Dragon: { lesson: 'dragon', dest: 'cinder', feast: 'dragonsFeast', home: 'roost', buzzDays: 7 }
+    Dragon: { lesson: 'dragon', dest: 'cinder', feast: 'dragonsFeast', home: 'roost', buzzDays: 7 },
+    Kraken: { lesson: 'kraken', dest: 'coast', feast: 'deepseaFeast', home: 'lagoon', buzzDays: 7 }
 };
 // Legend recipes, cooked at the Homestead pot. Kept in state.farm.feasts.
 const FEASTS = {
     dragonsFeast: { name: 'Dragon\'s Feast', icon: '🍖', art: 'dragonfeast', lesson: 'dragon',
         needs: { savoryBites: 3, melon: 2, honey: 2 }, trust: 40, nerve: -30,
-        say: 'slow-roasted Savory Bites and Meatmelons, glazed with honey' }
+        say: 'slow-roasted Savory Bites and Meatmelons, glazed with honey' },
+    deepseaFeast: { name: 'Deepsea Feast', icon: '🐚', art: 'deepseafeast', lesson: 'kraken',
+        needs: { berry: 4, honey: 3, savoryBites: 2 }, trust: 40, nerve: -30,
+        say: 'moonberries and Savory Bites in honey, served in a giant shell' }
 };
 // Special homes: a closed pen of `size`+ squares with this prop and trough inside
 const LEGEND_HOMES = {
-    roost: { name: 'Dragon\'s Roost', icon: '🌋', size: 24, prop: 'lavarock', trough: 'meat' }
+    roost: { name: 'Dragon\'s Roost', icon: '🌋', size: 24, prop: 'lavarock', trough: 'meat' },
+    lagoon: { name: 'Great Lagoon', icon: '🐚', size: 24, prop: 'bigshell', pondShare: 0.5 }      // no trough: a kraken fishes for itself
 };
 
 const LOOP_LINKS = [

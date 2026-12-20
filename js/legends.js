@@ -20,8 +20,12 @@ Object.assign(STORY_CHECKS, {
     stars40:   () => [state.rating, 4],
     guests600: () => [state.totalGuests, 600],
     roost:     () => [legendHomeReady('roost') ? 1 : 0, 1],
-    dfeast:    () => [feastCount('dragonsFeast'), 1],
-    dragon:    () => [catchesOf('Dragon'), 1]
+    dfeast:    () => [feastMade('dragonsFeast'), 1],
+    dragon:    () => [catchesOf('Dragon'), 1],
+    selkie:    () => [catchesOf('Selkie'), 1],
+    lagoon:    () => [legendHomeReady('lagoon') ? 1 : 0, 1],
+    kfeast:    () => [feastMade('deepseaFeast'), 1],
+    kraken:    () => [catchesOf('Kraken'), 1]
 });
 
 function feastsOf() {
@@ -30,6 +34,12 @@ function feastsOf() {
     return f.feasts;
 }
 function feastCount(key) { return feastsOf()[key] || 0; }
+// How many you've ever cooked (a packed or eaten feast still counts for Fern's lesson)
+function feastMade(key) {
+    const made = (state.farm.feastsMade || {})[key] || 0;
+    const ate = catchesOf(Object.keys(LEGENDS).find(n => LEGENDS[n].feast === key));
+    return Math.max(made, feastCount(key), ate);
+}
 // Which legends' recipes you know: their lesson is the one you're on (or done)
 function feastKnown(key) {
     const i = STORY.findIndex(l => l.key === FEASTS[key].lesson);
@@ -52,6 +62,7 @@ function cookFeast(key) {
     Object.entries(F.needs).forEach(([k, n]) => { f.pantry[k] -= n; });
     syncQuality();
     feastsOf()[key] = feastCount(key) + 1;
+    state.farm.feastsMade = { ...(state.farm.feastsMade || {}), [key]: ((state.farm.feastsMade || {})[key] || 0) + 1 };
     addFarmXp(FARM.xpCook * 5);
     farmToast(`${F.icon} A ${F.name}! ${F.say}. It smells legendary.`);
     playSound('unlock');
@@ -81,7 +92,8 @@ function legendHomeReady(key) {
     if (c && Date.now() - c.at < 2000) return c.ok;            // a whole-map check: once every 2 seconds is plenty
     const ok = fernPens().some(pen => pen.length >= H.size
         && pen.some(p => state.grid[p.y][p.x].type === H.prop)
-        && pen.some(p => { const t = state.grid[p.y][p.x]; return t.type === 'food' && t.foodKind === H.trough; }));
+        && (!H.trough || pen.some(p => { const t = state.grid[p.y][p.x]; return t.type === 'food' && t.foodKind === H.trough; }))
+        && (!H.pondShare || pen.filter(p => state.grid[p.y][p.x].type === 'pond').length >= H.pondShare * pen.length));
     homeCache[key] = { at: Date.now(), ok };
     return ok;
 }
