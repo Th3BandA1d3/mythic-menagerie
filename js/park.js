@@ -329,6 +329,13 @@ function handleTileInteract(x, y, opts = {}) {
             : '🥚 Incubator built! When a pen lays a rare captive-bred egg, the Keeper brings it here to keep warm.');
         if (tool === 'pengate') logMessage('🚪 Gate built! Robots can now walk in and out of this pen. Creatures stay inside.');
         if (DRESSING_TYPES.includes(tool) && !dragging) logMessage(dressingMessage(tool, x, y));
+        if (SHOPS[tool] && !dragging) {
+            const nextToPath = getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'path');
+            logMessage(!nextToPath ? `${TOOLS[tool].icon} Built! Guests only shop at a ${TOOLS[tool].name.toLowerCase()} right next to a path.`
+                : tool === 'farmstand' ? '🧺 Farm stand open! Guests buy crops from your pantry at 1.5x the sell price.'
+                : tool === 'snackcart' ? '🍦 Snack cart open! Guests love snacks, but watch out for wrappers on the path.'
+                : '🎁 Gift stand open! Happy guests buy souvenirs on the way past.');
+        }
         if (DECOR[tool] && !dragging) {
             const nearPath = decorNearPath(x, y);
             logMessage(nearPath
@@ -1497,6 +1504,41 @@ function enjoyDecor(guest) {
         }
     }
 }
+/* ----- Shops 🍦🎁🧺 -----
+   A guest walking right past a shop (next to their path square) may buy once per kind per visit. */
+function visitShops(guest) {
+    for (const n of getNeighbors(guest.x, guest.y)) {
+        const t = state.grid[n.y][n.x].type, s = SHOPS[t];
+        if (!s) continue;
+        if (!guest.shopped) guest.shopped = new Set();
+        if (guest.shopped.has(t)) continue;
+        guest.shopped.add(t);
+        if (s.minMood && guest.mood < s.minMood) continue;
+        if (Math.random() >= s.chance) continue;
+        let price, label = s.note;
+        if (t === 'farmstand') {
+            const f = state.farm, k = f && s.sells.find(c => f.pantry[c] > 0);
+            if (!k) continue;                       // nothing in the pantry to sell
+            f.pantry[k]--;
+            const q = f.quality;                    // keep the count of Fine/Prize crops honest
+            if (q) ['fine', 'prize'].forEach(lvl => { if ((q[lvl][k] || 0) > f.pantry[k]) q[lvl][k] = f.pantry[k]; });
+            price = Math.max(1, Math.round(CROPS[k].sell * s.markup));
+            label = CROPS[k].icon;
+            noteLink('farmPark');
+        } else {
+            price = Math.round(s.base + state.rating * s.perStar);
+        }
+        earnMoney(price);
+        state.shopSales = (state.shopSales || 0) + price;
+        if (s.mood) changeMood(guest, s.mood, s.note);
+        spawnFloatingText(n.x, n.y, `${label} +$${price}`, '#0ea5e9');
+        if (s.litter && Math.random() < s.litter) {
+            const tile = state.grid[guest.y][guest.x];
+            if (tile.type === 'path' && (tile.litter || 0) < LITTER_RULES.maxPerSquare) { tile.litter = (tile.litter || 0) + 1; renderTile(guest.x, guest.y); }
+        }
+    }
+}
+
 function decorNearPath(x, y) {
     const r = DECOR.range;
     for (let yy = Math.max(0, y - r); yy <= Math.min(GRID_SIZE.h - 1, y + r); yy++)
@@ -1575,6 +1617,7 @@ function updateGuests() {
         guest.bladder = Math.min(100, guest.bladder + guest.bladderRate);
         lookAtCreatures(guest);
         enjoyDecor(guest);
+        visitShops(guest);
         sniffRestrooms(guest);
 
         // Bored if nothing to see for a while
