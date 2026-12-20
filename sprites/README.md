@@ -36,3 +36,5 @@ Done so far: Gnome (special: Dig), Jackalope (special: Jump), Fairy (special: Ca
 - `style-rules.js` holds the same rules as numbers.
 - `node sprites/check-style.js /tmp/out` tests every creature and saves `lineup-cute.png` / `lineup-realistic.png`.
 - The `art-director` agent (`.claude/agents/art-director.md`) runs all of that and reports what looks out of place.
+
+People (same sheet layout, built with the shared `people/person.js` maker): Keeper (special: Feed), Fern (special: Guide). Guests next.
