@@ -201,7 +201,7 @@ function companionPicker() {
     const list = companionChoices();
     if (!list.length) {
         return `<div class="pack-row team"><span class="pic">🐾</span>
-            <div><b>Companion</b><small>One of your creatures can come along and help calm wild ones. Gnomes, Jackalopes, Fairies, Unicorns, Yetis, Frostlings and Cinder Beetles can. Fierce creatures need one. For now, it's just you.</small></div><span></span></div>`;
+            <div><b>Companion</b><small>One of your creatures can come along and help calm wild ones. Gnomes, Jackalopes, Fairies, Unicorns, Yetis, Frostlings, Cinder Beetles and Shellsprites can. Fierce creatures need one. For now, it's just you.</small></div><span></span></div>`;
     }
     if (packing.companion && !list.some(c => c.id === packing.companion)) packing.companion = null;
     const rows = list.slice(0, 8).map(c => {
