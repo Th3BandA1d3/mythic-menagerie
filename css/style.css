@@ -2085,3 +2085,77 @@ button.exp-dest.woods b { color: #234431; }
 .desert.woods .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #44704a, #2f5a36); }
 .enc-scene.woods { background: radial-gradient(ellipse at 50% 118%, #4f9a52 0 45%, transparent 46%), linear-gradient(180deg, #b8e3c0, #7cc08a); }
 .enc-actions button .art { width: 18px; height: 18px; vertical-align: -3px; }
+
+
+/* =====================================================================
+   PARK AREAS (v2.11.0): sand and forest ground, brush on land you
+   haven't cleared, a dim veil on land you haven't bought, and signposts.
+   ===================================================================== */
+.tile.t-sand { box-shadow: 0 0 0 0.7px #e6cf98; }
+.tile.t-forest { box-shadow: 0 0 0 0.7px #4f7a3c; }
+.tile.t-shore { box-shadow: 0 0 0 0.7px #d9cfa8; }
+.tile.t-sand.g0, .tile.t-sand.g1, .tile.t-sand.g2, .tile.t-sand.g3 {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.07' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.75  0 0 0 0 0.6  0 0 0 0 0.35  0 0 0 1.5 -0.65'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 160px 160px, #ecd59f;
+}
+.tile.t-forest.g0, .tile.t-forest.g1, .tile.t-forest.g2, .tile.t-forest.g3 {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.06' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12  0 0 0 0 0.25  0 0 0 0 0.08  0 0 0 1.6 -0.6'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 160px 160px, #5a8a43;
+}
+.tile.t-shore.g0, .tile.t-shore.g1, .tile.t-shore.g2, .tile.t-shore.g3 {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05' numOctaves='3' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.6  0 0 0 0 0.6  0 0 0 1.3 -0.6'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 160px 160px, #e3d9b4;
+}
+.tile.t-sand.habitat::before   { background: rgba(200, 140, 40, 0.22); }
+.tile.t-forest.habitat::before { background: rgba(20, 70, 30, 0.25); }
+.tile.t-shore.habitat::before  { background: rgba(40, 140, 170, 0.22); }
+.tile.t-sand .paving, .tile.t-forest .paving, .tile.t-shore .paving { filter: saturate(0.85); }
+
+/* Ground decorations */
+.ripple-sand { width: 14px; height: 4px; border-radius: 50%; border-top: 2px solid rgba(160,115,50,0.45); }
+.leaf { width: 7px; height: 5px; border-radius: 0 70% 0 70%; background: #c9822e; transform: rotate(25deg); opacity: 0.85; }
+.moss { width: 12px; height: 8px; border-radius: 50%; background: radial-gradient(circle, #7fbf4a, #4e8a30); opacity: 0.8; }
+.toadstool { width: 7px; height: 5px; border-radius: 6px 6px 1px 1px; background: radial-gradient(circle at 30% 40%, #fff 0 1px, transparent 1.5px), #e0483d; box-shadow: 0 3px 0 -1px #f3e6d0; }
+.shell { width: 6px; height: 6px; border-radius: 50% 50% 10% 10%; background: repeating-linear-gradient(90deg, #ffd9cc 0 1px, #f2a98f 1px 2px); }
+
+/* Brush: what covers land before you clear it */
+.cover { position: absolute; pointer-events: none; z-index: 1; }
+.cover.small { transform: scale(0.75); }
+.cover.bramble { width: 20px; height: 15px; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 30% 30%, #5ea64a, #2f6b2a); box-shadow: 6px 2px 0 -2px #3c7d33, 0 3px 0 rgba(0,0,0,0.18); }
+.cover.scrub { width: 18px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #b5a058, #7b6a2f); box-shadow: 0 3px 0 rgba(0,0,0,0.15); }
+.cover.stone { width: 14px; height: 10px; border-radius: 45% 55% 40% 50%; background: linear-gradient(160deg, #cbbfa6, #8f8168); box-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+.cover.stump { width: 16px; height: 13px; border-radius: 50% 50% 30% 30%; background: radial-gradient(ellipse at 50% 25%, #d8b27a 0 4px, #8a5a2e 5px); box-shadow: 0 3px 0 rgba(0,0,0,0.25); }
+.cover.fern { width: 18px; height: 14px; background:
+    linear-gradient(60deg, transparent 40%, #3f8f3a 40% 60%, transparent 60%),
+    linear-gradient(120deg, transparent 40%, #4aa144 40% 60%, transparent 60%),
+    linear-gradient(90deg, transparent 42%, #357d31 42% 58%, transparent 58%); }
+.cover.boulder { width: 18px; height: 14px; border-radius: 45% 55% 40% 50%; background: linear-gradient(180deg, #ffffff 0 35%, #8d98a8 36%, #6c7686); box-shadow: 0 3px 0 rgba(0,0,0,0.2); }
+.cover.ash { width: 18px; height: 11px; border-radius: 50% 50% 35% 35%; background: radial-gradient(circle at 50% 30%, #8a8078, #4a423d); box-shadow: 0 0 6px rgba(255,110,40,0.35); }
+.cover.drift { width: 22px; height: 6px; border-radius: 4px; background: linear-gradient(180deg, #c9a77c, #8b6b47); transform: rotate(-15deg); box-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+.cover.kelp { width: 14px; height: 9px; border-radius: 50%; background: radial-gradient(circle, #5b8a4a, #2f5a35); }
+
+/* Land you don't own yet: a dim veil (taps still work, to show the deed) */
+.tile.locked::after { content: ''; position: absolute; inset: 0; background: rgba(24, 30, 48, 0.5); pointer-events: none; z-index: 2; }
+.tile.has-sign { z-index: 3; }
+.area-sign {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    z-index: 4; white-space: nowrap; pointer-events: none;
+    background: #fff8e6; color: #3b2a1a; border: 2px solid #8a5a2e; border-radius: 10px;
+    padding: 3px 8px; font-size: 11px; line-height: 1.25; text-align: center;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.25);
+}
+.area-sign b { display: block; font-size: 12px; }
+
+/* The area card */
+#area-card .area-hero { font-size: 44px; width: 80px; height: 80px; margin: 0 auto 6px; border-radius: 20px; display: grid; place-items: center; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.12); background: #7dd06b; }
+#area-card .area-hero.t-sand { background: #ecd59f; }
+#area-card .area-hero.t-forest { background: #5a8a43; }
+#area-card .area-hero.t-snow { background: #e8f0f8; }
+#area-card .area-hero.t-ember { background: #6e3f2f; }
+#area-card .area-hero.t-shore { background: #9fd3e0; }
+#area-card .area-good { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+#area-card p { font-size: 14px; line-height: 1.45; margin: 8px 0; }
+#area-card .area-need { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0 10px; }
+#area-card .area-need span { background: rgba(0,0,0,0.06); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+#area-card .area-need span.ok { background: #d6f5df; color: #17703a; }
+#area-card .big-btn[disabled] { opacity: 0.55; filter: grayscale(0.6); }
+#area-card .area-dust { margin-top: 8px; font-size: 13px; color: #7c5cff; font-weight: 700; }
+#area-card .area-close { margin-top: 10px; background: none; border: none; color: var(--muted); font-size: 14px; text-decoration: underline; }
+#goal-list .goal[onclick] { cursor: pointer; }

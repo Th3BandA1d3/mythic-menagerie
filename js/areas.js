@@ -1,0 +1,205 @@
+/* =========================================================================
+   PARK AREAS (v2.11.0)
+   The park no longer grows all at once. The map is always full size, but
+   only Greenhollow Meadow is yours at the start. Every other area takes
+   two steps:
+     1. Buy the deed (needs enough ⭐ stars, and an area next to it you own).
+     2. Clear the brush, rocks, stumps or ash. Each square costs a little
+        money, and sometimes turns up ✨ stardust.
+   Then it's ordinary ground: lay paths, pens and a restroom like anywhere else.
+
+   An area's state is saved in state.areas: missing = locked,
+   'owned' = deed bought (brush still there), 'cleared' = no brush left.
+   Uncleared squares have the tile type 'brush'. Brush blocks building and
+   walking, and a pen that touches it isn't closed (just like the old map edge).
+   ========================================================================= */
+
+// Which area a square belongs to (the layout is drawn in AREAS, js/data.js)
+function areaOf(x, y) {
+    if (x < SMALL_MAP.w) {
+        if (y < SMALL_MAP.h) return 'greenhollow';
+        if (y < BIG_MAP.h) return x < 10 ? 'sandy' : 'grove';
+        return 'wildmeadow';
+    }
+    if (y >= BIG_MAP.h) return 'saltglass';
+    const border = 10 + (tileHash(x, 99) % 3) - 1;      // the same wiggly snow/ember line as always (9, 10 or 11)
+    return y <= border ? 'frostpeak' : 'cinder';
+}
+
+function newAreas() { return { greenhollow: 'cleared' }; }
+function areaOwned(key) { return !!state.areas[key]; }
+function areaOwnedAt(x, y) { return areaOwned(areaOf(x, y)); }
+// Do you own any land past the starting meadow? (Meatmelons need it)
+function ownsNewLand() { return Object.keys(state.areas).some(k => k !== 'greenhollow'); }
+
+// Every square of an area, as {x, y}
+function areaSquares(key) {
+    const out = [];
+    for (let y = 0; y < GRID_SIZE.h; y++) for (let x = 0; x < GRID_SIZE.w; x++) if (areaOf(x, y) === key) out.push({ x, y });
+    return out;
+}
+function brushLeft(key) { return areaSquares(key).filter(p => state.grid[p.y][p.x].type === 'brush').length; }
+// The price of clearing one square: the area's clearing budget shared out over its squares
+function clearCostPer(key) { return Math.max(5, Math.round(AREAS[key].clear / areaSquares(key).length)); }
+
+// Can this deed be bought right now? Returns '' if yes, or the reason why not.
+function deedProblem(key) {
+    const a = AREAS[key];
+    if (areaOwned(key)) return 'owned';
+    if (!a.next.some(areaOwned)) return `Buy ${a.next.map(k => AREAS[k].name).join(' or ')} first`;
+    if (state.rating < a.stars) return `Needs ⭐ ${a.stars.toFixed(1)} (now ⭐ ${state.rating.toFixed(1)})`;
+    if (state.money < a.deed) return `Needs $${a.deed.toLocaleString()}`;
+    return '';
+}
+
+// The next area worth working toward: the cheapest one you could buy next
+function nextArea() {
+    return AREA_ORDER.find(k => !areaOwned(k) && AREAS[k].next.some(areaOwned)) || null;
+}
+
+function buyDeed(key) {
+    const problem = deedProblem(key);
+    if (problem) { playSound('error'); logMessage(`🔒 ${AREAS[key].name}: ${problem}.`); return; }
+    const a = AREAS[key];
+    state.money -= a.deed;
+    state.areas[key] = 'owned';
+    playSound('unlock');
+    setTimeout(() => playSound('creature'), 450);
+    logMessage(`📜 You bought ${a.icon} ${a.name}! Clear the brush to use it: tap a square, or Clear all.`);
+    renderGrid();
+    checkCreatureUnlocks();
+    updateGoalPill();
+    updateUI();
+    openAreaCard(key);
+    lookAtArea(key);
+    saveGame(false);
+}
+
+// Clear one square of brush. Returns true if it was cleared.
+function clearBrush(x, y, quiet = false) {
+    const tile = state.grid[y][x];
+    const key = areaOf(x, y);
+    if (tile.type !== 'brush' || !areaOwned(key)) return false;
+    const cost = clearCostPer(key);
+    if (state.money < cost) {
+        if (!quiet) { spawnFloatingText(x, y, 'Need $' + cost, '#ef4444'); playSound('error'); }
+        return false;
+    }
+    state.money -= cost;
+    tile.type = 'grass';
+    if (Math.random() < AREA_CLEARING.stardustChance) {
+        state.stardust = (state.stardust || 0) + 1;
+        spawnFloatingText(x, y, '✨ Stardust!', '#a78bfa');
+        if (!quiet) logMessage(`✨ You found stardust while clearing! (${state.stardust} so far)`);
+    } else if (!quiet) {
+        spawnFloatingText(x, y, `-$${cost}`, '#94a3b8');
+    }
+    if (!quiet) {
+        playSound('clear');
+        renderAround(x, y);
+        recheckAllEnclosures();
+        areaClearedCheck(key);
+        renderTile(AREAS[key].sign.x, AREAS[key].sign.y);     // the signpost counts what's left
+        refreshAreaCard();
+        updateUI();
+    }
+    return true;
+}
+
+// Clear every square you can afford in one go
+function clearAllBrush(key) {
+    const before = state.stardust || 0;
+    let n = 0;
+    for (const p of areaSquares(key)) {
+        if (state.grid[p.y][p.x].type === 'brush' && clearBrush(p.x, p.y, true)) n++;
+    }
+    if (!n) { playSound('error'); logMessage(`🧹 Not enough money to clear any of ${AREAS[key].name} ($${clearCostPer(key)} a square).`); return; }
+    const found = (state.stardust || 0) - before;
+    playSound('clear');
+    logMessage(`🧹 Cleared ${n} squares of ${AREAS[key].name}` + (found ? `, and found ✨ ${found} stardust!` : '.'));
+    renderGrid();
+    recheckAllEnclosures();
+    areaClearedCheck(key);
+    updateUI();
+    openAreaCard(key);
+    saveGame(false);
+}
+
+function areaClearedCheck(key) {
+    if (state.areas[key] !== 'owned' || brushLeft(key) > 0) return;
+    state.areas[key] = 'cleared';
+    playSound('unlock');
+    logMessage(`🎉 ${AREAS[key].icon} ${AREAS[key].name} is all clear! Lay a path to it, then build pens.`);
+}
+
+// Glide the camera to the middle of an area
+function lookAtArea(key) {
+    const sq = areaSquares(key);
+    const cx = sq.reduce((s, p) => s + p.x, 0) / sq.length, cy = sq.reduce((s, p) => s + p.y, 0) / sq.length;
+    const r = viewportRect();
+    glideView(r.width / 2 - (cx + 0.5) * TILE * view.scale, r.height / 2 - (cy + 0.5) * TILE * view.scale);
+}
+
+/* ----- The area card (a pop-up you get by tapping an area or the goal pill) ----- */
+let areaCardKey = null;
+function openAreaCard(key) {
+    areaCardKey = key;
+    const a = AREAS[key];
+    const state_ = state.areas[key];
+    let body;
+    if (!state_) {
+        const problem = deedProblem(key);
+        body = `<div class="area-need">
+                <span class="${state.rating >= a.stars ? 'ok' : ''}">⭐ ${a.stars.toFixed(1)} park</span>
+                <span class="${state.money >= a.deed ? 'ok' : ''}">📜 Deed $${a.deed.toLocaleString()}</span>
+                <span>🧹 Clearing about $${a.clear.toLocaleString()}</span></div>
+            <button class="big-btn" ${problem ? 'disabled' : ''} onclick="buyDeed('${key}')">${problem || `Buy the deed ($${a.deed.toLocaleString()})`}</button>`;
+    } else if (state_ === 'owned') {
+        const left = brushLeft(key), per = clearCostPer(key);
+        body = `<p>${left} squares still covered in ${a.cover}. Tap a square to clear it ($${per} each),
+                or drag across it with 🧹 Clear.</p>
+            <button class="big-btn" onclick="clearAllBrush('${key}')">🧹 Clear all ($${(left * per).toLocaleString()})</button>`;
+    } else {
+        body = `<p>All clear! Connect a path, add a restroom, and build pens for ${a.good}.</p>`;
+    }
+    $('area-card').innerHTML = `
+        <div class="area-hero t-${a.terrain}">${a.icon}</div>
+        <h2>${a.name}</h2>
+        <div class="area-good">${GROUND_NAMES[a.terrain] || ''} ground · Good for ${a.good}</div>
+        ${body}
+        ${state.stardust ? `<div class="area-dust">✨ Stardust found: ${state.stardust}</div>` : ''}
+        <button class="area-close" onclick="closeAreaCard()">Close</button>`;
+    $('land-modal').classList.add('show');
+}
+function closeAreaCard() { $('land-modal').classList.remove('show'); areaCardKey = null; }
+function refreshAreaCard() { if (areaCardKey && $('land-modal').classList.contains('show')) openAreaCard(areaCardKey); }
+
+// Turn an old save's map into the new layout. Squares the park doesn't own become brush.
+function coverUnownedLand() {
+    for (let y = 0; y < GRID_SIZE.h; y++) for (let x = 0; x < GRID_SIZE.w; x++) {
+        const t = state.grid[y][x];
+        if (!areaOwnedAt(x, y) && t.type !== 'brush') { t.type = 'brush'; t.foodLevel = 0; }
+    }
+}
+
+// The signpost drawn on a locked or uncleared area
+function areaSign(x, y) {
+    const key = areaOf(x, y);
+    const a = AREAS[key];
+    if (a.sign.x !== x || a.sign.y !== y || state.areas[key] === 'cleared') return '';
+    const what = areaOwned(key) ? `🧹 ${brushLeft(key)} to clear` : `⭐ ${a.stars.toFixed(1)} · $${(a.deed / 1000)}k`;
+    return `<span class="area-sign"><b>${a.icon} ${a.name}</b>${what}</span>`;
+}
+
+/* ----- Dev tool: own and clear every area ----- */
+function devOpenAllLand() {
+    AREA_ORDER.forEach(k => { state.areas[k] = 'cleared'; });
+    for (let y = 0; y < GRID_SIZE.h; y++) for (let x = 0; x < GRID_SIZE.w; x++) {
+        if (state.grid[y][x].type === 'brush') state.grid[y][x].type = 'grass';
+    }
+    renderGrid();
+    recheckAllEnclosures();
+    checkCreatureUnlocks();
+    updateGoalPill();
+    devDone('Every area owned and cleared');
+}

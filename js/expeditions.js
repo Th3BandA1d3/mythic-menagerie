@@ -492,7 +492,7 @@ function placeCaught(x, y) {
     const tile = state.grid[y][x];
     const wild = state.carrier[0];
     const def = CREATURES.find(c => c.name === wild.species);
-    if (['fence', 'pengate', 'tent', 'restroom', 'entrance', 'broken', 'incubator', 'cottage'].includes(tile.type)) {
+    if (['fence', 'pengate', 'tent', 'restroom', 'entrance', 'broken', 'incubator', 'cottage', 'brush'].includes(tile.type)) {
         spawnFloatingText(x, y, 'Blocked!', '#ef4444');
         playSound('error');
         return;
@@ -545,7 +545,10 @@ function goalPillTap() {
         else openExpedition();
         return;
     }
-    toggleParkModal(true);
+    // The pill shows the next park area: tap it for that area's card
+    const key = AREA_ORDER.find(k => state.areas[k] === 'owned') || nextArea();
+    if (key) openAreaCard(key);
+    else toggleParkModal(true);
 }
 
 /* ----- Dev tools for expeditions ----- */

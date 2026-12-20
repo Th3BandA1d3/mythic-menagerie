@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.10.1">
+    <link rel="stylesheet" href="css/style.css?v=2.11.0">
 </head>
 <body>
 
@@ -1086,8 +1086,8 @@
         <div class="help-page" id="help-goals">
             <ul>
                 <li><span class="e">🔒</span><div>New creatures <b>unlock</b> as your ⭐ rating and total guests grow. Once unlocked, they stay unlocked.</div></li>
-                <li><span class="e">🗺️</span><div>Reach <b>⭐ 3.5 and $20,000</b> at the same time to unlock new land with ❄️ snow, 🔥 embers, and new creatures!</div></li>
-                <li><span class="e">🐉</span><div>The <b>Dragon</b> is the last and rarest creature. It unlocks after the new land, at <b>⭐ 4.0 and 600 guests</b>.</div></li>
+                <li><span class="e">🗺️</span><div>Your park grows one <b>area</b> at a time: 🏜️ Sandy Hollow at ⭐ 2.0, 🍄 Mossglen Grove at ⭐ 2.5, 🌾 Wild Meadow and ❄️ Frostpeak at ⭐ 3.0, 🔥 Cinder Flats at ⭐ 3.5, 🌊 Saltglass Shore at ⭐ 4.0. Tap the dim land (or the 🗺️ goal pill) to buy its deed, then tap squares to clear the brush. Clearing sometimes turns up ✨ stardust.</div></li>
+                <li><span class="e">🐉</span><div>The <b>Dragon</b> is the last and rarest creature. It needs the Cinder Flats, <b>⭐ 4.0 and 600 guests</b>.</div></li>
                 <li><span class="e">📋</span><div>Tap 💾 any time to see your goals and how close you are.</div></li>
             </ul>
         </div>
@@ -1145,7 +1145,7 @@
         <div class="dev-row">
             <button onclick="devUnlockCreatures()">All creatures</button>
             <button onclick="devUnlockRobots()">Robots</button>
-            <button onclick="devUnlockLand()">New land</button>
+            <button onclick="devUnlockLand()">All land</button>
             <button onclick="devGuests(100)">+100 guests</button>
         </div>
         <div class="dev-note" id="dev-unlock-log"></div>
@@ -1270,18 +1270,9 @@
     </div>
 </div>
 
-<!-- ===== New land celebration ===== -->
-<div id="land-modal">
-    <div class="card" style="text-align:center">
-        <div class="land-hero"><svg class="art"><use href="#art-yeti"/></svg><svg class="art"><use href="#art-imp"/></svg><svg class="art"><use href="#art-centaur"/></svg></div>
-        <h2>New land discovered!</h2>
-        <div style="font-size:14px;color:var(--muted);line-height:1.5">Your park is famous! It just grew into
-            <b>❄️ Frostpeak</b>, the <b>🔥 Cinder Flats</b> and the <b>🌾 Wild Meadow</b>.<br>
-            New creatures want to move in: <b>Yetis</b> love snow, <b>Imps</b> love hot embers,
-            and <b>Centaurs</b> need a big meadow pen.<br><br>
-            And somewhere beyond the hills... a <b>Dragon</b> waits for a ⭐ 4.0 park with 600 visitors.</div>
-        <button class="big-btn" onclick="closeLandModal()">Let's explore! 🗺️</button>
-    </div>
+<!-- ===== Park area card: buy a deed, clear the brush (filled in by openAreaCard in js/areas.js) ===== -->
+<div id="land-modal" onclick="if (event.target === this) closeAreaCard()">
+    <div class="card" id="area-card" style="text-align:center"></div>
 </div>
 
 <!-- ===== Robot panel: give each robot its own job ===== -->
@@ -1327,18 +1318,19 @@
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
-<script src="js/data.js?v=2.10.1"></script>
+<script src="js/data.js?v=2.11.0"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.10.1"></script>
-<script src="js/draw.js?v=2.10.1"></script>
-<script src="js/park.js?v=2.10.1"></script>
-<script src="js/expeditions.js?v=2.10.1"></script>
-<script src="js/wildlands.js?v=2.10.1"></script>
-<script src="js/homestead.js?v=2.10.1"></script>
-<script src="js/journal.js?v=2.10.1"></script>
-<script src="js/ui.js?v=2.10.1"></script>
+<script src="js/core.js?v=2.11.0"></script>
+<script src="js/draw.js?v=2.11.0"></script>
+<script src="js/park.js?v=2.11.0"></script>
+<script src="js/areas.js?v=2.11.0"></script>
+<script src="js/expeditions.js?v=2.11.0"></script>
+<script src="js/wildlands.js?v=2.11.0"></script>
+<script src="js/homestead.js?v=2.11.0"></script>
+<script src="js/journal.js?v=2.11.0"></script>
+<script src="js/ui.js?v=2.11.0"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

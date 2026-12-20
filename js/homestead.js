@@ -151,14 +151,14 @@ function cropUnlocked(key) {
     const c = CROPS[key];
     if (!inSeason(key)) return false;
     if (c.fromHive || c.cooked) return false;                  // honey and cooked food aren't planted
-    if (c.needsLand && !state.mapExpanded) return false;
+    if (c.needsLand && !ownsNewLand()) return false;
     if (c.explorerRank && explorerRank() < c.explorerRank) return false;
     return true;
 }
 // Why a seed is locked, in a few words (for the seed button)
 function cropLockReason(key) {
     const c = CROPS[key];
-    if (c.needsLand && !state.mapExpanded) return 'New land';
+    if (c.needsLand && !ownsNewLand()) return 'New land';
     if (c.explorerRank && explorerRank() < c.explorerRank) return `Explorer rank ${c.explorerRank}`;
     if (!inSeason(key)) return seasonNames(c.seasons);
     return '';
@@ -462,8 +462,8 @@ function fmtTime(sec) {
 function chooseSeed(key) {
     if (!cropUnlocked(key)) {
         const c = CROPS[key];
-        farmToast(c.needsLand && !state.mapExpanded
-            ? `🔒 ${c.name} grow in the new land. Reach the land goal first!`
+        farmToast(c.needsLand && !ownsNewLand()
+            ? `🔒 ${c.name} need richer soil. Buy a new park area first (tap the 🗺️ goal on the park)!`
             : !inSeason(key) ? `${seasonOf().icon} It's ${seasonOf().name}. ${c.name} can only be planted in ${seasonNames(c.seasons)}.`
             : `🔒 ${c.name} seeds come home with you at Explorer rank ${c.explorerRank}. Keep exploring!`);
         playSound('error');

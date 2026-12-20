@@ -270,7 +270,7 @@ function devGuests(n) {
 function devUnlockCreatures() {
     CREATURES.forEach(def => state.unlockedCreatures.add(def.name));
     updateCreatureButtons();
-    devDone(state.mapExpanded ? 'All creatures unlocked' : 'All creatures unlocked (unlock the new land for snow and embers)');
+    devDone(ownsNewLand() ? 'All creatures unlocked' : 'All creatures unlocked (buy land for snow, embers, sand and forest)');
 }
 
 function devUnlockRobots() {
@@ -282,10 +282,7 @@ function devUnlockRobots() {
 }
 
 function devUnlockLand() {
-    if (state.mapExpanded) { devDone('The new land is already open'); return; }
-    toggleDevMenu(false);
-    expandMap();      // shows the "New land discovered!" window
-    devDone();
+    devOpenAllLand();      // see js/areas.js
 }
 
 function devSpeed(speed) {

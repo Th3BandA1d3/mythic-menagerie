@@ -94,6 +94,12 @@ function handleTileInteract(x, y, opts = {}) {
     const tile = state.grid[y][x];
     if (transfer && transfer.step === 'pick' && !dragging) { chooseTransferSpot(x, y); return; }
     if (placingCatch && !dragging) { placeCaught(x, y); return; }
+    // BRUSH: land you haven't bought shows its deed; land you own gets cleared (drag with Clear to clear lots)
+    if (tile.type === 'brush') {
+        if (!areaOwnedAt(x, y)) { if (!dragging) openAreaCard(areaOf(x, y)); }
+        else if (!dragging || state.selectedTool === 'clear') clearBrush(x, y);
+        return;
+    }
     if (tile.type === 'tent') {
         if (!dragging) openExpedition();
         return;
@@ -453,7 +459,7 @@ function updateUnlockTrackerUI() {
 }
 
 /* =========================================================================
-   CREATURE UNLOCKS & THE NEW LAND
+   CREATURE UNLOCKS & PARK AREAS
    Each creature has an "unlock" rule. Every second we check the rules;
    once a creature unlocks it stays unlocked, even if your rating dips.
    ========================================================================= */
@@ -464,7 +470,7 @@ function requirementMet(rule) {
     if (!rule) return true;
     if (rule.caught) return catchesOf(rule.caught) >= (rule.count || 1);
     if (rule.firstCatch) return state.caughtSpecies.size > 0;
-    if (rule.land && !state.mapExpanded) return false;
+    if (rule.area && !areaOwned(rule.area)) return false;
     if (rule.stars && state.rating < rule.stars) return false;
     if (rule.guests && state.totalGuests < rule.guests) return false;
     return true;
@@ -475,10 +481,8 @@ function requirementText(def, withProgress = false) {
     const r = def.unlock || {};
     if (r.caught) return `catching ${r.count || 1} wild ${r.caught}s (🧭 Wildlands Trailhead)` + (withProgress ? ` (${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1} so far)` : '');
     if (r.firstCatch) return 'your first creature from the Wildlands (🧭 Trailhead)';
-    const finale = r.land && (r.stars || r.guests);      // the Dragon: new land AND more
-    if (r.land && !finale) return `🗺️ the new land (⭐ ${LAND_GOAL.stars} and $${LAND_GOAL.money.toLocaleString()})`;
     const parts = [];
-    if (finale) parts.push('🗺️ the new land');
+    if (r.area) parts.push(`${AREAS[r.area].icon} owning ${AREAS[r.area].name}`);
     if (r.stars) parts.push(`⭐ ${r.stars.toFixed(1)}`);
     if (r.guests) parts.push(`${r.guests} guests`);
     let text = parts.join(' and ');
@@ -495,10 +499,8 @@ function checkCreatureUnlocks() {
     CREATURES.forEach(def => {
         if (state.unlockedCreatures.has(def.name) || !requirementMet(def.unlock)) return;
         state.unlockedCreatures.add(def.name);
-        if (!def.unlock.land || def.unlock.stars) {   // new-land creatures get the land celebration instead (the Dragon still gets its own)
-            playSound('unlock');
-            logMessage(`🔓 New creature unlocked: ${def.emoji} ${def.name}! It needs a pen of ${def.minPen}+ squares.`);
-        }
+        playSound('unlock');
+        logMessage(`🔓 New creature unlocked: ${def.emoji} ${def.name}! It needs a pen of ${def.minPen}+ squares.`);
         updateCreatureButtons();
     });
 }
@@ -514,45 +516,14 @@ function updateCreatureButtons() {
         btn.querySelector('.price').textContent = !locked ? `$${def.cost.toLocaleString()}`
             : r.caught ? `🧭 ${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1}`
             : r.firstCatch ? '🧭 Explore'
-            : r.land && (!r.stars || !state.mapExpanded) ? '🗺️ New land'
+            : r.area && !areaOwned(r.area) ? `${AREAS[r.area].icon} Land`
             : `⭐ ${r.stars.toFixed(1)}`;
     });
 }
 
-function landGoalProgress() {
-    return {
-        stars: state.rating >= LAND_GOAL.stars,
-        money: state.money >= LAND_GOAL.money
-    };
-}
-
+// Called every tick: keeps the goal pill (and an open area card) up to date
 function checkLandGoal() {
     updateGoalPill();
-    if (state.mapExpanded) return;
-    const p = landGoalProgress();
-    if (p.stars && p.money) expandMap();
-}
-
-// The park grows! Old squares keep everything; new land appears to the right and below.
-function expandMap() {
-    state.mapExpanded = true;
-    buildGrid(BIG_MAP);
-    renderGrid();
-    recheckAllEnclosures();
-    checkCreatureUnlocks();
-    updateGoalPill();
-    playSound('unlock');
-    setTimeout(() => playSound('creature'), 450);
-    view.minScale = Math.min(0.5, fitScale());   // let you zoom out far enough to see it all
-    fitView();
-    $('land-modal').classList.add('show');
-    saveGame(false);
-}
-
-function closeLandModal() {
-    $('land-modal').classList.remove('show');
-    setTool('Imp');
-    logMessage('🔥 Imps love embers! Build a pen in the Cinder Flats (bottom right).');
 }
 
 // The little pill at the top-left of the map: progress toward the new land
@@ -566,11 +537,16 @@ function updateGoalPill() {
         pill.classList.add('show');
         return;
     }
-    if (state.mapExpanded) { pill.classList.remove('show'); return; }
-    const p = landGoalProgress();
-    const money = state.money >= 1000 ? `$${(state.money / 1000).toFixed(1)}k` : `$${state.money}`;
-    const html = `🗺️ <span class="${p.stars ? 'ok' : 'no'}">⭐ ${state.rating.toFixed(1)}/${LAND_GOAL.stars}</span>`
-        + ` · <span class="${p.money ? 'ok' : 'no'}">${money}/$${LAND_GOAL.money / 1000}k</span>`;
+    // Next land to buy: "🏜️ ⭐ 1.6/2.0 · $1.2k/$3k", or a nudge to clear land you've bought
+    const owned = AREA_ORDER.find(k => state.areas[k] === 'owned');
+    const key = owned || nextArea();
+    if (!key) { pill.classList.remove('show'); return; }
+    const a = AREAS[key];
+    const k = n => n >= 1000 ? `$${(n / 1000).toFixed(n % 1000 && n < 10000 ? 1 : 0)}k` : `$${Math.floor(n)}`;
+    const html = owned ? `${a.icon} 🧹 Clear ${a.name}`
+        : !deedProblem(key) ? `${a.icon} <span class="ok">${a.name} is for sale!</span>`
+        : `${a.icon} <span class="${state.rating >= a.stars ? 'ok' : 'no'}">⭐ ${state.rating.toFixed(1)}/${a.stars.toFixed(1)}</span>`
+          + ` · <span class="${state.money >= a.deed ? 'ok' : 'no'}">${k(state.money)}/${k(a.deed)}</span>`;
     if (pill.innerHTML !== html) pill.innerHTML = html;
     pill.classList.add('show');
 }
@@ -578,19 +554,24 @@ function updateGoalPill() {
 // The Goals list in the Park menu
 function renderGoals() {
     const rows = [];
-    if (!state.mapExpanded) {
-        const p = landGoalProgress();
-        rows.push(`<div class="goal"><span class="e">🗺️</span><div><b>Unlock the new land</b>
-            <span class="${p.stars ? 'ok' : ''}">⭐ ${state.rating.toFixed(1)} / ${LAND_GOAL.stars}</span> ·
-            <span class="${p.money ? 'ok' : ''}">$${state.money.toLocaleString()} / $${LAND_GOAL.money.toLocaleString()}</span></div></div>`);
-    } else {
-        rows.push(`<div class="goal done"><span class="e">🗺️</span><div><b>New land unlocked</b>❄️ Frostpeak · 🔥 Cinder Flats · 🌾 Wild Meadow</div></div>`);
-    }
+    AREA_ORDER.forEach(key => {
+        const a = AREAS[key];
+        const st = state.areas[key];
+        if (st === 'cleared') {
+            rows.push(`<div class="goal done" onclick="openAreaCard('${key}')"><span class="e">${a.icon}</span><div><b>${a.name}</b>Yours, and all clear</div></div>`);
+        } else if (st === 'owned') {
+            rows.push(`<div class="goal" onclick="openAreaCard('${key}')"><span class="e">${a.icon}</span><div><b>${a.name}</b>Yours! ${brushLeft(key)} squares left to clear</div></div>`);
+        } else {
+            rows.push(`<div class="goal" onclick="openAreaCard('${key}')"><span class="e">${a.icon}</span><div><b>Buy ${a.name}</b>
+                <span class="${state.rating >= a.stars ? 'ok' : ''}">⭐ ${state.rating.toFixed(1)} / ${a.stars.toFixed(1)}</span> ·
+                <span class="${state.money >= a.deed ? 'ok' : ''}">$${state.money.toLocaleString()} / $${a.deed.toLocaleString()}</span></div></div>`);
+        }
+    });
     if (!state.workerUnlocked) {
         rows.push(`<div class="goal"><span class="e">${art('robot')}</span><div><b>Unlock Robot Workers</b>Still need to ${robotGoalsMissing().join(' and ')}</div></div>`);
     }
     CREATURES.forEach(def => {
-        if (state.unlockedCreatures.has(def.name) || !def.unlock || (def.unlock.land && !def.unlock.stars)) return;
+        if (state.unlockedCreatures.has(def.name) || !def.unlock) return;
         rows.push(`<div class="goal"><span class="e">${art(def.art)}</span><div><b>${def.name}</b>Unlocks with ${requirementText(def, true)}</div></div>`);
     });
     $('goal-list').innerHTML = rows.join('');
@@ -618,6 +599,7 @@ function penFrom(x, y) {
         if (curr.x === 0 || curr.x === GRID_SIZE.w - 1 || curr.y === 0 || curr.y === GRID_SIZE.h - 1) {
             touchesEdge = true;
         }
+        if (state.grid[curr.y][curr.x].type === 'brush') touchesEdge = true;   // brush and unbought land leak, like the map edge
 
         areaTiles.push(curr);
         if (areaTiles.length > MAX_ENCLOSURE_SIZE) {
@@ -741,7 +723,7 @@ function updateCreatures() {
         const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
             const t = state.grid[pos.y][pos.x].type;
             if (creature.isEnclosed) return t === 'grass' || t === 'food';
-            return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond' && t !== 'cottage';   // a broken fence is a gap they CAN walk through
+            return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush';   // a broken fence is a gap they CAN walk through
         });
 
         if (neighbors.length > 0) {
@@ -911,7 +893,7 @@ function updateWorkers() {
    same "breadth-first search" idea guests use (see stepToward). */
 function robotCanEnter(x, y) {
     const t = state.grid[y][x].type;
-    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator' && t !== 'pond' && t !== 'cottage';      // gates, paths, grass, food and broken fences are fine
+    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush';      // gates, paths, grass, food and broken fences are fine
 }
 
 // Returns 'here' if the robot is already at a goal square, the next {x, y} step, or null if no route.
@@ -1898,7 +1880,7 @@ let keeper = null;
 function keeperCanEnter(x, y) {
     if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return false;
     const t = state.grid[y][x].type;
-    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator' && t !== 'pond' && t !== 'cottage';
+    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush';
 }
 
 // Shortest list of squares from the Keeper to any square where isGoal(x, y) is true.
