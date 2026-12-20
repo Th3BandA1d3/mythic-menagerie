@@ -38,7 +38,7 @@ const server = http.createServer((req, res) => {
             const g = s.querySelector(':scope > g');           // the creature (the shadow is an ellipse, effects come after)
             const b = g.getBBox();
             s.remove();
-            return { height: +b.height.toFixed(1), bottom: +(b.y + b.height).toFixed(1) };
+            return { height: +b.height.toFixed(1), width: +b.width.toFixed(1), bottom: +(b.y + b.height).toFixed(1) };
         };
         Object.keys(RIGS).forEach(key => {
             const rig = RIGS[key];
@@ -67,7 +67,9 @@ const server = http.createServer((req, res) => {
                 const dir = { front: 'Down', side: 'Left', back: 'Up' }[v];
                 const m = measure(key, dir);
                 sizes[v] = m;
-                if (m.height < rules.height[0] || m.height > rules.height[1]) warnings.push(`${v}: ${m.height} units tall, the set uses ${rules.height.join('-')}`);
+                // size = the longer side, so wide-and-low creatures (beetles) are measured fairly against tall ones
+                const size = Math.max(m.height, m.width);
+                if (size < rules.height[0] || size > rules.height[1]) warnings.push(`${v}: ${size} units at its longest side, the set uses ${rules.height.join('-')}`);
                 if (m.bottom < rules.feetY[0] || m.bottom > rules.feetY[1]) warnings.push(`${v}: feet at y ${m.bottom}, the set uses ${rules.feetY.join('-')}`);
             });
             results.push({ key, style, errors, warnings, sizes });

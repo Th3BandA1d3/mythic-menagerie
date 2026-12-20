@@ -5,11 +5,11 @@ const STYLE_RULES = {
         outlines: ['#2b2140'],
         stroke: [2, 2.5],              // allowed outline widths (min, max)
         fillPrefix: 'url(#v-',          // shaded colors come from index.html
-        height: [48, 62],               // how tall the Idle pose is, in 64-grid units
+        height: [48, 62],               // the Idle pose's longer side (height, or width for low wide creatures), in 64-grid units
         feetY: [58, 63],                // where the lowest point sits
     },
     realistic: {
-        outlines: ['#3a2416', '#2c1d18', '#3a2238', '#2c2416'],   // add a new warm dark here when a creature needs one
+        outlines: ['#3a2416', '#2c1d18', '#3a2238', '#2c2416', '#1f3550', '#2a1712'],   // add a new warm dark here when a creature needs one
         stroke: [1.4, 1.9],
         fillPrefix: 'url(#r-',
         height: [48, 62],

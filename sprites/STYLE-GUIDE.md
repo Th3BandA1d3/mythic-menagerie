@@ -16,14 +16,14 @@ The `art-director` agent (`.claude/agents/art-director.md`) uses this file, `sty
 | Proportions | Chibi: the head is about **40-50%** of the height. Short, stubby limbs or none |
 | Eyes | Solid dark dots (`r` 1.8-2.7), at most one small white shine. Blinks are a curved line |
 | Faces | Pink cheek circles (`#ff9fb0`, opacity .6) on anything with a face |
-| Size in frame | Adult fills about **50-60 units** tall of the 64-unit grid, feet on **y 59-62** |
+| Size in frame | Adult fills about **50-60 units** of the 64-unit grid on its longer side (tall creatures by height, low wide ones like beetles by width), feet on **y 59-62** |
 | Shapes | Round, simple, chunky: circles, ellipses, soft paths. No thin spiky details |
 
 ## 2. Realistic (the unlockable look)
 
 | Thing | Rule |
 |---|---|
-| Outline | A **warm dark** that suits the creature (`#3a2416` fur, `#2c1d18` gnome, `#3a2238` fairy, `#2c2416` dryad...), width **1.5-1.8** |
+| Outline | A **warm dark** that suits the creature (`#3a2416` fur, `#2c1d18` gnome, `#3a2238` fairy, `#2c2416` dryad, `#1f3550` ice, `#2a1712` lava...), width **1.5-1.8** |
 | Colors | Soft gradients `url(#r-xxxx)` defined in `RIG_DEFS`: light on top, dark underneath. Reuse existing ones (`r-fur`, `r-skin`, `r-cream`, `r-leaf`...) before adding new ones |
 | Shading | Add texture lines: fur strokes, cloth folds, bark lines, beard strands (thin, `.7-1` wide, a darker shade of the base color) and one soft white highlight on the top edge |
 | Proportions | Still a little cute, but natural: head about **25-35%** of the height. Real joints: legs, paws, arms, hands, long hare feet |
