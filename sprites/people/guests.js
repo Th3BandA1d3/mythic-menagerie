@@ -1,11 +1,12 @@
 /* =====================================================================
    GUESTS  (cute + realistic, 4 directions)
    Park visitors, built with the same person maker as the Keeper and Fern.
-   The game gives every guest random skin, hair, shirt (+ --sleeve, --sleeve-far) and hat colors, so
+   The game gives every guest random skin, hair, shirt (+ --sleeve, --sleeve-far) and hat (--hat) colors, so
    those paints are written as var(--skin, default): the sheet uses the
    default color, and the game can swap in its own.
      guest-a: short hair      special: Cheer (jumps with arms up, hearts)
      guest-b: long hair       special: Photo (snaps a picture, flash!)
+     guest-c: sun cap         special: Snack (licks an ice cream cone)
    ===================================================================== */
 
 FX.heart = (x, y, s = 1, c = '#ff5a7a') => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 2.6 C-4 -0.4 -4 -4 -1.6 -4 C-0.6 -4 0 -3.2 0 -2.4 C0 -3.2 0.6 -4 1.6 -4 C4 -4 4 -0.4 0 2.6 Z" fill="${c}" stroke="#2b2140" stroke-width=".8"/>`;
@@ -16,6 +17,8 @@ RIG_DEFS += `
   <linearGradient id="r-jeans" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6c94"/><stop offset="1" stop-color="#2e3a58"/></linearGradient>
   <linearGradient id="r-teegreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ed8a8"/><stop offset="1" stop-color="#2f9a68"/></linearGradient>
   <linearGradient id="r-teepink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa8d8"/><stop offset="1" stop-color="#d0509a"/></linearGradient>
+  <linearGradient id="r-teeblue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ab8f0"/><stop offset="1" stop-color="#2a5aa8"/></linearGradient>
+  <linearGradient id="r-capyellow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8d27a"/><stop offset="1" stop-color="#c8902e"/></linearGradient>
   <linearGradient id="r-sneaker" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b8c0cc"/></linearGradient>`;
 
 /* ---------- hairstyles ---------- */
@@ -136,3 +139,41 @@ RIGS['guest-b'] = { name: 'Guest (long hair)', color: '#ff7ac8', special: 'Photo
 RIGS['guest-b'].views = makeGuest(CUTE_GUEST('url(#v-ff7ac8)', '#2b2140', '#ff7ac8', '#c8559a'), LONG_HAIR, PHOTO, CAMERA);
 RIGS['guest-b-real'] = { name: 'Guest (long hair)', style: 'Realistic', color: '#d0509a', special: 'Photo', outline: GSR, stroke: 1.6, feet: [32, 58], parts: [], poses: PHOTO.side };
 RIGS['guest-b-real'].views = makeGuest(REAL_GUEST('url(#r-teepink)', '#2a1c24', '#e470b4', '#a83e7c'), LONG_HAIR, PHOTO, CAMERA);
+
+/* ---------- guest C: sun cap, Snack ---------- */
+// a cap with a visor, like the in-game guest: dome on top, visor out front
+const SUN_CAP = (cx, g, view) => {
+    const { P, st } = g, k = P.R / 9.5, H = P.H - (st.hatLift || 0), R = P.R;
+    const shade = (d) => `<path d="${d}" fill="${st.hat}"/><path d="${d}" fill="#000" opacity=".18" stroke="none"/>`;
+    const dome = (x) => `<path d="M${x - R - 0.6 * k} ${H - 1.6 * k} C${x - R - 0.6 * k} ${H - R - 4 * k} ${x + R + 0.6 * k} ${H - R - 4 * k} ${x + R + 0.6 * k} ${H - 1.6 * k} Z" fill="${st.hat}"/>
+        <path d="M${x} ${H - R - 3 * k} V${H - 1.8 * k}" stroke-width=".9" opacity=".5"/><circle cx="${x}" cy="${H - R - 2.6 * k}" r="${1.2 * k}" fill="${st.hat}" stroke-width="1"/>`;
+    if (view === 'side') return dome(cx + 0.6) + shade(`M${cx - R + 1.4} ${H - 3.6 * k} L${cx - R - 6.6 * k} ${H - 3 * k} Q${cx - R - 8.4 * k} ${H - 0.6 * k} ${cx - R - 5.4 * k} ${H + 0.6 * k} L${cx - R + 1.8} ${H + 0.2 * k} Z`);
+    if (view === 'back') return dome(cx) + `<path d="M${cx - 2.6 * k} ${H - 1.7 * k} Q${cx} ${H - 4.6 * k} ${cx + 2.6 * k} ${H - 1.7 * k}" fill="${st.skin}" stroke-width="1"/>`;
+    return dome(cx) + shade(`M${cx - R - 1.8 * k} ${H - 2.4 * k} Q${cx} ${H - 5.4 * k} ${cx + R + 1.8 * k} ${H - 2.4 * k} Q${cx + R + 0.6 * k} ${H + 0.6 * k} ${cx} ${H - 0.4 * k} Q${cx - R - 0.6 * k} ${H + 0.6 * k} ${cx - R - 1.8 * k} ${H - 2.4 * k} Z`);
+};
+const CAP_HAIR = { hat: SUN_CAP, hairFront: SHORT_HAIR.hairFront, hairBack: SHORT_HAIR.hairBack };
+// ice cream cone: the scoop sits past the hand, so it points up when the arm is raised
+const CONE = {
+    onlyIn: ['Snack'],
+    svg: (hx, hy) => `<path d="M${hx - 2.6} ${hy + 1.4} L${hx + 2.6} ${hy + 1.4} L${hx} ${hy - 5} Z" fill="#e0a85a" stroke-width="1.1"/>
+        <path d="M${hx - 1.4} ${hy - 1} L${hx + 1.8} ${hy + 1.2} M${hx + 1.4} ${hy - 1} L${hx - 1.8} ${hy + 1.2}" stroke="#a8702e" stroke-width=".6"/>
+        <circle cx="${hx}" cy="${hy + 4}" r="3.4" fill="#ffb3cf" stroke-width="1.1"/><circle cx="${hx - 1}" cy="${hy + 5}" r=".7" fill="#ff5a7a" stroke="none"/>`,
+};
+const SNACK_FRONT = [
+    { parts: { armR: { r: 100 } } },
+    { parts: { armR: { r: 140 }, head: { r: 3 } }, fx: [['sparkle', 46, 18, '#ffb3cf', 0.6]] },
+    { parts: { armR: { r: 140 }, head: { r: 3 } }, blink: true, fx: [['sparkle', 48, 12, '#ffe66d', 0.7]] },
+    { body: { dy: -2 }, parts: { armR: { r: 100 } }, blink: true, fx: [['heart', 32, 4, 1]] },
+];
+const SNACK_SIDE = [
+    { parts: { armF: { r: 100 } } },
+    { parts: { armF: { r: 140 }, head: { r: -3 } }, fx: [['sparkle', 10, 18, '#ffb3cf', 0.6]] },
+    { parts: { armF: { r: 140 }, head: { r: -3 } }, blink: true, fx: [['sparkle', 8, 12, '#ffe66d', 0.7]] },
+    { body: { dy: -2 }, parts: { armF: { r: 100 } }, blink: true, fx: [['heart', 26, 4, 1]] },
+];
+const SNACK = guestPoses('Snack', SNACK_FRONT, SNACK_SIDE, flipPoses(SNACK_FRONT));
+const capPaint = (base, hat) => Object.assign(base, { hat: `var(--hat, ${hat})` });
+RIGS['guest-c'] = { name: 'Guest (sun cap)', color: '#3d7be0', special: 'Snack', feet: [32, 58], parts: [], poses: SNACK.side };
+RIGS['guest-c'].views = makeGuest(capPaint(CUTE_GUEST('url(#v-3d7be0)', '#a0602a', '#3d7be0', '#2a5aa8'), 'url(#v-f2b84b)'), CAP_HAIR, SNACK, CONE);
+RIGS['guest-c-real'] = { name: 'Guest (sun cap)', style: 'Realistic', color: '#2a5aa8', special: 'Snack', outline: GSR, stroke: 1.6, feet: [32, 58], parts: [], poses: SNACK.side };
+RIGS['guest-c-real'].views = makeGuest(capPaint(Object.assign(REAL_GUEST('url(#r-teeblue)', 'url(#r-hairbrown)', '#4a86d8', '#2a5aa8'), { hatLift: 1.2 }), 'url(#r-capyellow)'), CAP_HAIR, SNACK, CONE);
