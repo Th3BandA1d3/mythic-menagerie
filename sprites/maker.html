@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mythic Menagerie · Sprite Sheet Maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+    body { margin: 0; font-family: Fredoka, system-ui, sans-serif; background: #fbf6ec; color: #2b2140; }
+    h1 { margin: 20px 24px 4px; color: #1f4d33; }
+    p.note { margin: 0 24px 16px; color: #6b5d4f; }
+    #posters { display: flex; flex-wrap: wrap; gap: 24px; padding: 0 24px 24px; }
+    .poster { background: #fff; border-radius: 18px; padding: 14px 18px 18px; box-shadow: 0 2px 0 #e6d8bd; width: 520px; }
+    .banner { display: block; width: fit-content; margin: 0 auto 4px; padding: 3px 18px; border-radius: 12px; color: #fff; font-size: 26px; font-weight: 600; }
+    .hero { display: block; margin: 0 auto; width: 190px; height: 190px; }
+    .row { display: flex; align-items: center; }
+    .row b { width: 80px; font-size: 19px; font-weight: 500; }
+    .row svg { width: 104px; height: 104px; }
+    .poster.live .row svg.f { display: none; }
+    .poster.live .row svg.f.on { display: block; }
+    /* gif mode: one compact card per creature, frames swap in place */
+    body.gif { background: #fbf6ec; }
+    body.gif h1, body.gif p.note { display: none; }
+    body.gif #posters { padding: 14px; gap: 14px; flex-wrap: nowrap; }
+    body.gif .poster { width: 236px; padding: 10px 12px; }
+    body.gif .hero { display: none; }
+    body.gif .row b { width: 66px; font-size: 17px; }
+    body.gif .row svg { width: 150px; height: 150px; margin: -12px 0; }
+</style>
+</head>
+<body>
+<h1>Sprite Sheet Maker</h1>
+<p class="note">Each creature: 4 rows (Idle, Walk, Run, Special) × 4 frames. Add <code>?live</code> to the address to watch them move.</p>
+<div id="art-defs"></div>
+<div id="posters"></div>
+
+<script src="rigs.js"></script>
+<script>
+// The view box gives each frame some empty room around the 64 x 64 drawing,
+// so jumps and dust puffs don't get cut off.
+const VIEW = '-10 -20 84 86';
+const svg = (inner, cls = '') => `<svg class="${cls}" viewBox="${VIEW}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+const params = new URLSearchParams(location.search);
+const keys = (params.get('only') || Object.keys(RIGS).join(',')).split(',');
+
+// Borrow the game's shaded colors (the "url(#v-...)" gradients) straight from index.html,
+// so the sprites and the game always match.
+async function loadGameColors() {
+    const html = await (await fetch('../index.html')).text();
+    const defs = html.match(/<defs>[\s\S]*?<\/defs>/)[0];
+    document.getElementById('art-defs').innerHTML =
+        `<svg width="0" height="0" style="position:absolute">${defs}</svg>`;
+}
+
+function buildPosters() {
+    const live = params.has('live') || params.has('gif');
+    if (params.has('gif')) document.body.classList.add('gif');
+    const box = document.getElementById('posters');
+    keys.forEach(key => {
+        const rig = RIGS[key];
+        let rows = '';
+        ROWS(key).forEach(pose => {
+            let frames = '';
+            for (let i = 0; i < 4; i++) frames += svg(drawFrame(key, pose, i), 'f' + (i === 0 ? ' on' : ''));
+            rows += `<div class="row" data-pose="${pose}"><b>${pose}</b>${frames}</div>`;
+        });
+        box.insertAdjacentHTML('beforeend', `
+            <div class="poster ${live ? 'live' : ''}" id="poster-${key}">
+                <span class="banner" style="background:${rig.color}">${rig.name}</span>
+                ${svg(drawFrame(key, 'Idle', 0), 'hero')}
+                ${rows}
+            </div>`);
+    });
+}
+
+// Shows frame number "tick" on every row (used for the live view and for GIF recording).
+window.showTick = function (tick) {
+    document.querySelectorAll('.poster .row').forEach(row => {
+        const pose = row.dataset.pose;
+        const fps = ROW_FPS[pose] || ROW_FPS.Special;
+        const frame = Math.floor(tick * fps / 24) % 4;          // tick counts 24ths of a second
+        row.querySelectorAll('svg.f').forEach((s, i) => s.classList.toggle('on', i === frame));
+    });
+};
+
+// A clean sheet for the game: a transparent 4 x 4 grid, 128 px per frame, no labels.
+window.sheetSVG = function (key, cell = 128) {
+    let out = '';
+    ROWS(key).forEach((pose, r) => {
+        for (let i = 0; i < 4; i++) {
+            out += `<svg x="${i * cell}" y="${r * cell}" width="${cell}" height="${cell}" viewBox="${VIEW}">${drawFrame(key, pose, i)}</svg>`;
+        }
+    });
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${cell * 4}" height="${cell * 4}">${out}</svg>`;
+};
+
+loadGameColors().then(() => {
+    buildPosters();
+    if (params.has('live')) {
+        let t = 0;
+        setInterval(() => window.showTick(t++), 1000 / 24);
+    }
+    window.ready = true;
+});
+</script>
+</body>
+</html>
