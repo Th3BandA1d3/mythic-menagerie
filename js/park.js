@@ -1619,7 +1619,8 @@ function dressingKinds(c) {
     return [...new Set(c.enclosureTiles.map(p => state.grid[p.y][p.x].type).filter(t => loved.includes(t)))];
 }
 function dressingBonus(c) { return Math.min(DRESSING.maxKinds, dressingKinds(c).length) * DRESSING.bonus; }
-function creatureAppeal(c) { const b = dressingBonus(c); return b ? Math.round(c.appeal * (1 + b)) : c.appeal; }
+// Pen props, bond level and the star spot all add to appeal (none of them = exactly the base appeal)
+function creatureAppeal(c) { const b = dressingBonus(c) + bondAppeal(c) + starAppeal(c); return b ? Math.round(c.appeal * (1 + b)) : c.appeal; }
 function dressingNote(c) {
     const loved = lovedProps(c);
     if (!loved.length) return '';
@@ -2414,6 +2415,7 @@ function tryBreeding(force = false) {
         if (!spots.length) return;
         const spot = spots[rnd(spots.length)];
         const egg = { id: nextEntityId++, species: pair.species, sex: randomSex(), x: spot.x, y: spot.y };
+        if (goldenEggRoll(pair.tiles)) egg.golden = true;      // 💞 a bond-5 parent (js/bond.js)
         state.nestEggs.push(egg);
         createNestEggDOM(egg);
         spawnFloatingText(spot.x, spot.y, '💕 An egg!', '#ec4899');
@@ -2448,7 +2450,7 @@ function pickUpNestEgg(eggId) {
     }
     state.nestEggs.splice(i, 1);
     removeEntityDOM(`nest-${egg.id}`);
-    keeper.carrying = { species: egg.species, sex: egg.sex };
+    keeper.carrying = { species: egg.species, sex: egg.sex, golden: !!egg.golden };
     renderKeeperCarry();
     playSound('creature');
     // Head straight for the closest free incubator the Keeper can reach
@@ -2472,7 +2474,8 @@ function useIncubator(x, y) {
     const inc = tile.incubating;
     if (inc && inc.left <= 0) {
         const nickname = BREEDING.names[rnd(BREEDING.names.length)];
-        state.carrier.push({ species: inc.species, nickname, sex: inc.sex, bred: true, trait: randomTrait() });
+        state.carrier.push({ species: inc.species, nickname, sex: inc.sex, bred: true, golden: !!inc.golden, trait: randomTrait() });
+        if (inc.golden) logMessage(`✨ ${nickname} hatched GOLDEN! A gift from a parent with a bond-5 friendship.`);
         tile.incubating = null;
         spawnFloatingText(x, y, `🐣 ${nickname}!`, '#f59e0b');
         playSound('unlock');
@@ -2486,7 +2489,7 @@ function useIncubator(x, y) {
     if (!tile.incubating && keeper.carrying) {
         const egg = keeper.carrying;
         const total = incubationTime(egg.species);
-        tile.incubating = { species: egg.species, sex: egg.sex, left: total, total };
+        tile.incubating = { species: egg.species, sex: egg.sex, left: total, total, golden: !!egg.golden };
         keeper.carrying = null;
         renderKeeperCarry();
         spawnFloatingText(x, y, '🥚 In!', '#f59e0b');
@@ -2644,6 +2647,7 @@ function renderCreatureCard() {
         </div>
         ${TRAITS[c.trait] ? `<div class="cc-note">${TRAITS[c.trait].icon} <b>${TRAITS[c.trait].name}:</b> ${TRAITS[c.trait].park}</div>` : ''}
         ${isEgg ? '' : dressingNote(c)}
+        ${isEgg ? '' : bondNote(c)}
         ${isEgg ? '' : studyNote(c.name)}
         <div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`;
     const btn = $('btn-sell');

@@ -263,7 +263,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.22.0';
+const GAME_VERSION = 'v2.22.1';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -684,6 +684,25 @@ const STUDY = {
     keeperRange: 2,
     upkeepCut: 0.20,        // a full page: 20% less upkeep for that species
     giftBonus: 3            // ...and +$3 per full page on every gift stand sale
+};
+
+/* ----- Bond levels 💞 (js/bond.js) -----
+   Each creature's bond with the Keeper, 1 to 5. Points come from happy
+   seconds in a good pen, the Keeper standing close, and companion trips.
+   A park day is 900 seconds, so bond 5 takes about 18 happy days on its
+   own, or a lot less with the Keeper's company. */
+const BOND = {
+    levels: [0, 300, 900, 2000, 4000],   // points needed for bond 1, 2, 3, 4, 5
+    passive: 0.25,          // points a second while happy in a pen
+    keeperNear: 1,          // extra points a second with the Keeper within keeperRange
+    keeperRange: 2,
+    trip: 60,               // coming along on a Wildlands trip
+    skill: 30,              // using its companion skill
+    appealPer: 0.04,        // +4% appeal for each level above 1
+    skillPer: 0.125,        // companion skill +12.5% per level above 1 (bond 5 = +50%)
+    goldenEgg: 0.25,        // a pen with a bond-5 parent: 1 in 4 eggs hatch golden
+    goldenBred: 0.25,       // a golden park-born baby: +25% more appeal
+    starAppeal: 0.25        // the 🌟 Star Attraction: +25% appeal
 };
 
 /* ----- THE FIELD JOURNAL: wild places, bait names and the Loop page ----- */

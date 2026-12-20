@@ -68,7 +68,7 @@ const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));   // 
 // Appeal of a creature caught in the wild (a bit more than a shop one)
 function wildAppeal(def, c) {
     const t = TRAITS[c.trait] ? TRAITS[c.trait].appeal : 1;    // its personality trait
-    if (c.bred) return Math.round(def.appeal * (1 + BREEDING.bredBonus) * t);
+    if (c.bred) return Math.round(def.appeal * (1 + BREEDING.bredBonus + (c.golden ? BOND.goldenBred : 0)) * t);
     if (!c.wild) return def.appeal;
     return Math.round(def.appeal * (1 + (c.golden ? EXPEDITION.goldenBonus : EXPEDITION.wildBonus)) * t);
 }
@@ -190,7 +190,7 @@ function companionFor(id) {
     const c = state.creatures.find(x => x.id === id);
     const def = c && CREATURES.find(d => d.name === c.name);
     if (!def || !def.companionSkill) return null;
-    return { id: c.id, name: c.nickname || def.name, species: def.name, art: def.art, skill: def.companionSkill };
+    return { id: c.id, name: c.nickname || def.name, species: def.name, art: def.art, skill: def.companionSkill, mult: skillMult(c), bond: bondLevel(c) };
 }
 function chooseCompanion(id) {
     packing.companion = packing.companion === id ? null : id;
@@ -412,9 +412,12 @@ function encAct(action) {
         const c = d.companion, sk = c && COMPANION_SKILLS[c.skill];
         if (!sk || e.buddyUsed) return;
         e.buddyUsed = true;
-        e.trust += sk.trust; e.nerve += sk.nerve;
+        const m = c.mult || 1;                       // 💞 a closer bond = a stronger skill
+        const trust = Math.round(sk.trust * m), nerve = Math.round(sk.nerve * m);
+        e.trust += trust; e.nerve += nerve;
         if (sk.mood) e.mood = sk.mood;
-        e.msg = `${sk.icon} <b>${c.name}</b> ${sk.text}.` + (sk.trust ? ` <b>+${sk.trust} trust</b>` : '') + (sk.nerve ? ` <b>${sk.nerve} nerve</b>` : '');
+        e.msg = `${sk.icon} <b>${c.name}</b> ${sk.text}.` + (trust ? ` <b>+${trust} trust</b>` : '') + (nerve ? ` <b>${nerve} nerve</b>` : '') + (m > 1 ? ` <i>💞 bond ${c.bond}</i>` : '');
+        addBond(state.creatures.find(x => x.id === c.id), BOND.skill);
         if (e.fierce) { e.fierce = false; e.msg += ` The ${d.D.species.toLowerCase()} stops hissing. It's calm now!`; }
         playSound('unlock');
     } else if (action === 'feast') {
@@ -491,6 +494,7 @@ function finishTrip(how) {
     const leftover = lureCrop ? d.carrots + (d.baits ? d.baits.length : 0) : 0;
     if (leftover > 0) addToBag(lureCrop, leftover);
     unpackFeast(d);          // 🍖 a feast you never offered comes home
+    if (d.companion) addBond(state.creatures.find(x => x.id === d.companion.id), BOND.trip);   // 💞 a trip together
 
     let firstCatch = false, newSpecies = false, shopUnlocked = false;
     if (d.caught) {
