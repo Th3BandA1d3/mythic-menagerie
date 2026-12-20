@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.15.0">
+    <link rel="stylesheet" href="css/style.css?v=2.16.0">
 </head>
 <body>
 
@@ -461,6 +461,34 @@
     <circle cx="16" cy="18" r="2.6" fill="#ffd34d"/><circle cx="16" cy="18" r="1" fill="#2b2140"/>
     <circle cx="11.5" cy="27" r="1.2" fill="#2b2140"/>
     <path d="M24 14 l.7 1.6 1.6.7 -1.6.7 -.7 1.6 -.7 -1.6 -1.6 -.7 1.6 -.7 Z M28 23 l.6 1.4 1.4.6 -1.4.6 -.6 1.4 -.6 -1.4 -1.4 -.6 1.4 -.6 Z M56 42 l.6 1.4 1.4.6 -1.4.6 -.6 1.4 -.6 -1.4 -1.4 -.6 1.4 -.6 Z" fill="#fff"/>
+</symbol>
+
+<!-- Farmyard debris (v2.16.0) -->
+<symbol id="art-weed" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" fill="#5fae45">
+        <path d="M32 54 C30 40 22 30 12 26 C20 34 24 44 26 54 Z"/>
+        <path d="M32 54 C34 40 42 30 52 26 C44 34 40 44 38 54 Z"/>
+        <path d="M30 54 C28 38 30 22 32 12 C34 22 36 38 34 54 Z" fill="#6fc252"/>
+    </g>
+    <circle cx="22" cy="30" r="2.5" fill="#ffe066"/><circle cx="44" cy="24" r="2" fill="#fff"/>
+</symbol>
+<symbol id="art-stone" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="54" rx="22" ry="4" fill="#000" opacity=".15"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M10 52 C8 40 14 28 26 24 C38 20 50 26 54 38 C57 46 54 52 50 53 Z" fill="#a3a9b2"/>
+    </g>
+    <path d="M20 34 C24 29 30 27 36 28" stroke="#e1e5ea" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M38 40 L44 44 M28 44 L32 48" stroke="#7a818c" stroke-width="2" stroke-linecap="round"/>
+</symbol>
+<symbol id="art-log" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="52" rx="26" ry="4" fill="#000" opacity=".15"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M12 30 H50 C56 30 56 48 50 48 H12 Z" fill="#9a6a3a"/>
+        <ellipse cx="12" cy="39" rx="6" ry="9" fill="#e0b27a"/>
+    </g>
+    <ellipse cx="12" cy="39" rx="2.5" ry="4" fill="none" stroke="#a8743e" stroke-width="1.6"/>
+    <path d="M22 35 H40 M26 43 H46" stroke="#7a4c22" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M40 30 C42 26 46 25 48 27" stroke="#5fae45" stroke-width="3" fill="none" stroke-linecap="round"/>
 </symbol>
 
 <!-- Unicorn: white pony with a rainbow mane and golden horn -->
@@ -1607,19 +1635,19 @@
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
-<script src="js/data.js?v=2.15.0"></script>
+<script src="js/data.js?v=2.16.0"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.15.0"></script>
-<script src="js/draw.js?v=2.15.0"></script>
-<script src="js/park.js?v=2.15.0"></script>
-<script src="js/areas.js?v=2.15.0"></script>
-<script src="js/expeditions.js?v=2.15.0"></script>
-<script src="js/wildlands.js?v=2.15.0"></script>
-<script src="js/homestead.js?v=2.15.0"></script>
-<script src="js/journal.js?v=2.15.0"></script>
-<script src="js/ui.js?v=2.15.0"></script>
+<script src="js/core.js?v=2.16.0"></script>
+<script src="js/draw.js?v=2.16.0"></script>
+<script src="js/park.js?v=2.16.0"></script>
+<script src="js/areas.js?v=2.16.0"></script>
+<script src="js/expeditions.js?v=2.16.0"></script>
+<script src="js/wildlands.js?v=2.16.0"></script>
+<script src="js/homestead.js?v=2.16.0"></script>
+<script src="js/journal.js?v=2.16.0"></script>
+<script src="js/ui.js?v=2.16.0"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {
