@@ -201,7 +201,7 @@ function companionPicker() {
     const list = companionChoices();
     if (!list.length) {
         return `<div class="pack-row team"><span class="pic">🐾</span>
-            <div><b>Companion</b><small>One of your creatures can come along and help calm wild ones. Gnomes, Jackalopes, Fairies, Unicorns, Yetis and Frostlings can. For now, it's just you.</small></div><span></span></div>`;
+            <div><b>Companion</b><small>One of your creatures can come along and help calm wild ones. Gnomes, Jackalopes, Fairies, Unicorns, Yetis, Frostlings and Cinder Beetles can. Fierce creatures need one. For now, it's just you.</small></div><span></span></div>`;
     }
     if (packing.companion && !list.some(c => c.id === packing.companion)) packing.companion = null;
     const rows = list.slice(0, 8).map(c => {
@@ -325,7 +325,7 @@ function startEncounter() {
         const nerve = clamp(d.D.nerveStart - (d.drowsy ? 10 : 0) + noisy - fed, 0, 99);
         let intro = noisy >= 10 ? `👂 It heard you coming and looks jumpy (<b>+${noisy} nerve</b>). ` : d.drowsy ? '💤 It blinks awake, still sleepy. ' : '';
         if (fed) intro = `😋 Its tummy is full of your ${d.D.lure.one}s (<b>-${fed} nerve</b>). ` + intro;
-        d.enc = { trust: d.trustCarry || 0, nerve, mood: 'curious', msg: intro + d.D.words.appear };
+        d.enc = { trust: d.trustCarry || 0, nerve, mood: 'curious', msg: intro + d.D.words.appear, fierce: !!d.D.fierce };
         d.trustCarry = 0;
     } else {
         d.enc.msg = `The ${d.D.species.toLowerCase()} turns back to you. It remembers you.`;
@@ -350,7 +350,7 @@ function renderEncounter(anim = null) {      // null = first look (card slides i
     $('exp-body').innerHTML = `
         <div class="exp-card ${anim === null ? '' : 'still'}">
             <h2>${d.D.icon} A wild ${d.D.species.toLowerCase()}!</h2>
-            ${d.creature && TRAITS[d.creature.trait] ? `<div class="enc-trait">${TRAITS[d.creature.trait].icon} ${TRAITS[d.creature.trait].name}</div>` : ''}
+            ${d.creature && TRAITS[d.creature.trait] ? `<div class="enc-trait">${TRAITS[d.creature.trait].icon} ${TRAITS[d.creature.trait].name}</div>` : ''}${e.fierce ? `<div class="enc-trait fierce">🔥 Fierce · ${d.companion ? 'ask your companion for help' : 'needs a companion to calm it'}</div>` : ''}
             <div class="enc-scene ${d.D.theme || ''} ${anim || ''}">
                 <div class="enc-burrow">${art(d.D.tiles.burrow)}</div>
                 <div class="enc-jack mood-${e.mood}" id="enc-jack">${art(d.D.art)}<span class="enc-bubble">${m.icon}</span></div>
@@ -384,7 +384,9 @@ function encAct(action) {
         e.trust += gain; e.nerve -= 10;
         e.msg = d.D.lure.one === 'carrot'
             ? (mood === 'sniffing' ? `🥕 Crunch crunch! It gobbles the carrot. <b>+${gain} trust</b>` : `🥕 It nibbles the carrot. <b>+${gain} trust</b>`)
-            : (mood === 'sniffing' ? `🍯 Mmm! It zips over and slurps the honey. <b>+${gain} trust</b>` : `🍯 It takes a tiny sip of honey. <b>+${gain} trust</b>`);
+            : d.D.lure.one === 'honey drop'
+            ? (mood === 'sniffing' ? `🍯 Mmm! It zips over and slurps the honey. <b>+${gain} trust</b>` : `🍯 It takes a tiny sip of honey. <b>+${gain} trust</b>`)
+            : (mood === 'sniffing' ? `😋 Chomp! It gobbles the ${d.D.lure.one} right up. <b>+${gain} trust</b>` : `😋 It takes a careful bite of the ${d.D.lure.one}. <b>+${gain} trust</b>`);
         playSound('coin');
     } else if (action === 'sit') {
         const gain = mood === 'nervous' ? 8 : 12;
@@ -409,7 +411,12 @@ function encAct(action) {
         e.trust += sk.trust; e.nerve += sk.nerve;
         if (sk.mood) e.mood = sk.mood;
         e.msg = `${sk.icon} <b>${c.name}</b> ${sk.text}.` + (sk.trust ? ` <b>+${sk.trust} trust</b>` : '') + (sk.nerve ? ` <b>${sk.nerve} nerve</b>` : '');
+        if (e.fierce) { e.fierce = false; e.msg += ` The ${d.D.species.toLowerCase()} stops hissing. It's calm now!`; }
         playSound('unlock');
+    } else if (action === 'reach' && e.fierce) {
+        e.nerve += 25;
+        e.msg = `🔥 It hisses and swipes at the air! A fierce creature won't let you close until a companion calms it. <b>+25 nerve</b>`;
+        playSound('error'); anim = 'shake';
     } else if (action === 'reach') {
         let chance = e.trust / 100 + (mood === 'curious' ? 0.15 : mood === 'nervous' ? -0.25 : 0);
         if (Math.random() < chance) { befriended(); return; }
@@ -418,6 +425,10 @@ function encAct(action) {
         playSound('error'); anim = 'shake';
     }
     if (action !== 'sit' && action !== 'buddy') e.nerve += 6;          // it gets antsy the longer this takes
+    if (e.fierce && e.trust > FIERCE.trustCap) {          // fierce: trust stops here until a companion helps
+        e.trust = FIERCE.trustCap;
+        e.msg += ' <i>(It won\'t trust you any more until it calms down.)</i>';
+    }
     e.trust = clamp(e.trust, 0, 100);
     e.nerve = clamp(e.nerve, 0, 100);
     if (e.trust >= 100) { befriended(); return; }

@@ -2194,3 +2194,22 @@ button.exp-dest.snow b { color: #1d3a5c; }
 .enc-buddy { position: absolute; left: 14px; bottom: 6px; width: 56px; height: 56px; }
 .enc-buddy .art { width: 100%; height: 100%; filter: drop-shadow(0 3px 2px rgba(0,0,0,0.25)); }
 .enc-actions .buddy-btn { grid-column: 1 / -1; background: #fff3cf; border-color: #e0a73a; }
+
+/* ----- Cinder Flats zone (v2.13.1) ----- */
+#expedition.ember { background: radial-gradient(ellipse at 20% 108%, #5a3a38 0 30%, transparent 31%), radial-gradient(ellipse at 85% 112%, #4a2e30 0 34%, transparent 35%), linear-gradient(180deg, #3a2430 0%, #7a3f2e 50%, #c4643a 100%); }
+#expedition.ember .wild-tip, #expedition.ember .meter.noise { color: #fbe3d0; }
+.wild-view.ember { border-color: #2a1414; background: #4a3036; }
+button.exp-dest.ember { background: linear-gradient(135deg, #ffd9c2, #e89a72); border-color: #b65a34; color: #5a2414; }
+button.exp-dest.ember b { color: #4a1c0e; }
+.exp-dest.ember .exp-also { color: #6b2a14; }
+.desert.ember { background: #4a3036; border-color: #2a1414; }
+.desert.ember .dcell.d-sand { background: radial-gradient(circle at 30% 30%, #8a7078, #6b5560); }
+.desert.ember .dcell.d-sand.g1 { background: radial-gradient(circle at 70% 60%, #84687a, #63505a); }
+.desert.ember .dcell.d-sand.g2 { background: radial-gradient(circle at 40% 80%, #8e747c, #6e5862); }
+.desert.ember .dcell.d-dune { background: radial-gradient(circle at 30% 40%, #ff8a3d 0 2px, transparent 3px), radial-gradient(circle at 70% 70%, #ffb347 0 2px, transparent 3px), repeating-linear-gradient(45deg, #5a4650 0 4px, #6b5560 4px 8px); }
+.desert.ember .dcell.d-cactus, .desert.ember .dcell.d-rock, .desert.ember .dcell.d-burrow { background: radial-gradient(circle at 40% 40%, #84687a, #5f4c56); }
+.desert.ember .dcell.d-oasis { background: radial-gradient(circle at 50% 60%, #6fd0e8, #6b5560 75%); }
+.desert.ember .dcell .paw { filter: sepia(1) saturate(4) hue-rotate(-20deg) brightness(1.3); }
+.desert.ember .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #3a2a30, #2a1e24); }
+.enc-scene.ember { background: radial-gradient(ellipse at 50% 118%, #6b5560 0 45%, transparent 46%), linear-gradient(180deg, #f0a070, #8a4a3a); }
+.enc-trait.fierce { background: #ffe1d2; color: #a2321a; margin-left: 6px; }
