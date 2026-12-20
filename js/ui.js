@@ -1103,7 +1103,7 @@ function renderAnimalsMenu() {
     $('animals-levels').innerHTML = levelBadge();
     const list = animalOrder().map(id => state.creatures.find(c => c.id === id));
     const hatched = list.filter(c => !(c.hatchIn > 0));
-    const appeal = hatched.reduce((n, c) => n + c.appeal, 0);
+    const appeal = hatched.reduce((n, c) => n + creatureAppeal(c), 0);
     const upkeep = list.reduce((n, c) => n + c.upkeep, 0);
     const needy = list.filter(c => animalAlert(c) && !(c.hatchIn > 0)).length;
     $('animals-summary').innerHTML = list.length
@@ -1123,7 +1123,7 @@ function renderAnimalsMenu() {
         return `<button class="animal-row" onclick="openCreatureCard(${c.id})">
             <span class="pic" style="--egg:${def.egg[0]};--spot:${def.egg[1]}">${art(isEgg ? 'egg' : def.art)}</span>
             <span class="who"><b>${c.nickname || c.name}</b> ${sex}<small>${isEgg ? `Egg · hatches in ${c.hatchIn}s` : kind}</small></span>
-            <span class="nums"><span class="alert">${animalAlert(c)}</span><span class="pill" style="background:${color}">${comfort === null ? '🥚' : comfort + '%'}</span><br>⭐ ${c.appeal}</span>
+            <span class="nums"><span class="alert">${animalAlert(c)}</span><span class="pill" style="background:${color}">${comfort === null ? '🥚' : comfort + '%'}</span><br>⭐ ${creatureAppeal(c)}</span>
         </button>`;
     }).join('');
 }

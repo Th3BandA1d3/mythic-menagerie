@@ -63,6 +63,13 @@ const TOOLS = {
     bench:   { name: 'Bench',       cost: 70,    icon: '🪑', art: 'bench' },
     lamppost: { name: 'Lamp',       cost: 90,    icon: '🏮', art: 'lamppost' },
     statue:  { name: 'Statue',      cost: 450,   icon: '🗿', art: 'statue' },
+    // Pen props (habitat dressing): put them INSIDE a pen. Creatures from the right biome love them (see DRESSING)
+    hollowlog:  { name: 'Hollow log',    cost: 50, icon: '🪵', art: 'log' },
+    shroomring: { name: 'Mushroom ring', cost: 80, icon: '🍄', art: 'shroomring' },
+    sunrock:    { name: 'Basking rock',  cost: 60, icon: '🪨', art: 'rock' },
+    snowpine:   { name: 'Snowy pine',    cost: 90, icon: '🌲', art: 'snowpine' },
+    lavarock:   { name: 'Lava rock',     cost: 90, icon: '🌋', art: 'lavarock' },
+    bigshell:   { name: 'Giant shell',   cost: 90, icon: '🐚', art: 'bigshell' },
     clear:  { name: 'Clear',        cost: 0,     icon: '🧹', art: 'clear' },
     worker: { name: 'Robot',        cost: 10000, icon: '🤖', art: 'robot' }
 };
@@ -80,6 +87,21 @@ const DECOR = {
     statue:   { mood: 9, note: '📸', say: 'Quick, take my picture with the statue!' }
 };
 const DECOR_TYPES = ['flowers', 'bench', 'lamppost', 'statue'];
+
+// Habitat dressing: each prop KIND in a pen that a creature's biome loves adds
+// `bonus` to its appeal (tips and stars), up to `maxKinds` kinds.
+const DRESSING = {
+    bonus: 0.10, maxKinds: 2,
+    hollowlog:  { biomes: ['meadow', 'woods'] },
+    shroomring: { biomes: ['woods', 'meadow'] },
+    sunrock:    { biomes: ['dunes', 'cinder'] },
+    snowpine:   { biomes: ['frostpeak'] },
+    lavarock:   { biomes: ['cinder'] },
+    bigshell:   { biomes: ['coast'] }
+};
+const DRESSING_TYPES = ['hollowlog', 'shroomring', 'sunrock', 'snowpine', 'lavarock', 'bigshell'];
+// Anything that sits on a square and blocks walking: decorations and pen props
+function isProp(type) { return !!(DECOR[type] || (DRESSING[type] && type !== 'bonus' && type !== 'maxKinds')); }
 
 // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
 // ('brush' isn't a wall: a pen that reaches brush isn't closed, like the old map edge)
@@ -203,7 +225,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.18.1';
+const GAME_VERSION = 'v2.18.2';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';

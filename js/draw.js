@@ -125,7 +125,7 @@ function renderTile(x, y) {
     if (terrain !== 'meadow') cls += ` t-${terrain}`;
     const wild = terrain === 'meadow' && (x >= SMALL_MAP.w || y >= SMALL_MAP.h);
     if (wild) cls += ' wild';
-    if (habitatTiles.has(`${x},${y}`) && (tile.type === 'grass' || tile.type === 'food')) cls += ' habitat';
+    if (habitatTiles.has(`${x},${y}`) && (tile.type === 'grass' || tile.type === 'food' || DRESSING_TYPES.includes(tile.type))) cls += ' habitat';
     let html = '';
     // Snow/ember/stone textures repeat every 4 squares; shift each square to its
     // own piece of the picture so neighbours join up seamlessly.
@@ -203,6 +203,9 @@ function renderTile(x, y) {
     } else if (DECOR[tile.type]) {
         html = `<span class="decor d-${tile.type}">${art(TOOLS[tile.type].art)}</span>`;
         el.title = `${TOOLS[tile.type].name}: guests within ${DECOR.range} squares cheer up`;
+    } else if (isProp(tile.type)) {
+        html = grassDecoration(h, terrain) + `<span class="decor prop d-${tile.type}">${art(TOOLS[tile.type].art)}</span>`;
+        el.title = `${TOOLS[tile.type].name}: a pen prop. ${DRESSING[tile.type].biomes.map(b => BIOMES[b].name).join(' and ')} creatures love it`;
     } else if (tile.type === 'incubator') {
         html = incubatorPieces(tile);
         el.title = incubatorTitle(tile);

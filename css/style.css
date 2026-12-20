@@ -1547,6 +1547,8 @@ body.dev-on .dev-badge { display: block; }
 .tile .decor { position: absolute; inset: 2px; z-index: 2; filter: drop-shadow(1px 3px 1px rgba(0,0,0,0.28)); pointer-events: none; }
 .tile .decor .art { width: 100%; height: 100%; }
 .tile .decor.d-statue { inset: -8px 0 3px 0; }
+.tile .decor.prop { inset: 3px; }
+.tile .decor.d-snowpine { inset: -8px 1px 2px 1px; }
 .tile .decor.d-lamppost { inset: -10px 4px 2px 4px; }
 #world.night .tile .decor.d-lamppost::after { content: ''; position: absolute; left: 50%; top: 4px; width: 46px; height: 46px; margin-left: -23px; border-radius: 50%;
     background: radial-gradient(circle, rgba(255, 214, 120, 0.55), rgba(255, 214, 120, 0) 70%); pointer-events: none; }

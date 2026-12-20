@@ -583,7 +583,7 @@ function placeCaught(x, y) {
     const tile = state.grid[y][x];
     const wild = state.carrier[0];
     const def = CREATURES.find(c => c.name === wild.species);
-    if (['fence', 'pengate', 'tent', 'restroom', 'entrance', 'broken', 'incubator', 'cottage', 'brush', ...DECOR_TYPES].includes(tile.type)) {
+    if (['fence', 'pengate', 'tent', 'restroom', 'entrance', 'broken', 'incubator', 'cottage', 'brush'].includes(tile.type) || isProp(tile.type)) {
         spawnFloatingText(x, y, 'Blocked!', '#ef4444');
         playSound('error');
         return;

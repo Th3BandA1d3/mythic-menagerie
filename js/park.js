@@ -288,7 +288,7 @@ function handleTileInteract(x, y, opts = {}) {
             return;
         }
 
-        if ((tool === 'fence' || tool === 'pengate' || tool === 'path' || tool === 'restroom' || tool === 'incubator' || tool === 'pond' || DECOR[tool]) && (state.creatures.some(c => c.x === x && c.y === y) || nestEggAt(x, y))) {
+        if ((tool === 'fence' || tool === 'pengate' || tool === 'path' || tool === 'restroom' || tool === 'incubator' || tool === 'pond' || isProp(tool)) && (state.creatures.some(c => c.x === x && c.y === y) || nestEggAt(x, y))) {
             if (!dragging) {
                 logMessage("⚠️ Can't build directly on top of a creature!");
                 playSound('error');
@@ -328,6 +328,7 @@ function handleTileInteract(x, y, opts = {}) {
             ? '🥚 Incubator built! Tap it to have the Keeper put the egg inside.'
             : '🥚 Incubator built! When a pen lays a rare captive-bred egg, the Keeper brings it here to keep warm.');
         if (tool === 'pengate') logMessage('🚪 Gate built! Robots can now walk in and out of this pen. Creatures stay inside.');
+        if (DRESSING_TYPES.includes(tool) && !dragging) logMessage(dressingMessage(tool, x, y));
         if (DECOR[tool] && !dragging) {
             const nearPath = decorNearPath(x, y);
             logMessage(nearPath
@@ -687,7 +688,7 @@ function updateHabitats() {
     for (let y = 0; y < GRID_SIZE.h; y++) {
         for (let x = 0; x < GRID_SIZE.w; x++) {
             const type = state.grid[y][x].type;
-            const inside = habitatTiles.has(`${x},${y}`) && (type === 'grass' || type === 'food');
+            const inside = habitatTiles.has(`${x},${y}`) && (type === 'grass' || type === 'food' || DRESSING_TYPES.includes(type));
             tileElements[y][x].classList.toggle('habitat', inside);
         }
     }
@@ -736,7 +737,7 @@ function updateCreatures() {
         const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
             const t = state.grid[pos.y][pos.x].type;
             if (creature.isEnclosed) return t === 'grass' || t === 'food' || (t === 'pond' && swims(creature));
-            return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush' && !DECOR[t];   // a broken fence is a gap they CAN walk through
+            return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush' && !isProp(t);   // a broken fence is a gap they CAN walk through
         });
 
         if (neighbors.length > 0) {
@@ -906,7 +907,7 @@ function updateWorkers() {
    same "breadth-first search" idea guests use (see stepToward). */
 function robotCanEnter(x, y) {
     const t = state.grid[y][x].type;
-    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush' && !DECOR[t];      // gates, paths, grass, food and broken fences are fine
+    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush' && !isProp(t);      // gates, paths, grass, food and broken fences are fine
 }
 
 // Returns 'here' if the robot is already at a goal square, the next {x, y} step, or null if no route.
@@ -1448,7 +1449,8 @@ function wildRank(species) {
     return k ? rosterOf(k).find(r => r.species === species).rank : Infinity;
 }
 function pickGuestWish() {
-    if (!wishDice) wishDice = yardDice(Date.now() ^ 0x5eed);
+    // A fresh dice for each guest, seeded from the guest count and day (same game = same wishes)
+    wishDice = yardDice(((state.totalGuests + 1) * 2654435761) ^ (state.day * 40503));
     if (wishDice() >= WISHES.chance) return null;
     const owned = parkSpecies();
     // Not in the park yet, but findable in the Wildlands at (or just past) your explorer rank
@@ -1501,6 +1503,39 @@ function decorNearPath(x, y) {
         for (let xx = Math.max(0, x - r); xx <= Math.min(GRID_SIZE.w - 1, x + r); xx++)
             if (state.grid[yy][xx].type === 'path') return true;
     return false;
+}
+
+/* ----- Habitat dressing 🍄 -----
+   Pen props a creature's biome loves make it a better show: +10% appeal per
+   loved KIND in its pen (up to 2 kinds). */
+function lovedProps(c) {
+    const def = CREATURES.find(d => d.name === c.name);
+    return DRESSING_TYPES.filter(k => def && DRESSING[k].biomes.includes(def.biome));
+}
+function dressingKinds(c) {
+    if (!c.isEnclosed || !c.enclosureTiles) return [];
+    const loved = lovedProps(c);
+    if (!loved.length) return [];
+    return [...new Set(c.enclosureTiles.map(p => state.grid[p.y][p.x].type).filter(t => loved.includes(t)))];
+}
+function dressingBonus(c) { return Math.min(DRESSING.maxKinds, dressingKinds(c).length) * DRESSING.bonus; }
+function creatureAppeal(c) { const b = dressingBonus(c); return b ? Math.round(c.appeal * (1 + b)) : c.appeal; }
+function dressingNote(c) {
+    const loved = lovedProps(c);
+    if (!loved.length) return '';
+    const have = dressingKinds(c);
+    const names = loved.map(k => `${have.includes(k) ? '✅' : '▫️'} ${TOOLS[k].name}`).join(' · ');
+    const pct = Math.round(dressingBonus(c) * 100);
+    return `<div class="cc-note">🍄 <b>Pen props it loves:</b> ${names}${pct ? ` <b>(+${pct}% appeal)</b>` : ''}</div>`;
+}
+function dressingMessage(tool, x, y) {
+    const t = TOOLS[tool];
+    if (!habitatTiles.has(`${x},${y}`)) return `${t.icon} ${t.name} placed. Pen props work INSIDE a closed pen.`;
+    const fans = [...new Set(state.creatures.filter(c => c.isEnclosed && c.enclosureTiles.some(p => p.x === x && p.y === y)
+        && lovedProps(c).includes(tool)).map(c => c.name))];
+    const biomes = DRESSING[tool].biomes.map(b => BIOMES[b].icon + ' ' + BIOMES[b].name).join(' and ');
+    return fans.length ? `${t.icon} The ${fans.join(' and ')} love${fans.length === 1 ? 's' : ''} the ${t.name.toLowerCase()}! (+${Math.round(DRESSING.bonus * 100)}% appeal)`
+        : `${t.icon} ${t.name} placed. Creatures from ${biomes} love these.`;
 }
 
 function changeMood(guest, amount, note) {
@@ -1726,7 +1761,7 @@ function lookAtCreatures(guest) {
             // Happier guests tip more (from 0.7x when grumpy up to 1.3x when delighted)
             const moodMultiplier = 0.7 + (guest.mood / 100) * 0.6;
             const workerMultiplier = 1 + (state.workers.length * 0.25);
-            const tip = Math.max(ECONOMY.tipMin, Math.round(c.appeal * ECONOMY.tipRate * workerMultiplier * moodMultiplier));
+            const tip = Math.max(ECONOMY.tipMin, Math.round(creatureAppeal(c) * ECONOMY.tipRate * workerMultiplier * moodMultiplier));
             earnMoney(tip);
             spawnFloatingText(guest.x, guest.y, `😍 +$${tip}`, '#eab308');
             if (grantWish(guest, c, tip)) {
@@ -1860,7 +1895,7 @@ function calculateParkRating() {
         else {
             const comfort = overallComfort(c) / 100;
             const cared = c.hunger < 70 && (c.thirst || 0) < 70 && c.comfort === 'ok';
-            happyAppeal += c.appeal * (cared ? comfort : 0.4 * comfort);
+            happyAppeal += creatureAppeal(c) * (cared ? comfort : 0.4 * comfort);
             if (cared) happySpecies.add(c.name);
         }
     });
@@ -1970,7 +2005,7 @@ let keeper = null;
 function keeperCanEnter(x, y) {
     if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return false;
     const t = state.grid[y][x].type;
-    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush' && !DECOR[t];
+    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush' && !isProp(t);
 }
 
 // Shortest list of squares from the Keeper to any square where isGoal(x, y) is true.
@@ -2499,12 +2534,13 @@ function renderCreatureCard() {
         </div>
         ${isEgg ? '' : comfortBars(c)}
         <div class="cc-stats">
-            <div>Guests pay<b>⭐ ${c.appeal} appeal</b></div>
+            <div>Guests pay<b>⭐ ${creatureAppeal(c)} appeal</b></div>
             <div>Upkeep<b>$${c.upkeep.toLocaleString()} / day</b></div>
             <div>Feeling<b>${mood}</b></div>
             <div>Sells for<b>$${sellPrice(c).toLocaleString()}</b></div>
         </div>
         ${TRAITS[c.trait] ? `<div class="cc-note">${TRAITS[c.trait].icon} <b>${TRAITS[c.trait].name}:</b> ${TRAITS[c.trait].park}</div>` : ''}
+        ${isEgg ? '' : dressingNote(c)}
         <div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`;
     const btn = $('btn-sell');
     if (!btn.classList.contains('confirm')) btn.textContent = `💰 Sell for $${sellPrice(c).toLocaleString()}`;
