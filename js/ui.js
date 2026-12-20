@@ -1123,7 +1123,7 @@ function renderAnimalsMenu() {
         return `<button class="animal-row" onclick="openCreatureCard(${c.id})">
             <span class="pic" style="--egg:${def.egg[0]};--spot:${def.egg[1]}">${art(isEgg ? 'egg' : def.art)}</span>
             <span class="who"><b>${c.nickname || c.name}</b> ${sex}<small>${isEgg ? `Egg · hatches in ${c.hatchIn}s` : kind}</small></span>
-            <span class="nums"><span class="alert">${animalAlert(c)}</span><span class="pill" style="background:${color}">${comfort === null ? '🥚' : comfort + '%'}</span><br>⭐ ${creatureAppeal(c)}</span>
+            <span class="nums"><span class="alert">${animalAlert(c)}</span><span class="pill" style="background:${color}">${comfort === null ? '🥚' : comfort + '%'}</span><br>⭐ ${creatureAppeal(c)} ${bondTag(c)}</span>
         </button>`;
     }).join('');
 }

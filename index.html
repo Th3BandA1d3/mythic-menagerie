@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.22.0">
+    <link rel="stylesheet" href="css/style.css?v=2.22.1">
 </head>
 <body>
 
@@ -1559,6 +1559,7 @@
                 <li><span class="e">🏡</span><div>Tap the <b>Keeper's Cottage</b> to tend your farm. Plant seeds, water them once, and harvest when ripe. <b>🫐 Moonberries</b> and <b>🍈 Meatmelons</b> refill troughs for free, and <b>🥕 Carrots</b> go on Dunes trips for free. At Explorer rank 2 you can keep a <b>🐝 beehive</b>: plant <b>🌸 Starflowers</b> and the bees make <b>🍯 honey drops</b> for Woods trips (Fairies in your park make them busier). Pack carrots and honey into your <b>🎒 bait bag</b>: trips use the bag first, and unused lures come back in it. At Explorer rank 3 you can grow <b>🫘 Soybeans</b> and cook them into <b>🍢 Savory Bites</b> in a cooking pot; they fill meat troughs too. Every crop earns <b>🌾 farm XP</b>: higher farm ranks grow more <b>✨ Fine</b> (sells 2x) and <b>🏆 Prize</b> (sells 4x) crops. Hire <b>Pip the farmhand</b> to do the farm work (and the cooking) for you.</div></li>
                 <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
                 <li><span class="e">🐾</span><div>The <b>🐾 button</b> at the top lists all your animals with their comfort and appeal. Tap one to open its card, and use the <b>‹ ›</b> arrows to flip through them.</div></li>
+                <li><span class="e">💞</span><div><b>Bond levels:</b> each creature's friendship with you grows from 1 to 5 with happy days in a good pen, the Keeper standing close, and trips as a companion. Every level adds appeal and makes its companion skill stronger. At bond 5 its babies can hatch golden, and you can make it your park's 🌟 Star Attraction (on its card).</div></li>
                 <li><span class="e">📜</span><div><b>📜 Fern's lessons</b> (the scroll button on the map): your old teacher sends you one lesson at a time. Finish its tasks for a reward and a letter with a little more of her story.</div></li>
                 <li><span class="e">📖</span><div>The <b>📖 Field journal</b> (in the 🐾 menu) keeps a page for every creature you've seen or befriended, with what it needs and Fern's notes. Its <b>🔗 Loop</b> page lights up each way your park, farm and exploring help each other.</div></li>
                 <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there, or tap <b>🚚 Move</b> and pick a square in another pen: the Keeper carries it over (the pen needs a 🚪 Gate). Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
@@ -1721,6 +1722,7 @@
             <button onclick="devLegend('Dragon')">🐉 Dragon ready</button>
             <button onclick="devLegend('Kraken')">🐙 Kraken ready</button>
             <button onclick="devStoryNext(); showThanks()">🎬 Thank-you scene</button>
+            <button onclick="devBondAll()">💞 Bond 5 all</button>
         </div>
 
         <h3>🐾 Creatures</h3>
@@ -1902,23 +1904,24 @@
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
-<script src="js/data.js?v=2.22.0"></script>
+<script src="js/data.js?v=2.22.1"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.22.0"></script>
-<script src="js/draw.js?v=2.22.0"></script>
-<script src="js/park.js?v=2.22.0"></script>
-<script src="js/events.js?v=2.22.0"></script>
-<script src="js/areas.js?v=2.22.0"></script>
-<script src="js/expeditions.js?v=2.22.0"></script>
-<script src="js/wildlands.js?v=2.22.0"></script>
-<script src="js/homestead.js?v=2.22.0"></script>
-<script src="js/journal.js?v=2.22.0"></script>
-<script src="js/finds.js?v=2.22.0"></script>
-<script src="js/story.js?v=2.22.0"></script>
-<script src="js/legends.js?v=2.22.0"></script>
-<script src="js/ui.js?v=2.22.0"></script>
+<script src="js/core.js?v=2.22.1"></script>
+<script src="js/draw.js?v=2.22.1"></script>
+<script src="js/park.js?v=2.22.1"></script>
+<script src="js/events.js?v=2.22.1"></script>
+<script src="js/areas.js?v=2.22.1"></script>
+<script src="js/expeditions.js?v=2.22.1"></script>
+<script src="js/wildlands.js?v=2.22.1"></script>
+<script src="js/homestead.js?v=2.22.1"></script>
+<script src="js/journal.js?v=2.22.1"></script>
+<script src="js/finds.js?v=2.22.1"></script>
+<script src="js/story.js?v=2.22.1"></script>
+<script src="js/legends.js?v=2.22.1"></script>
+<script src="js/bond.js?v=2.22.1"></script>
+<script src="js/ui.js?v=2.22.1"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

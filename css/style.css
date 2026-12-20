@@ -2407,3 +2407,12 @@ button.exp-dest.meadow b { color: #24461a; }
 .th-walker .art { width: 56px; height: 56px; animation: th-hop .5s ease-in-out infinite alternate; }
 @keyframes th-walk { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 140px)); } }
 @keyframes th-hop { from { transform: translateY(0) scaleX(-1); } to { transform: translateY(-6px) scaleX(-1); } }
+
+/* ----- 💞 Bond levels (js/bond.js) ----- */
+.bond-note .bond-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bond-dots { color: #ec4899; letter-spacing: 1px; }
+.bond-bar { display: block; height: 6px; margin: 4px 0; border-radius: 3px; background: #f6dce8; overflow: hidden; }
+.bond-bar b { display: block; height: 100%; background: linear-gradient(90deg, #f472b6, #ec4899); }
+.star-btn { margin-top: 6px; }
+.star-btn.on { background: #ffd34d; border-color: #e0a020; }
+.journal-entry.gold { border-color: #e0a82e; background: linear-gradient(135deg, #fffbe8, #fff3c4); box-shadow: 0 0 0 2px #f6d77a inset; }

@@ -443,6 +443,7 @@ function simulationStep() {
     maybeSpawnGuest();
     tickEvents();
     tickStudy();
+    tickBond();
     updateRobotStatuses();
     checkCreatureUnlocks();
     tickStory();
@@ -1016,8 +1017,10 @@ function saveGame(manual = false) {
             id: c.id, name: c.name, x: c.x, y: c.y, facing: c.facing, hunger: c.hunger, thirst: Math.round(c.thirst || 0),
             hatchIn: c.hatchIn || 0, stress: c.stress || 0, escaped: !!c.escaped, home: c.home || null, sedatedFor: c.sedatedFor || 0,
             wild: c.wild || undefined, nickname: c.nickname || undefined, golden: c.golden || undefined,
-            sex: c.sex, bred: c.bred || undefined, trait: c.trait || undefined
+            sex: c.sex, bred: c.bred || undefined, trait: c.trait || undefined,
+            bond: c.bond ? Math.round(c.bond * 10) / 10 : undefined
         })),
+        starId: state.starId || undefined,
         nestEggs: state.nestEggs,
         workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing, upgrades: w.upgrades || {} }))
     };
@@ -1173,6 +1176,7 @@ function loadGame() {
             x: saved.x, y: saved.y, facing: saved.facing || 'left', hunger: saved.hunger ?? 15, thirst: saved.thirst ?? 0,
             hatchIn: saved.hatchIn || 0, stress: saved.stress || 0, escaped: !!saved.escaped,
             home: saved.home || null, sedatedFor: saved.sedatedFor || 0,
+            bond: Number(saved.bond) || 0,           // 💞 bond points (js/bond.js); older saves start at 0
             isEnclosed: false, enclosureTiles: []
         };
         state.creatures.push(creature);
@@ -1232,6 +1236,7 @@ function loadGame() {
     state.events = data.events && typeof data.events === 'object' ? { ...newEvents(), ...data.events } : newEvents();
     state.finds = data.finds && typeof data.finds === 'object' ? { ...newFinds(), ...data.finds } : newFinds();
     state.story = data.story && typeof data.story === 'object' ? { ...newStory(), ...data.story } : newStory();
+    state.starId = data.starId || null;
 
     // Make sure new things never reuse an old id
     const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));
