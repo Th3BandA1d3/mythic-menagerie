@@ -23,6 +23,7 @@ function newStory() { return { at: 0, done: {}, sent: [], unread: true }; }
 function story() { if (!state.story) state.story = newStory(); return state.story; }
 
 let storyOpen = false;
+let thanksShowing = false;  // the thank-you scene pauses the park, like the menu (v2.24.0)
 let letterShowing = null;     // the lesson whose letter is on screen (an index), or null
 
 // Every task, as a question about the park. Each gives back [now, goal].
@@ -133,7 +134,7 @@ function showLetter(i) {
         ${L.hero ? `<div class="lt-hero">${L.hero()}</div>` : ''}
         <div class="lt-paper">${L.letter.map(p => `<p>${p}</p>`).join('')}<p class="lt-sign">Fern 🌿</p></div>
         <div class="rv-prize">🎁 Enclosed: <b>$${L.reward.toLocaleString()}</b>${L.prize ? ` and ${L.prize}` : ''}</div>
-        <div class="rv-next">${next ? `📜 Next lesson: <b>${next.title}</b>` : '📜 Fern is writing your next lesson...'}</div>`;
+        <div class="rv-next">${next ? `📜 Next lesson: <b>${next.title}</b>` : (i === STORY.length - 1 ? '🌟 That was Fern\'s last lesson. Thank you, Keeper!' : '📜 Fern is writing your next lesson...')}</div>`;
     $('letter-modal').classList.add('show');
 }
 function closeLetter() {
@@ -210,6 +211,7 @@ function storyGoalRow() {
 const GRAND_TITLE = 'Grand Keeper of the Sanctuary';
 function showThanks() {
     story().thanks = true;
+    thanksShowing = true;
     const friends = CREATURES.filter(d => journalStatus(d.name) === 'friend');
     const parade = friends.map((d, i) =>
         `<span class="th-walker" style="--d:${(i * 1.1).toFixed(1)}s;--y:${(i % 3) * 18}px">${art(d.art)}</span>`).join('');
@@ -227,7 +229,7 @@ function showThanks() {
             <div class="th-sub" style="--t:1.6s">The sanctuary is whole again, and every creature in the valley has come home.</div>
             <div class="th-title" style="--t:2.8s">🏅 ${GRAND_TITLE}</div>
             <div class="th-stats" style="--t:3.8s">${stats.map(([i, n, t]) => `<div><span>${i}</span><b>${n}</b><small>${t}</small></div>`).join('')}</div>
-            <div class="th-credit" style="--t:5s">Mythic Menagerie · made with care<br>Starring Fern, Pip, the robots, ${friends.length} kinds of creature and you</div>
+            <div class="th-credit" style="--t:5s">Mythic Menagerie · made with care<br>Starring ${['Fern', state.farm && state.farm.pip ? 'Pip' : '', state.workers.length ? 'the robots' : ''].filter(Boolean).join(', ')}, ${friends.length} kinds of creature and you</div>
             <button class="big-btn th-btn" style="--t:6s" onclick="closeThanks()">🌿 Back to my park</button>
         </div>
         <div class="th-parade">${parade}</div>`;
@@ -236,6 +238,7 @@ function showThanks() {
     saveGame(false);
 }
 function closeThanks() {
+    thanksShowing = false;
     $('thanks-scene').classList.remove('show');
     $('thanks-scene').innerHTML = '';
 }

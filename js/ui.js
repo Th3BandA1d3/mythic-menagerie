@@ -951,6 +951,7 @@ function fernPens() {
             if (p.x === 0 || p.y === 0 || p.x === GRID_SIZE.w - 1 || p.y === GRID_SIZE.h - 1) open = true;
             for (const n of getNeighbors(p.x, p.y)) {
                 const k = `${n.x},${n.y}`;
+                if (OPEN_WALLS.includes(state.grid[n.y][n.x].type)) open = true;
                 if (seen.has(k) || WALL_TYPES.includes(state.grid[n.y][n.x].type)) continue;
                 seen.add(k);
                 queue.push(n);

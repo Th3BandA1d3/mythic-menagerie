@@ -98,7 +98,7 @@ function showReview(stars, prize, parts, species, guest) {
         <div class="rv-stars">${'★'.repeat(stars)}<span>${'☆'.repeat(5 - stars)}</span></div>
         <blockquote>“${lines[stars]}”</blockquote>
         ${row('😊 Their visit', parts.visit, 2.5)}
-        ${row(`🐾 Happy species (${species.length}/${EVENTS.varietyFor})`, parts.variety, 1)}
+        ${row(`🐾 Happy species (${Math.min(species.length, EVENTS.varietyFor)}/${EVENTS.varietyFor})`, parts.variety, 1)}
         ${row('⭐ Your rating', parts.rating, 1.5)}
         ${prize ? `<div class="rv-prize">🏆 Prize: <b>$${prize.toLocaleString()}</b>${stars >= EVENTS.buzzAt ? `<br>📣 Buzz! More guests for ${EVENTS.buzzDays} days.` : ''}</div>` : ''}
         ${advice ? `<div class="rv-tip">${advice[0]} ${advice[1]}</div>` : ''}

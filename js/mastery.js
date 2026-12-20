@@ -161,7 +161,7 @@ function renderMasteryPage() {
         if (explorerRank() < D.rank) return row('🔒', D.name, 1, `Opens at Explorer rank ${D.rank}`, '');
         const s = zoneStats(key), lv = levelFrom(s.points, MASTERY.zone.levels);
         return row(D.icon, D.name, lv,
-            `${s.z.trips} trips · ${s.z.treasure} treasures · ${Math.round(100 * (s.z.reveal || 0))}% explored · ${s.friends}/${s.total} species befriended`,
+            `${s.z.trips} trips · ${s.z.treasure} treasure${s.z.treasure === 1 ? '' : 's'} · ${Math.round(100 * (s.z.reveal || 0))}% explored · ${s.friends}/${s.total} species befriended`,
             lv >= 5 ? '✨ Shortcut and double rare variants' : 'At 5: a shortcut, double rare variants and a prize');
     }).join('');
     html += `<div class="j-biome">🏞️ Park areas</div>`;

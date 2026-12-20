@@ -24,7 +24,6 @@ function finds() { if (!state.finds) state.finds = newFinds(); return state.find
 function placeBone(d, key) {
     if (!FINDS.boneZones.includes(key) || finds().bones >= FINDS.bonesNeeded) return;
     if (Math.random() >= boneOdds()) { noteBone(false); return; }      // ⏱️ luck has a floor: likelier after each miss
-    noteBone(true);
     const spots = [];
     d.cells.forEach((row, y) => row.forEach((c, x) => {
         const far = Math.abs(x - d.start.x) + Math.abs(y - d.start.y) >= 6;
@@ -33,10 +32,14 @@ function placeBone(d, key) {
     if (!spots.length) return;
     const p = spots[Math.floor(Math.random() * spots.length)];
     d.cells[p.y][p.x].treasure = 'bone';
+    d.bonePlaced = true;      // the trip start hint says something glints
 }
 // Called when a trip ends with bones in the pack
-function bringHomeBones(n) {
-    if (!n) return;
+// Luck only resets when a bone is actually found (v2.24.0: it used to reset when one
+// was hidden, so a player who never found them never got the extra luck)
+function bringHomeBones(n, placed) {
+    if (!n) { if (placed) noteBone(false); return; }
+    noteBone(true);
     const F = finds();
     F.bones = Math.min(FINDS.bonesNeeded, F.bones + n);
     refreshFindTools();
