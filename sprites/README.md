@@ -21,7 +21,7 @@ Every creature comes in **two styles**:
 - **Cute** (the original look, `rigs.js`) → `sheets/<key>.png`
 - **Realistic** (an unlockable upgrade, `rigs-real.js`) → `sheets/<key>-real.png`: natural legs and arms, fur and cloth shading, warm thin outlines, shiny eyes.
 
-Done so far: Gnome (special: Dig), Jackalope (special: Jump), Fairy (special: Cast), Dryad (special: Cast), Frostling (special: Cast), Cinder Beetle (special: Jump), Mushling (special: Spore), Wisp (special: Flicker), Glassback Skink (special: Burrow), Mirage Fox (special: Mirage). Made two at a time.
+Done so far: Gnome (special: Dig), Jackalope (special: Jump), Fairy (special: Cast), Dryad (special: Cast), Frostling (special: Cast), Cinder Beetle (special: Jump), Mushling (special: Spore), Wisp (special: Flicker), Glassback Skink (special: Burrow), Mirage Fox (special: Mirage), Shellsprite (special: Bubble), Selkie (special: Splash). Made two at a time.
 
 ## How it works
 - `rigs.js` cuts each creature into parts (feet, body, head, hat...) like a paper puppet and lists how each part moves in every frame. The shapes and colors come from the game's own art in `index.html`.
