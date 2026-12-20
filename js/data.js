@@ -261,7 +261,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.20.0';
+const GAME_VERSION = 'v2.21.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -1019,6 +1019,64 @@ const TIER_NAMES = { starter: 'Starter', early: 'Early', mid: 'Mid', late: 'Late
 
 /* The Loop page: the six ways the park, the farm and exploring help each other.
    Each one lights up in the journal the first time it happens in your game. */
+/* ----- Fern's lessons 📜 (js/story.js) -----
+   Fern writes her star pupil a lesson at a time, like assignments back at
+   the academy. Each lesson has a few simple tasks; finish them all and her
+   letter arrives with a reward, and a little more of her own story.
+   The task checks live in js/story.js (STORY_CHECKS), keyed by task id. */
+const STORY = [
+    { key: 'gates', title: 'Open the Gates', reward: 500,
+      intro: 'Your first real assignment, Keeper. An empty sanctuary is just a garden with a fence. Fill it, and let people in.',
+      tasks: [
+          { id: 'open',    text: 'Open the park to guests' },
+          { id: 'friends2', text: 'Befriend 2 kinds of creature in the Wildlands' },
+          { id: 'stars15', text: 'Reach a ⭐ 1.5 park rating' }
+      ],
+      letter: ['Top marks! I knew you would be good at this.',
+          'I have a confession. I didn\'t pick this sanctuary at random. I grew up here. My grandmother was its Keeper, and I spent every summer of my childhood mucking out pens and getting nibbled by gnomes.',
+          'Seeing the gates open again made this old teacher cry into her tea. Don\'t tell anyone.'] },
+    { key: 'roots', title: 'Roots and Honey', reward: 1000,
+      intro: 'A Keeper who only looks after the park soon runs out of carrots. Tend the farm, keep bees, and walk a little farther into the wild.',
+      tasks: [
+          { id: 'farm2', text: 'Reach farm rank 2 at the Homestead' },
+          { id: 'hive',  text: 'Set up a beehive at the Homestead' },
+          { id: 'rank3', text: 'Reach Explorer rank 3' }
+      ],
+      letter: ['Wonderful work. The farm looks like it did when I was small.',
+          'Grandmother had a hive just where yours is. She swore the bees could tell a good Keeper from a bad one. They never stung her once. They stung me constantly.',
+          'Park, farm and wild: each one helps the other two. That is the whole secret of this place, and now you know it too.'] },
+    { key: 'room', title: 'Room to Grow', reward: 2500,
+      intro: 'The sanctuary used to be much bigger. The old land is still out there under the brambles. Win it back, and make the place beautiful.',
+      tasks: [
+          { id: 'area1',    text: 'Buy and clear one of the old park areas' },
+          { id: 'friends8', text: 'Befriend 8 kinds of creature (📖 journal)' },
+          { id: 'decor',    text: 'Put up a decoration for your guests' }
+      ],
+      letter: ['Look at it! Paths where there were brambles, and guests on benches.',
+          'You should know why the sanctuary closed. The year I left for the academy, a great storm came in off the sea. The fences broke, the creatures scattered, and Grandmother was too old to start again. The gates stayed shut for thirty years.',
+          'Most of the creatures found their own way home to the wild. You have been meeting their great-great-grandchildren.'] },
+    { key: 'wider', title: 'The Wider World', reward: 5000,
+      intro: 'A good Keeper knows every corner of the wild, every creature in the park, and what the newspapers say about both.',
+      tasks: [
+          { id: 'rank6',  text: 'Reach Explorer rank 6 (the Cinder Flats)' },
+          { id: 'critic3', text: 'Get a review of 3 stars or more from the critic' },
+          { id: 'study1', text: 'Fully study one kind of creature (📖)' }
+      ],
+      letter: ['Three stars in the Griffin Gazette! I have it pinned on my office door.',
+          'Now I can tell you about the two who never came back. Ashmantle, the old dragon, who slept on the warm rocks of the Cinder Flats and let me ride on her tail. And Old Brinewhisper, the kraken, who sang in the lagoon at night so the whole sanctuary could sleep.',
+          'Legends don\'t come home to just anyone. They come home to a place they trust.'] },
+    { key: 'promises', title: 'Old Promises', reward: 8000,
+      intro: 'If the legends are ever to return, the sanctuary has to be the best it has ever been. Grandmother\'s park had a 3.5-star sign by the gate. Beat it.',
+      tasks: [
+          { id: 'stars35',   text: 'Reach a ⭐ 3.5 park rating' },
+          { id: 'friends14', text: 'Befriend 14 kinds of creature (📖 journal)' },
+          { id: 'cinder',    text: 'Own the Cinder Flats park area' }
+      ],
+      letter: ['Keeper, sit down. I have news.',
+          'A fisherman in the village saw a great dark shape gliding over the Cinder Flats last night, with wings wider than a barn. I think Ashmantle is watching the sanctuary.',
+          'You have kept every promise I made to this place. Your next lesson is the hardest one I will ever set you.'] }
+];
+
 const LOOP_LINKS = [
     { key: 'wildFarm', from: '🧭', to: '🏡', title: 'Exploring grows the farm',  text: 'Explorer rank 2 brings home Starflower seeds and beekeeping.', hint: 'Reach Explorer rank 2.' },
     { key: 'wildPark', from: '🧭', to: '🏞️', title: 'Wild friends join the park', text: 'A creature you befriended in the wild moved into your park.', hint: 'Befriend a creature on a trip and let it out in a pen.' },
