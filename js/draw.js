@@ -363,7 +363,19 @@ function createGuestDOM(guest) {
     const look = guest.look;
     const el = makeEntityEl(`guest-${guest.id}`, 'guest', art(`guest-${look.kind}`));
     el.style.cssText = `--skin:${look.skin};--hair:${look.hair};--shirt:${look.shirt};--hat:${look.hat}`;
+    updateGuestWish(guest);
     updateGuestDOM(guest);
+}
+// A little thought cloud showing the creature a guest hopes to see
+function updateGuestWish(guest) {
+    const el = $(`guest-${guest.id}`);
+    if (!el) return;
+    let w = el.querySelector('.wish');
+    if (!guest.wish) { if (w) w.remove(); return; }
+    if (!w) { w = document.createElement('div'); w.className = 'wish'; el.appendChild(w); }
+    const def = CREATURES.find(c => c.name === guest.wish);
+    w.innerHTML = def ? art(def.art) : '💭';
+    w.title = `Hoping to see a ${guest.wish}`;
 }
 
 function updateGuestDOM(guest) {

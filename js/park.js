@@ -1416,12 +1416,61 @@ function maybeSpawnGuest() {
             usedRestroom: false,
             insideFor: 0,       // seconds left inside a restroom
             leaving: false,
-            moodNote: ''        // a reaction emoji shown for a moment (😍, 🤢 ...)
+            moodNote: '',       // a reaction emoji shown for a moment (😍, 🤢 ...)
+            wish: pickGuestWish()   // a creature they hope to see, or null
         };
 
         state.guests.push(guest);
         createGuestDOM(guest);
     }
+}
+
+/* ----- Guest wishes 💭 -----
+   Wishes use their own dice (yardDice from homestead.js), so adding them
+   doesn't shift the park's other random rolls. */
+let wishDice = null;
+let lastWishHint = 0;
+function parkSpecies() {
+    return [...new Set(state.creatures.filter(c => c.isEnclosed && !(c.hatchIn > 0) && !c.escaped).map(c => c.name))];
+}
+// Where in the Wildlands a species lives (the zone's key), or null
+function wildHome(species) {
+    return Object.keys(DESTINATIONS).find(k => rosterOf(k).some(r => r.species === species)) || null;
+}
+function wildRank(species) {
+    const k = wildHome(species);
+    return k ? rosterOf(k).find(r => r.species === species).rank : Infinity;
+}
+function pickGuestWish() {
+    if (!wishDice) wishDice = yardDice(Date.now() ^ 0x5eed);
+    if (wishDice() >= WISHES.chance) return null;
+    const owned = parkSpecies();
+    // Not in the park yet, but findable in the Wildlands at (or just past) your explorer rank
+    const findable = CREATURES.map(c => c.name)
+        .filter(n => !owned.includes(n) && wildRank(n) <= explorerRank() + 1);
+    const pool = owned.length && (wishDice() < WISHES.ownedShare || !findable.length) ? owned : findable;
+    return pool.length ? pool[Math.floor(wishDice() * pool.length)] : null;
+}
+// Called when a guest sees a happy creature: a matching wish pays extra
+function grantWish(guest, c, tip) {
+    if (!guest.wish || guest.wish !== c.name) return 0;
+    const bonus = tip * (WISHES.tipMult - 1);
+    earnMoney(bonus);
+    changeMood(guest, WISHES.mood, '🤩');
+    spawnFloatingText(guest.x, guest.y - 0.4, `💭 Wish! +$${bonus}`, '#ec4899');
+    logMessage(`💭 A guest's wish came true: a happy ${c.name}! (+$${tip + bonus})`);
+    guest.wish = null;
+    updateGuestWish(guest);
+    playSound('coin');
+    return bonus;
+}
+// On the way out: a wish for a creature you don't have is a tip about where to find one
+function wishHint(guest) {
+    if (!guest.wish || parkSpecies().includes(guest.wish)) return;
+    if (Date.now() - lastWishHint < WISHES.hintEveryMs) return;
+    lastWishHint = Date.now();
+    const k = wildHome(guest.wish), D = k && DESTINATIONS[k];
+    logMessage(`💭 A guest was hoping to see a ${guest.wish}.${D ? ` Look for one in ${D.icon} ${D.name}!` : ''}`);
 }
 
 function changeMood(guest, amount, note) {
@@ -1649,7 +1698,9 @@ function lookAtCreatures(guest) {
             const tip = Math.max(ECONOMY.tipMin, Math.round(c.appeal * ECONOMY.tipRate * workerMultiplier * moodMultiplier));
             earnMoney(tip);
             spawnFloatingText(guest.x, guest.y, `😍 +$${tip}`, '#eab308');
-            if (Math.random() < 0.3) {
+            if (grantWish(guest, c, tip)) {
+                // the wish already wrote its own message
+            } else if (Math.random() < 0.3) {
                 logMessage(`💬 "Whoa, look at that happy ${c.name}!" (+$${tip})`);
             }
         } else if (c.isEnclosed) {
@@ -1739,6 +1790,7 @@ function stepToward(start, isGoal) {
 
 // A guest goes home. Their mood is remembered for the park rating.
 function finishVisit(guest, index) {
+    wishHint(guest);
     state.recentMoods.push(Math.round(guest.mood));
     if (state.recentMoods.length > 30) state.recentMoods.shift();
 

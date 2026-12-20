@@ -89,6 +89,17 @@ const ECONOMY = {
     varietyMax: 1.5
 };
 
+// Guest wishes 💭: some guests arrive hoping to see one creature.
+// Show them a happy one and they tip big. Wishing for one you don't have yet
+// is a hint about where to look in the Wildlands (never a penalty).
+const WISHES = {
+    chance: 0.25,          // share of guests who arrive with a wish
+    ownedShare: 0.65,      // how often the wish is for a creature already in your park
+    tipMult: 3,            // a granted wish pays this many times the normal tip
+    mood: 15,              // ...and cheers the guest up this much
+    hintEveryMs: 60000     // at most one "a guest hoped to see..." hint a minute
+};
+
 const GUEST_RULES = {
     startMood: 60,          // 0 = furious, 100 = delighted
     needRestroomAt: 60,     // bladder level when a guest starts looking for a restroom
@@ -177,7 +188,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.17.0';
+const GAME_VERSION = 'v2.18.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
