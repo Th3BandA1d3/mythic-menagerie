@@ -50,7 +50,9 @@ const STORY_CHECKS = {
     study1:    () => [CREATURES.filter(d => studyDone(d.name)).length, 1],
     stars35:   () => [state.rating, 3.5],
     friends14: () => [friendCount(), 14],
-    cinder:    () => [areaOwned('cinder') ? 1 : 0, 1]
+    cinder:    () => [areaOwned('cinder') ? 1 : 0, 1],
+    alljournal: () => [friendCount(), CREATURES.length],
+    allloop:   () => [LOOP_LINKS.filter(l => state.journal.loop[l.key] !== undefined).length, LOOP_LINKS.length]
 };
 function taskState(task) {
     const check = STORY_CHECKS[task.id];
@@ -136,8 +138,10 @@ function showLetter(i) {
 }
 function closeLetter() {
     $('letter-modal').classList.remove('show');
+    const L = STORY[letterShowing];
     letterShowing = null;
     updateStoryButton();
+    if (L && L.after) L.after();       // the last lesson: the thank-you scene
 }
 
 /* ----- The 📜 lessons window ----- */
@@ -167,6 +171,10 @@ function renderStory() {
             }).join('')}
             <div class="st-reward">🎁 Reward: $${L.reward.toLocaleString()}${L.prize ? ` and ${L.prize}` : ''}, and a letter from Fern</div>
         </div>`;
+    } else if (lessonFinished('journal')) {
+        html += `<div class="st-lesson st-done"><div class="lt-title">🏅 ${GRAND_TITLE}</div>
+            <div class="st-intro">You've finished every one of Fern's lessons. The sanctuary is whole again, and it's yours. Keep building!</div>
+            <button class="big-btn secondary" onclick="closeStory(); showThanks()">🎬 Watch the thank-you scene again</button></div>`;
     } else {
         html += `<div class="st-lesson"><div class="st-intro">🌿 You've finished every lesson Fern has written so far. She's working on the next one!</div></div>`;
     }
@@ -180,6 +188,7 @@ function renderStory() {
 
 // The 📜 button on the map: a dot when there's something new to read
 function updateStoryButton() {
+    refreshFernStatue();
     const btn = $('btn-story');
     if (!btn) return;
     const show = !(state.tour && state.tour.active);
@@ -193,6 +202,54 @@ function storyGoalRow() {
     if (!L || (state.tour && state.tour.active)) return '';
     const left = L.tasks.filter(t => !taskState(t).met);
     return `<div class="goal" onclick="toggleParkModal(false); openStory()"><span class="e">📜</span><div><b>Fern's lesson: ${L.title}</b>${left.length ? left.map(t => t.text).join(' · ') : 'All done! Her letter is on the way.'}</div></div>`;
+}
+
+/* ----- The very end: the thank-you scene 🎬 -----
+   A night sky, Fern, and every creature you befriended parading past,
+   with a few numbers from your whole game. */
+const GRAND_TITLE = 'Grand Keeper of the Sanctuary';
+function showThanks() {
+    story().thanks = true;
+    const friends = CREATURES.filter(d => journalStatus(d.name) === 'friend');
+    const parade = friends.map((d, i) =>
+        `<span class="th-walker" style="--d:${(i * 1.1).toFixed(1)}s;--y:${(i % 3) * 18}px">${art(d.art)}</span>`).join('');
+    const stats = [
+        ['📅', `${state.day} days`, 'at the sanctuary'],
+        ['👥', state.totalGuests.toLocaleString(), 'guests welcomed'],
+        ['🧭', state.explorer.trips.toLocaleString(), 'trips into the Wildlands'],
+        ['💚', `${friends.length} of ${CREATURES.length}`, 'kinds of creature befriended']
+    ];
+    $('thanks-scene').innerHTML = `
+        <div class="th-stars"></div>
+        <div class="th-inner">
+            <div class="th-fern">${art('fern')}</div>
+            <div class="th-line" style="--t:.4s">Thank you, Keeper.</div>
+            <div class="th-sub" style="--t:1.6s">The sanctuary is whole again, and every creature in the valley has come home.</div>
+            <div class="th-title" style="--t:2.8s">🏅 ${GRAND_TITLE}</div>
+            <div class="th-stats" style="--t:3.8s">${stats.map(([i, n, t]) => `<div><span>${i}</span><b>${n}</b><small>${t}</small></div>`).join('')}</div>
+            <div class="th-credit" style="--t:5s">Mythic Menagerie · made with care<br>Starring Fern, Pip, the robots, ${friends.length} kinds of creature and you</div>
+            <button class="big-btn th-btn" style="--t:6s" onclick="closeThanks()">🌿 Back to my park</button>
+        </div>
+        <div class="th-parade">${parade}</div>`;
+    $('thanks-scene').classList.add('show');
+    playSound('unlock');
+    saveGame(false);
+}
+function closeThanks() {
+    $('thanks-scene').classList.remove('show');
+    $('thanks-scene').innerHTML = '';
+}
+
+/* ----- The golden Statue of Fern: a gift for finishing every lesson ----- */
+function fernStatueBlocked() {
+    if (!lessonFinished('journal')) return '🔒 The Statue of Fern is a gift for finishing all of Fern\'s lessons (📜).';
+    let built = false;
+    forEachTile(t => { if (t.type === 'fernstatue') built = true; });
+    return built ? '🌿 There\'s already a Statue of Fern in your park. One Fern is plenty!' : '';
+}
+function refreshFernStatue() {
+    const btn = $('tool-fernstatue');
+    if (btn) btn.classList.toggle('locked', !lessonFinished('journal'));
 }
 
 /* ----- Dev menu ----- */

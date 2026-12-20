@@ -370,8 +370,8 @@ function buildToolbar() {
     addSeparator();
     [...SHOP_TYPES, ...DECOR_TYPES, ...DRESSING_TYPES].forEach(id => {        // shops, decorations, then pen props
         const t = TOOLS[id];
-        const btn = addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost.toLocaleString()}`, cost: t.cost });
-        if (id === 'thunderjaw') btn.insertAdjacentHTML('beforeend', `<span class="lock-tag">${art('lock')}</span>`);
+        const btn = addButton({ id, icon: art(t.art), name: t.name, price: t.cost ? `$${t.cost.toLocaleString()}` : '🎁 Gift', cost: t.cost });
+        if (id === 'thunderjaw' || id === 'fernstatue') btn.insertAdjacentHTML('beforeend', `<span class="lock-tag">${art('lock')}</span>`);
     });
     refreshFindTools();
     addSeparator();

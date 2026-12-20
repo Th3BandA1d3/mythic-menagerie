@@ -24,6 +24,11 @@ function setTool(tool) {
         playSound('error');
         return;
     }
+    if (tool === 'fernstatue' && !lessonFinished('journal')) {
+        logMessage(fernStatueBlocked());
+        playSound('error');
+        return;
+    }
     if (tool === 'worker') checkWorkerUnlock();     // in case the rule is already met (see init)
     if (tool === 'worker' && !state.workerUnlocked) {
         logMessage(`🔒 Robots: ${robotGoalsMissing(true).join(' & ')}`);
@@ -303,6 +308,10 @@ function handleTileInteract(x, y, opts = {}) {
 
         if (tool === 'thunderjaw' && thunderjawBlocked()) {
             if (!dragging) { logMessage(thunderjawBlocked()); playSound('error'); }
+            return;
+        }
+        if (tool === 'fernstatue' && fernStatueBlocked()) {
+            if (!dragging) { logMessage(fernStatueBlocked()); playSound('error'); }
             return;
         }
         if (state.money < cost) {

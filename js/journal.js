@@ -164,6 +164,9 @@ function renderLoopPage() {
 }
 
 function renderJournal() {
+    const golden = typeof lessonFinished === 'function' && lessonFinished('journal');      // 🏅 every creature, every link
+    $('journal-modal').classList.toggle('golden', golden);
+    $('journal-modal').querySelector('h2').textContent = golden ? '📖 Field Journal 🏅' : '📖 Field Journal';
     $('jtab-creatures').classList.toggle('chosen', journalPage === 'creatures');
     $('jtab-loop').classList.toggle('chosen', journalPage === 'loop');
     $('journal-body').innerHTML = journalPage === 'loop' ? renderLoopPage() : renderCreaturePages();
