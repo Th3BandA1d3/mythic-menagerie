@@ -1712,7 +1712,7 @@ function dressingMessage(tool, x, y) {
 
 function changeMood(guest, amount, note) {
     guest.mood = clamp(guest.mood + amount, 0, 100);
-    if (note) { guest.moodNote = note; guest.noteTimer = 2; }
+    if (note) { guest.moodNote = note; guest.noteTimer = 2; guest.noteHappy = amount > 0; }   // happy guests do their special move
 }
 
 // A face for a mood number. Used over guests' heads and in the top bar.
@@ -2243,6 +2243,7 @@ function createKeeper() {
     keeper = { x: spot.x, y: spot.y, route: [], t: 0, task: null, facing: 'right', working: 0,
                carrying: (state.keeper && state.keeper.carrying) || null };   // a captive-bred egg in the Keeper's arms
     const el = makeEntityEl('keeper-el', 'keeper', art('keeper'));
+    useRig(el, 'keeper');
     el.insertAdjacentHTML('beforeend', `<i class="carry">${art('egg')}</i><i class="hold"></i>`);
     transfer = null;
     renderKeeperCarry();
@@ -2398,6 +2399,7 @@ function renderKeeper() {
     el.style.zIndex = 11 + Math.round(y);
     el.classList.toggle('moving', !!next);
     el.querySelector('.face').classList.toggle('flip', keeper.facing === 'left');
+    rigTick(el, next ? next.x - keeper.x : 0, next ? next.y - keeper.y : 0, { special: !next && el.classList.contains('working') });
 }
 
 /* ----- Taps that become Keeper jobs ----- */

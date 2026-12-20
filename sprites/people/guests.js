@@ -121,7 +121,7 @@ const REAL_GUEST = (shirt, hair, sl, slFar) => ({
         <path d="M${cx} ${ey + 0.6} q-.8 1.6 .4 2" stroke="#c08a62" stroke-width=".8" fill="none" stroke-linecap="round"/>`,
     faceSide: (cx, ex, ey) => `<path d="M${cx - ex - 2.6} ${ey - 2.4} q1.6 -1 3 0" stroke="#4a3020" stroke-width=".9" fill="none" stroke-linecap="round"/>`,
 });
-const makeGuest = (base, outfit, poses, tool) => {
+const makeGuestRig = (base, outfit, poses, tool) => {
     const views = makePerson(Object.assign(base, { outfit, tool, sidePoses: poses.side, facingPoses: poses.front, backPoses: poses.back }));
     // no hat, so the cute guests come out a touch short: scale up 3% to match the set
     if (base.shape === 'cute') Object.values(views).forEach(v => { v.scale = 1.03; });
@@ -130,15 +130,15 @@ const makeGuest = (base, outfit, poses, tool) => {
 
 /* ---------- guest A: short hair, Cheer ---------- */
 RIGS['guest-a'] = { name: 'Guest (short hair)', color: '#4cc38a', special: 'Cheer', feet: [32, 58], parts: [], poses: CHEER.side };
-RIGS['guest-a'].views = makeGuest(CUTE_GUEST('url(#v-56d27f)', '#5a3520', '#56d27f', '#3a9a5c'), SHORT_HAIR, CHEER);
+RIGS['guest-a'].views = makeGuestRig(CUTE_GUEST('url(#v-56d27f)', '#5a3520', '#56d27f', '#3a9a5c'), SHORT_HAIR, CHEER);
 RIGS['guest-a-real'] = { name: 'Guest (short hair)', style: 'Realistic', color: '#2f9a68', special: 'Cheer', outline: GSR, stroke: 1.6, feet: [32, 58], parts: [], poses: CHEER.side };
-RIGS['guest-a-real'].views = makeGuest(REAL_GUEST('url(#r-teegreen)', 'url(#r-hairbrown)', '#4fb882', '#2a7a52'), SHORT_HAIR, CHEER);
+RIGS['guest-a-real'].views = makeGuestRig(REAL_GUEST('url(#r-teegreen)', 'url(#r-hairbrown)', '#4fb882', '#2a7a52'), SHORT_HAIR, CHEER);
 
 /* ---------- guest B: long hair, Photo ---------- */
 RIGS['guest-b'] = { name: 'Guest (long hair)', color: '#ff7ac8', special: 'Photo', feet: [32, 58], parts: [], poses: PHOTO.side };
-RIGS['guest-b'].views = makeGuest(CUTE_GUEST('url(#v-ff7ac8)', '#2b2140', '#ff7ac8', '#c8559a'), LONG_HAIR, PHOTO, CAMERA);
+RIGS['guest-b'].views = makeGuestRig(CUTE_GUEST('url(#v-ff7ac8)', '#2b2140', '#ff7ac8', '#c8559a'), LONG_HAIR, PHOTO, CAMERA);
 RIGS['guest-b-real'] = { name: 'Guest (long hair)', style: 'Realistic', color: '#d0509a', special: 'Photo', outline: GSR, stroke: 1.6, feet: [32, 58], parts: [], poses: PHOTO.side };
-RIGS['guest-b-real'].views = makeGuest(REAL_GUEST('url(#r-teepink)', '#2a1c24', '#e470b4', '#a83e7c'), LONG_HAIR, PHOTO, CAMERA);
+RIGS['guest-b-real'].views = makeGuestRig(REAL_GUEST('url(#r-teepink)', '#2a1c24', '#e470b4', '#a83e7c'), LONG_HAIR, PHOTO, CAMERA);
 
 /* ---------- guest C: sun cap, Snack ---------- */
 // a cap with a visor, like the in-game guest: dome on top, visor out front
@@ -174,6 +174,6 @@ const SNACK_SIDE = [
 const SNACK = guestPoses('Snack', SNACK_FRONT, SNACK_SIDE, flipPoses(SNACK_FRONT));
 const capPaint = (base, hat) => Object.assign(base, { hat: `var(--hat, ${hat})` });
 RIGS['guest-c'] = { name: 'Guest (sun cap)', color: '#3d7be0', special: 'Snack', feet: [32, 58], parts: [], poses: SNACK.side };
-RIGS['guest-c'].views = makeGuest(capPaint(CUTE_GUEST('url(#v-3d7be0)', '#a0602a', '#3d7be0', '#2a5aa8'), 'url(#v-f2b84b)'), CAP_HAIR, SNACK, CONE);
+RIGS['guest-c'].views = makeGuestRig(capPaint(CUTE_GUEST('url(#v-3d7be0)', '#a0602a', '#3d7be0', '#2a5aa8'), 'url(#v-f2b84b)'), CAP_HAIR, SNACK, CONE);
 RIGS['guest-c-real'] = { name: 'Guest (sun cap)', style: 'Realistic', color: '#2a5aa8', special: 'Snack', outline: GSR, stroke: 1.6, feet: [32, 58], parts: [], poses: SNACK.side };
-RIGS['guest-c-real'].views = makeGuest(capPaint(Object.assign(REAL_GUEST('url(#r-teeblue)', 'url(#r-hairbrown)', '#4a86d8', '#2a5aa8'), { hatLift: 1.2 }), 'url(#r-capyellow)'), CAP_HAIR, SNACK, CONE);
+RIGS['guest-c-real'].views = makeGuestRig(capPaint(Object.assign(REAL_GUEST('url(#r-teeblue)', 'url(#r-hairbrown)', '#4a86d8', '#2a5aa8'), { hatLift: 1.2 }), 'url(#r-capyellow)'), CAP_HAIR, SNACK, CONE);

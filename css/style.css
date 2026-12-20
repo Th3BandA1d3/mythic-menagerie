@@ -2433,3 +2433,13 @@ button.exp-dest.meadow b { color: #24461a; }
 .pace-late { color: #c0392b; font-weight: 700; }
 .pace-ok { color: #2f8a57; font-weight: 700; }
 .pace-wait { color: #8a8070; }
+
+/* ===== Animated sprites (js/rig-sprites.js) =====
+   The sprite frames bring their own shadow, steps and facing, so the old
+   bob / hop / flip tricks are switched off for them. */
+.entity.rigged .shadow { display: none; }
+.entity.rigged .sprite,
+.entity.rigged.moving .sprite { animation: none; }
+.entity.rigged .face,
+.entity.rigged .face.flip { transform: none; transition: none; }
+.entity.rigged .art.rig { overflow: visible; }   /* sizes come from the old .art rules (small, big, guest...) */

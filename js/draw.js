@@ -345,9 +345,12 @@ function updateCreatureDOM(creature) {
     const def = CREATURES.find(c => c.name === creature.name);
     const face = el.querySelector('.face');
     const wantFace = isEgg ? 'egg' : def.art;
-    if (face.dataset.art !== wantFace) {          // only redraw when it changes (egg -> hatched)
-        face.dataset.art = wantFace;
-        face.innerHTML = art(wantFace);
+    if (isEgg || !useRig(el, def.art)) {           // hatched creatures are animated sprites (js/rig-sprites.js)
+        dropRig(el);
+        if (face.dataset.art !== wantFace) {          // only redraw when it changes (egg -> hatched)
+            face.dataset.art = wantFace;
+            face.innerHTML = art(wantFace);
+        }
     }
     el.classList.toggle('egg', isEgg);
     // A púca changes its look every morning (a different color each day)
@@ -371,7 +374,8 @@ function updateCreatureDOM(creature) {
 function createGuestDOM(guest) {
     const look = guest.look;
     const el = makeEntityEl(`guest-${guest.id}`, 'guest', art(`guest-${look.kind}`));
-    el.style.cssText = `--skin:${look.skin};--hair:${look.hair};--shirt:${look.shirt};--hat:${look.hat}`;
+    el.style.cssText = `--skin:${look.skin};--hair:${look.hair};--shirt:${look.shirt};--hat:${look.hat};${guestRigColors(look)}`;
+    useRig(el, `guest-${look.kind}`);
     updateGuestWish(guest);
     updateGuestDOM(guest);
 }

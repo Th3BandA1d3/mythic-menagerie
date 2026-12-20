@@ -501,6 +501,12 @@ function renderEntities(t) {
         const y = fy + (ty - fy) * kk;
         el.style.transform = `translate(${(x * TILE).toFixed(1)}px, ${(y * TILE).toFixed(1)}px)`;
         el.style.zIndex = 10 + Math.round(y);   // lower on the map = drawn in front
+        if (el.dataset.rig) {                     // animated sprite: which way, and walking or standing?
+            const going = tx !== fx || ty !== fy;
+            rigTick(el, going ? tx - fx : 0, going ? ty - fy : 0, prefix === 'guest'
+                ? { special: !!(e.moodNote && e.noteHappy), idleSpecials: true }
+                : { run: !!e.escaped, still: e.sedatedFor > 0, idleSpecials: true });
+        }
     });
     draw(state.creatures, 'creature', easeInOut);
     draw(state.workers, 'worker', easeInOut);
