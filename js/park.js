@@ -2290,6 +2290,7 @@ function sendKeeper(task, quiet = false) {
     keeper.route = mid ? [mid, ...route] : route;
     if (!mid) keeper.t = 0;
     showKeeperTarget(task);
+    if (keeper.route.length) startKeeperFollow();   // 🎥 the camera follows them on the way
     if (!keeper.route.length) arriveKeeper();
     else if (!quiet && task.kind !== 'walk') setBubble($('keeper-el'), CHORE_ICONS[task.kind]);
     else setBubble($('keeper-el'), '');

@@ -498,6 +498,7 @@ function gameFrame(now) {
     updateKeeper((menuOpen || expeditionOpen || thanksShowing) ? 0 : realDt * (state.gameSpeed >= 2 ? 1.5 : 1));
     renderEntities(stepClock / STEP_SECONDS);
     renderKeeper();
+    updateKeeperFollow((menuOpen || expeditionOpen || thanksShowing) ? 0 : realDt);   // 🎥 camera gently follows the Keeper
     updateDayVisuals();
     requestAnimationFrame(gameFrame);
 }
@@ -739,6 +740,63 @@ function glideView(tx, ty, ms = 550) {
 function stopGlide() {
     if (glide) cancelAnimationFrame(glide);
     glide = null;
+    keeperFollow = false;        // any other camera move (your finger, a zoom, Fern) takes over from following
+}
+
+/* ----- Following the Keeper -----
+   When you send the Keeper somewhere, the camera calmly follows them.
+   To keep it gentle on the eyes (no headaches!) it:
+   - only moves once the Keeper walks out of a calm box in the middle of
+     the screen, so short walks don't move the camera at all,
+   - eases in and out (never snaps), and has a top speed,
+   - stops the moment you touch, drag or zoom the map: you're in charge. */
+let keeperFollow = false;
+const FOLLOW = {
+    box: 0.38,         // the calm box: the middle of the screen (38% in from each side, clear of the side buttons)
+    ease: 5,           // how quickly the camera catches up (lower = lazier, but the Keeper drifts further out)
+    maxSpeed: 600      // top speed in screen pixels per second
+};
+// You can turn following off in the main menu (saved on this device only)
+let cameraFollowOn = true;
+try { cameraFollowOn = localStorage.getItem('mm-camera-follow') !== 'off'; } catch (e) {}
+function startKeeperFollow() { if (cameraFollowOn) keeperFollow = true; }
+function toggleCameraFollow() {
+    cameraFollowOn = !cameraFollowOn;
+    if (!cameraFollowOn) keeperFollow = false;
+    try { localStorage.setItem('mm-camera-follow', cameraFollowOn ? 'on' : 'off'); } catch (e) {}
+    playSound('build');
+    updateMenuFollow();
+}
+function updateMenuFollow() {
+    const b = document.getElementById('menu-follow');
+    if (b) b.textContent = cameraFollowOn ? '🎥 Follow Keeper: On' : '🎥 Follow Keeper: Off';
+}
+
+function updateKeeperFollow(dt) {
+    if (!keeperFollow || !keeper || glide || dt <= 0) return;
+    // Done walking (and not busy with a chore)? Then stop following.
+    if (!keeper.route.length && !(keeper.working > 0)) { keeperFollow = false; return; }
+    const r = viewportRect();
+    // Where the Keeper is right now, in screen pixels (centre of their square)
+    const next = keeper.route[0];
+    const k = next ? keeper.t : 0;
+    const wx = (keeper.x + ((next ? next.x : keeper.x) - keeper.x) * k + 0.5) * TILE;
+    const wy = (keeper.y + ((next ? next.y : keeper.y) - keeper.y) * k + 0.5) * TILE;
+    const sx = view.tx + wx * view.scale, sy = view.ty + wy * view.scale;
+    // How far outside the calm box are they? (0 if inside)
+    const outside = (v, size) => {
+        const lo = size * FOLLOW.box, hi = size * (1 - FOLLOW.box);
+        return v < lo ? v - lo : v > hi ? v - hi : 0;
+    };
+    const dx = outside(sx, r.width), dy = outside(sy, r.height);
+    if (!dx && !dy) return;
+    // Move part of the way there this frame, but never faster than the top speed
+    const part = 1 - Math.exp(-FOLLOW.ease * dt);
+    let mx = dx * part, my = dy * part;
+    const len = Math.hypot(mx, my), cap = FOLLOW.maxSpeed * dt;
+    if (len > cap) { mx *= cap / len; my *= cap / len; }
+    view.tx -= mx; view.ty -= my;
+    applyView();
 }
 
 /* Slide the tool bar (only the tool bar!) so a tool button is in view.
