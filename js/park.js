@@ -108,6 +108,16 @@ function handleTileInteract(x, y, opts = {}) {
     const tile = state.grid[y][x];
     if (transfer && transfer.step === 'pick' && !dragging) { chooseTransferSpot(x, y); return; }
     if (placingCatch && !dragging) { placeCaught(x, y); return; }
+    // 🏡 THE HOMESTEAD: its squares belong to the farmyard, so the farm handles the tap
+    if (isHomeSquare(x, y)) { if (!dragging) tapHomeFromPark(x, y); return; }
+    // 🛤️ THE FARM LANE: kept clear for the Keeper. A tap walks them there.
+    if (tile.type === 'lane') {
+        if (!dragging) {
+            if (state.inputMode === 'work') sendKeeper({ kind: 'walk', x, y });
+            else logMessage('🛤️ That\'s the Farm Lane down to the Homestead. It stays clear so the Keeper can walk it. Tap the farmyard to send them!');
+        }
+        return;
+    }
     // BRUSH: land you haven't bought shows its deed; land you own gets cleared (drag with Clear to clear lots)
     if (tile.type === 'brush') {
         if (!areaOwnedAt(x, y)) { if (!dragging) openAreaCard(areaOf(x, y)); }
@@ -119,7 +129,7 @@ function handleTileInteract(x, y, opts = {}) {
         return;
     }
     if (tile.type === 'cottage') {
-        if (!dragging) openFarm();
+        if (!dragging) goToHomestead();      // the little cottage by the gate points the way to the farm
         return;
     }
     if (tile.type === 'entrance') {
@@ -608,6 +618,7 @@ function renderGoals() {
     AREA_ORDER.forEach(key => {
         const a = AREAS[key];
         const st = state.areas[key];
+        if (a.parent && !areaOwned(a.parent)) return;     // an expansion shows up once you own its area
         if (st === 'cleared') {
             rows.push(`<div class="goal done" onclick="openAreaCard('${key}')"><span class="e">${a.icon}</span><div><b>${a.name}</b>Yours, and all clear</div></div>`);
         } else if (st === 'owned') {
@@ -2216,7 +2227,7 @@ function keeperRoute(isGoal, from = null) {
 // Where the Keeper has to stand to do a task
 function taskGoal(task) {
     const next4 = (x, y) => Math.abs(x - task.x) + Math.abs(y - task.y) <= 1;
-    if (task.kind === 'walk' || task.kind === 'litter') return (x, y) => x === task.x && y === task.y;
+    if (task.kind === 'walk' || task.kind === 'litter' || task.kind === 'farm') return (x, y) => x === task.x && y === task.y;
     if (task.kind === 'capture' || task.kind === 'transfer') {
         const c = state.creatures.find(c => c.id === task.creatureId);
         return c ? (x, y) => Math.abs(x - c.x) <= 1 && Math.abs(y - c.y) <= 1 : () => false;
@@ -2261,6 +2272,7 @@ function createKeeper() {
 /* ----- Giving the Keeper something to do ----- */
 function sendKeeper(task, quiet = false) {
     if (!keeper) return false;
+    if (keeperAtHome) keeperBackToPark();       // 🏡 back up the lane from the farm
     // Arms full of creature: finish the move (or Cancel it) before doing anything else
     if (keeper.holding && task.kind !== 'drop') {
         spawnFloatingText(keeper.x, keeper.y, '🤲 Hands full!', '#ef4444');
@@ -2328,8 +2340,8 @@ function updateKeeper(dt) {
             keeper.route = again;
             continue;
         }
-        const onPath = state.grid[next.y][next.x].type === 'path';
-        keeper.t += dt * (onPath ? KEEPER_RULES.pathSpeed : KEEPER_RULES.grassSpeed);
+        const ground = state.grid[next.y][next.x].type;
+        keeper.t += dt * (ground === 'lane' ? KEEPER_RULES.laneSpeed : ground === 'path' ? KEEPER_RULES.pathSpeed : KEEPER_RULES.grassSpeed);
         dt = 0;
         if (keeper.t < 1) break;
         keeper.t -= 1;
@@ -2355,7 +2367,8 @@ function arriveKeeper() {
         return;
     }
     if (task.kind === 'tent') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); openExpedition(); return; }
-    if (task.kind === 'cottage') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); openFarm(); return; }
+    if (task.kind === 'cottage') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); goToHomestead(); return; }
+    if (task.kind === 'farm') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); arriveAtFarm(task); return; }   // 🏡 down the lane
     keeper.working = KEEPER_RULES.workSeconds;      // a short pause while the chore gets done
     const tx = task.kind === 'capture' || task.kind === 'transfer' ? (state.creatures.find(c => c.id === task.creatureId) || task).x : task.x;
     if (tx !== keeper.x) keeper.facing = tx > keeper.x ? 'right' : 'left';

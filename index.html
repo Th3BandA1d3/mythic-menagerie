@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.27.3">
+    <link rel="stylesheet" href="css/style.css?v=2.29.0">
 </head>
 <body>
 
@@ -1522,6 +1522,7 @@
     <main id="viewport">
         <div id="world">
             <div id="grid"></div>
+            <div id="home-layer"></div>      <!-- 🏡 the Homestead farmyard, drawn on the park map (js/homestead.js) -->
             <div id="light"></div>          <!-- sunlight + shade at the park edges -->
             <div id="tour-marks"></div>     <!-- Fern's dashed "build here" squares -->
             <div id="entities-layer"></div>
@@ -1532,6 +1533,7 @@
 
         <div class="dev-badge">DEV</div>
         <div id="toast" class="map-ui"></div>
+        <div id="home-bar" class="map-ui"></div>   <!-- 🏡 farm tools, shown while the farmyard is on screen -->
         <button id="goal-pill" class="map-ui" onclick="goalPillTap()" title="Your next big goal"></button>
         <button id="catch-pill" class="map-ui" onclick="tapCatchPill()" title="Let your caught creature out"></button>
 
@@ -1953,54 +1955,54 @@
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
 <!-- Animated sprites: the drawing engine + every creature and person (see sprites/README.md) -->
-<script src="sprites/rigs.js?v=2.27.3"></script>
-<script src="sprites/rigs-real.js?v=2.27.3"></script>
-<script src="sprites/rigs-views.js?v=2.27.3"></script>
-<script src="sprites/creatures/fairy.js?v=2.27.3"></script>
-<script src="sprites/creatures/dryad.js?v=2.27.3"></script>
-<script src="sprites/creatures/frostling.js?v=2.27.3"></script>
-<script src="sprites/creatures/cinderbeetle.js?v=2.27.3"></script>
-<script src="sprites/creatures/mushling.js?v=2.27.3"></script>
-<script src="sprites/creatures/wisp.js?v=2.27.3"></script>
-<script src="sprites/creatures/skink.js?v=2.27.3"></script>
-<script src="sprites/creatures/miragefox.js?v=2.27.3"></script>
-<script src="sprites/creatures/shellsprite.js?v=2.27.3"></script>
-<script src="sprites/creatures/selkie.js?v=2.27.3"></script>
-<script src="sprites/creatures/hob.js?v=2.27.3"></script>
-<script src="sprites/creatures/puca.js?v=2.27.3"></script>
-<script src="sprites/creatures/unicorn.js?v=2.27.3"></script>
-<script src="sprites/creatures/imp.js?v=2.27.3"></script>
-<script src="sprites/creatures/yeti.js?v=2.27.3"></script>
-<script src="sprites/creatures/centaur.js?v=2.27.3"></script>
-<script src="sprites/creatures/dragon.js?v=2.27.3"></script>
-<script src="sprites/creatures/kraken.js?v=2.27.3"></script>
-<script src="sprites/people/person.js?v=2.27.3"></script>
-<script src="sprites/people/keeper.js?v=2.27.3"></script>
-<script src="sprites/people/fern.js?v=2.27.3"></script>
-<script src="sprites/people/guests.js?v=2.27.3"></script>
-<script src="js/rig-sprites.js?v=2.27.3"></script>
-<script src="js/data.js?v=2.27.3"></script>
+<script src="sprites/rigs.js?v=2.29.0"></script>
+<script src="sprites/rigs-real.js?v=2.29.0"></script>
+<script src="sprites/rigs-views.js?v=2.29.0"></script>
+<script src="sprites/creatures/fairy.js?v=2.29.0"></script>
+<script src="sprites/creatures/dryad.js?v=2.29.0"></script>
+<script src="sprites/creatures/frostling.js?v=2.29.0"></script>
+<script src="sprites/creatures/cinderbeetle.js?v=2.29.0"></script>
+<script src="sprites/creatures/mushling.js?v=2.29.0"></script>
+<script src="sprites/creatures/wisp.js?v=2.29.0"></script>
+<script src="sprites/creatures/skink.js?v=2.29.0"></script>
+<script src="sprites/creatures/miragefox.js?v=2.29.0"></script>
+<script src="sprites/creatures/shellsprite.js?v=2.29.0"></script>
+<script src="sprites/creatures/selkie.js?v=2.29.0"></script>
+<script src="sprites/creatures/hob.js?v=2.29.0"></script>
+<script src="sprites/creatures/puca.js?v=2.29.0"></script>
+<script src="sprites/creatures/unicorn.js?v=2.29.0"></script>
+<script src="sprites/creatures/imp.js?v=2.29.0"></script>
+<script src="sprites/creatures/yeti.js?v=2.29.0"></script>
+<script src="sprites/creatures/centaur.js?v=2.29.0"></script>
+<script src="sprites/creatures/dragon.js?v=2.29.0"></script>
+<script src="sprites/creatures/kraken.js?v=2.29.0"></script>
+<script src="sprites/people/person.js?v=2.29.0"></script>
+<script src="sprites/people/keeper.js?v=2.29.0"></script>
+<script src="sprites/people/fern.js?v=2.29.0"></script>
+<script src="sprites/people/guests.js?v=2.29.0"></script>
+<script src="js/rig-sprites.js?v=2.29.0"></script>
+<script src="js/data.js?v=2.29.0"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.27.3"></script>
-<script src="js/draw.js?v=2.27.3"></script>
-<script src="js/park.js?v=2.27.3"></script>
-<script src="js/events.js?v=2.27.3"></script>
-<script src="js/areas.js?v=2.27.3"></script>
-<script src="js/expeditions.js?v=2.27.3"></script>
-<script src="js/wildlands.js?v=2.27.3"></script>
-<script src="js/homestead.js?v=2.27.3"></script>
-<script src="js/seasons.js?v=2.27.3"></script>
-<script src="js/weather.js?v=2.27.3"></script>
-<script src="js/journal.js?v=2.27.3"></script>
-<script src="js/finds.js?v=2.27.3"></script>
-<script src="js/story.js?v=2.27.3"></script>
-<script src="js/legends.js?v=2.27.3"></script>
-<script src="js/bond.js?v=2.27.3"></script>
-<script src="js/mastery.js?v=2.27.3"></script>
-<script src="js/pacing.js?v=2.27.3"></script>
-<script src="js/ui.js?v=2.27.3"></script>
+<script src="js/core.js?v=2.29.0"></script>
+<script src="js/draw.js?v=2.29.0"></script>
+<script src="js/park.js?v=2.29.0"></script>
+<script src="js/events.js?v=2.29.0"></script>
+<script src="js/areas.js?v=2.29.0"></script>
+<script src="js/expeditions.js?v=2.29.0"></script>
+<script src="js/wildlands.js?v=2.29.0"></script>
+<script src="js/homestead.js?v=2.29.0"></script>
+<script src="js/seasons.js?v=2.29.0"></script>
+<script src="js/weather.js?v=2.29.0"></script>
+<script src="js/journal.js?v=2.29.0"></script>
+<script src="js/finds.js?v=2.29.0"></script>
+<script src="js/story.js?v=2.29.0"></script>
+<script src="js/legends.js?v=2.29.0"></script>
+<script src="js/bond.js?v=2.29.0"></script>
+<script src="js/mastery.js?v=2.29.0"></script>
+<script src="js/pacing.js?v=2.29.0"></script>
+<script src="js/ui.js?v=2.29.0"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

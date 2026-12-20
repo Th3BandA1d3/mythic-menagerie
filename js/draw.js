@@ -123,7 +123,7 @@ function renderTile(x, y) {
     const terrain = tile.terrain || 'meadow';
     let cls = `tile g${h % 4} ${tile.type}`;
     if (terrain !== 'meadow') cls += ` t-${terrain}`;
-    const wild = terrain === 'meadow' && (x >= SMALL_MAP.w || y >= SMALL_MAP.h);
+    const wild = terrain === 'meadow' && areaOf(x, y) !== 'greenhollow';     // meadow outside the starting area looks wilder
     if (wild) cls += ' wild';
     if (habitatTiles.has(`${x},${y}`) && (tile.type === 'grass' || tile.type === 'food' || DRESSING_TYPES.includes(tile.type))) cls += ' habitat';
     let html = '';
@@ -131,7 +131,11 @@ function renderTile(x, y) {
     // own piece of the picture so neighbours join up seamlessly.
     el.style.backgroundPosition = `${-(x % 4) * TILE}px ${-(y % 4) * TILE}px`;
 
-    if (tile.type === 'grass') {
+    if (tile.type === 'lane') {
+        // 🛤️ the Farm Lane: a worn dirt track with grass down the middle
+        const down = isLaneSquare(x, y - 1) || isLaneSquare(x, y + 1), across = isLaneSquare(x - 1, y) || isLaneSquare(x + 1, y);
+        cls += down && across ? ' lane-turn' : down ? ' lane-down' : ' lane-across';
+    } else if (tile.type === 'grass') {
         html = grassDecoration(h, wild ? 'wild' : terrain);
     } else if (tile.type === 'brush') {
         // Land waiting to be cleared (or bought): brush, rocks, stumps, ash...

@@ -129,7 +129,8 @@ let state = {
     explorer: { xp: 0, trips: 0, lantern: false, tripCost: 0 },
     parkOpen: false,                // guests only come once they can see a creature
     totalGuests: 0,    // every guest who ever bought a ticket
-    areas: { greenhollow: 'cleared' },   // park areas you own (see js/areas.js)
+    areas: { greenhollow: 'cleared', homestead: 'cleared', lane: 'cleared' },   // park areas you own (see js/areas.js)
+    biomes: {},                     // 🎨 areas whose ground you changed: { areaKey: 'snow' }
     stardust: 0,                    // ✨ found while clearing land
     events: { criticDay: null, reviews: [], buzzUntil: 0 },   // 📰 park events (see js/events.js)
     finds: { bones: 0, skeleton: false, starbloom: false, orb: 0, title: 0 },   // ✨ hidden finds (see js/finds.js)
@@ -271,6 +272,8 @@ function init() {
     ensureTent();       // every park has a Wildlands Trailhead (older saves get one too)
     ensureCottage();    // ...and a Keeper's Cottage
     if (!state.farm) state.farm = newFarm();
+    ensureYard(state.farm);
+    renderFarm();       // 🏡 draw the farmyard on the park map
     createKeeper();     // ... and a Keeper (that's you!)
 
     renderGrid();
@@ -337,7 +340,7 @@ function buildGrid(size) {
         for (let x = 0; x < size.w; x++) {
             const old = oldGrid[y] && oldGrid[y][x];
             // New squares are open grass in land you own, and brush everywhere else
-            state.grid[y][x] = old || { type: areaOwnedAt(x, y) ? 'grass' : 'brush', foodLevel: 0, dirt: 0, terrain: terrainFor(x, y) };
+            state.grid[y][x] = old || { type: isLaneSquare(x, y) ? 'lane' : areaOwnedAt(x, y) && !isHomeSquare(x, y) ? 'grass' : 'brush', foodLevel: 0, dirt: 0, terrain: terrainFor(x, y) };
             const tile = document.createElement('div');
             tile.className = 'tile';
             gridDiv.appendChild(tile);
@@ -349,7 +352,7 @@ function buildGrid(size) {
 /* What kind of ground a square has: each park area has its own
    (meadow, sand, forest, snow, embers or shore). See AREAS in js/data.js. */
 function terrainFor(x, y) {
-    return AREAS[areaOf(x, y)].terrain;
+    return areaTerrain(areaOf(x, y));
 }
 
 /* Builds every button in the bottom dock from the TOOLS and CREATURES lists,
@@ -665,6 +668,7 @@ function clampView() {
 function applyView() {
     clampView();
     $('world').style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})`;
+    if (typeof updateHomeBar === 'function') updateHomeBar();     // 🏡 the farm bar shows while the farmyard is on screen
 }
 
 function fitScale() {
@@ -1152,6 +1156,7 @@ function saveGame(manual = false) {
         unlockedCreatures: [...state.unlockedCreatures],
         totalGuests: state.totalGuests,
         areas: state.areas,
+        biomes: state.biomes,
         stardust: state.stardust,
         events: state.events,
         finds: state.finds,
@@ -1233,8 +1238,31 @@ const SAVE_UPGRADES = {
         data.areas = data.mapExpanded
             ? { greenhollow: 'cleared', sandy: 'cleared', grove: 'cleared', frostpeak: 'cleared', cinder: 'cleared' }
             : { greenhollow: 'cleared' };
-    }
+    },
+    // 7 -> 8: expansions. The map grew a ring of new land on every side, so
+    // everything on the old map moves MAP_SHIFT squares right and down.
+    7: data => shiftSaveMap(data, MAP_SHIFT.x, MAP_SHIFT.y)
 };
+
+/* Move everything in a saved park dx squares right and dy squares down.
+   The map gets bigger to make room; the new squares are left empty (null),
+   and loadGame() fills them in as fresh land. Everything that remembers a
+   square on the park map moves with it: creatures (and the spot they call
+   home), the Keeper, nest eggs and robots. The farm has its own map, so it stays. */
+function shiftSaveMap(data, dx, dy) {
+    if (!Array.isArray(data.grid)) return;
+    const grid = [];
+    for (let y = 0; y < FULL_MAP.h; y++) grid.push(new Array(FULL_MAP.w).fill(null));
+    data.grid.forEach((row, y) => row.forEach((t, x) => {
+        if (y + dy < FULL_MAP.h && x + dx < FULL_MAP.w) grid[y + dy][x + dx] = t;
+    }));
+    data.grid = grid;
+    const move = p => { if (p && typeof p.x === 'number' && typeof p.y === 'number') { p.x += dx; p.y += dy; } };
+    (data.creatures || []).forEach(c => { move(c); move(c.home); });
+    move(data.keeper);
+    (data.nestEggs || []).forEach(move);
+    (data.workers || []).forEach(move);
+}
 
 function upgradeSave(data) {
     if (!data || typeof data !== 'object') return data;
@@ -1254,7 +1282,7 @@ function upgradeSave(data) {
 function currentUnlocks() {
     const keys = [...state.unlockedCreatures].map(n => `creature:${n}`);
     if (state.workerUnlocked) keys.push('robots');
-    Object.keys(state.areas).forEach(k => { if (k !== 'greenhollow') keys.push(`area:${k}`); });
+    Object.keys(state.areas).forEach(k => { if (!STARTING_AREAS.includes(k)) keys.push(`area:${k}`); });
     for (let r = 2; r <= explorerRank(); r++) keys.push(`explorerRank:${r}`);
     if (state.farm) for (let r = 2; r <= farmRank(); r++) keys.push(`farmRank:${r}`);          // ⏱️ more to measure (js/pacing.js)
     if (state.story) STORY.forEach((l, i) => { if (state.story.sent[i] !== undefined) keys.push(`lesson:${l.key}`); });
@@ -1291,6 +1319,7 @@ function loadGame() {
     }
     // Park areas first, so the fresh map knows which land is yours (older, smaller maps fit in its top-left)
     state.areas = { ...newAreas(), ...(data.areas || {}) };
+    state.biomes = data.biomes && typeof data.biomes === 'object' ? data.biomes : {};   // new in v2.28.0
     state.stardust = data.stardust || 0;
     state.grid = [];
     buildGrid(FULL_MAP);
@@ -1331,10 +1360,13 @@ function loadGame() {
     lastSaveTime = data.savedAt || null;
 
     data.grid.forEach((row, y) => row.forEach((t, x) => {
+        if (!t) return;      // a square that didn't exist in an older save keeps its fresh land
         // foodKind is new: troughs in older saves were all fruit
         state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : 'fruit', dirt: t.dirt || 0, litter: t.litter || 0, terrain: t.terrain || terrainFor(x, y), incubating: t.incubating || null };
     }));
     coverUnownedLand();
+    fenceOffHomestead();      // the farmyard's park squares are never park land
+    layFarmLane();            // ...and the Farm Lane is always there
 
     (data.creatures || []).forEach(saved => {
         const def = CREATURES.find(c => c.name === saved.name);

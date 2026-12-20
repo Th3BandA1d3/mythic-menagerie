@@ -303,7 +303,7 @@ function devNextSeason() {
     const target = state.day + (SEASON_DAYS - seasonDay()) + 1;
     state.day = target - 1;
     advanceDay();
-    if (farmOpen) renderFarm();
+    renderFarm();
     devDone(`${seasonOf().icon} It's ${seasonOf().name} (day ${state.day})`);
 }
 
@@ -460,14 +460,15 @@ const FERN_CHAPTERS = {
 };
 
 /* Where Fern suggests building in a brand-new park. The starter path runs
-   right from the gate at (0,7); the pen sits just above it, so guests on the
-   path can see inside. Squares are { x, y } with (0,0) at the top-left. */
+   right from the gate at (5,12); the pen sits just above it, so guests on the
+   path can see inside. Squares are { x, y } with (0,0) at the top-left.
+   (These are the old v2.27 squares moved by MAP_SHIFT, see js/data.js.) */
 const FERN_PLAN = {
-    path: [3, 4, 5, 6, 7, 8].map(x => ({ x, y: 7 })),
-    pen: { left: 3, top: 2, right: 7, bottom: 6 },      // the fence outline (3 x 3 inside = 9 squares)
-    gate: { x: 5, y: 6 },                               // middle of the bottom fence, right on the path
-    trough: { x: 6, y: 3 },
-    restroom: { x: 4, y: 8 }
+    path: [8, 9, 10, 11, 12, 13].map(x => ({ x, y: 12 })),
+    pen: { left: 8, top: 7, right: 12, bottom: 11 },     // the fence outline (3 x 3 inside = 9 squares)
+    gate: { x: 10, y: 11 },                             // middle of the bottom fence, right on the path
+    trough: { x: 11, y: 8 },
+    restroom: { x: 9, y: 13 }
 };
 
 const isTouch = () => window.matchMedia && window.matchMedia('(pointer: coarse)').matches;

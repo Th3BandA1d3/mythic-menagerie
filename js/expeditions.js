@@ -82,7 +82,7 @@ function ensureTent() {
     let has = false;
     forEachTile(t => { if (t.type === 'tent') has = true; });
     if (has) return;
-    const spots = [TENT_POS, { x: 0, y: 9 }, { x: 1, y: 5 }, { x: 1, y: 9 }, { x: 0, y: 4 }, { x: 0, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 11 }];
+    const spots = [TENT_POS, ...[{ x: 0, y: 9 }, { x: 1, y: 5 }, { x: 1, y: 9 }, { x: 0, y: 4 }, { x: 0, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 11 }].map(shiftPos)];
     let spot = spots.find(p => state.grid[p.y][p.x].type === 'grass');
     if (!spot) {
         outer: for (let x = 0; x < GRID_SIZE.w; x++) for (let y = 0; y < GRID_SIZE.h; y++) {
@@ -120,7 +120,7 @@ function closeExpedition() {
 /* ----- Packing screen ----- */
 function packCost() {
     if (devFreeTrips) return 0;
-    return packing.water * EXPEDITION.waterPrice + Math.max(0, packing.carrots - ownedLures(packing.dest)) * EXPEDITION.carrotPrice;
+    return (noWaterNeeded() ? 0 : packing.water * EXPEDITION.waterPrice) + Math.max(0, packing.carrots - ownedLures(packing.dest)) * EXPEDITION.carrotPrice;
 }
 
 function stepperRow(item, pic, name, note, value) {
@@ -139,7 +139,7 @@ function renderPacking() {
     const cost = packCost();
     const xpIn = e.xp % EXPEDITION.xpPerRank;
     const warnings = [];
-    if (packing.water < 12) warnings.push('💧 That\'s not much water. The dunes are thirsty work!');
+    if (!noWaterNeeded() && packing.water < 12) warnings.push('💧 That\'s not much water. The dunes are thirsty work!');
     const D = destOf(packing.dest);
     if (packing.carrots === 0) warnings.push(`${D.lure.name === 'Carrots' ? '🥕' : '🍯'} No ${D.lure.name.toLowerCase()}. Winning a ${D.species.toLowerCase()}'s trust will be slow.`);
     if (state.money < cost) warnings.push(`💸 You need $${cost} but have $${state.money.toLocaleString()}. Pack a little less.`);
@@ -165,7 +165,11 @@ function renderPacking() {
             }).join('')}
             ${waiting}
             <h3>Pack your bag</h3>
-            ${stepperRow('water', 'water', 'Water', `$${EXPEDITION.waterPrice} each · 1 per step, 2 on ${D.tiles.dune.toLowerCase()}`, packing.water)}
+            ${noWaterNeeded()
+                ? `<div class="pack-row"><span class="pic">${art('water')}</span>
+                    <div><b>Water</b><small>🏅 A ${FINDS.title} knows every hidden spring. No water needed!</small></div>
+                    <span class="owned">✓ Free</span></div>`
+                : stepperRow('water', 'water', 'Water', `$${EXPEDITION.waterPrice} each · 1 per step, 2 on ${D.tiles.dune.toLowerCase()}`, packing.water)}
             ${stepperRow('carrots', D.lure.art, D.lure.name, (ownedLures(packing.dest) ? `${bagLures(packing.dest) ? `🎒 ${bagLures(packing.dest)} in your bag, ` : ''}${pantryLures(packing.dest) ? `🧺 ${pantryLures(packing.dest)} in the pantry, ` : ''}then ` : '') + `$${EXPEDITION.carrotPrice} each · ${D.lure.note}`, packing.carrots)}
             <div class="pack-row">
                 <span class="pic">${art('lantern')}</span>
@@ -271,7 +275,7 @@ function buyLantern() {
 function setOff() {
     const cost = packCost();
     if (state.money < cost) { playSound('error'); return; }
-    if (packing.water < 1) { playSound('error'); return; }
+    if (packing.water < 1 && !noWaterNeeded()) { playSound('error'); return; }
     state.money -= cost;
     state.explorer.tripCost = cost;          // refunded if the game closes mid-trip
     const lureCrop = destOf(packing.dest).lure.pantry;
@@ -290,7 +294,8 @@ function setOff() {
     $('expedition').classList.remove('woods', 'snow', 'ember', 'coast');
     if (exp.D.theme) $('expedition').classList.add(exp.D.theme);
     exp.companion = companionFor(packing.companion);       // one of your creatures, coming along
-    exp.water = packing.water;
+    exp.freeWater = noWaterNeeded();       // 🏅 all secrets found: walk as far as you like
+    exp.water = exp.freeWater ? 0 : packing.water;
     exp.carrots = packing.carrots;
     exp.found = { glass: 0, fossil: 0, bone: 0 };
     placeBone(exp, packing.dest);       // 🦴 sometimes an ancient bone is hidden out there

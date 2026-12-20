@@ -92,11 +92,14 @@ function maybeFindOrb() {
 }
 
 /* ----- The title ----- */
+// 🏅 Find every secret (the title) and Wildlands trips no longer need water (v2.28.0)
+function noWaterNeeded() { return !!(state.finds && state.finds.title); }
 function checkFindsTitle() {
     const F = finds();
     if (F.title || !(F.skeleton && F.starbloom && F.orb)) return;
     F.title = state.day;
     logMessage(`🏅 Thunderjaw, Starbloom and the Keeper's Orb: you've earned the title "${FINDS.title}"!`);
+    setTimeout(() => logMessage('💧 A Keeper of Wonders knows every hidden spring: Wildlands trips no longer need water!'), 1500);
     playSound('unlock');
 }
 

@@ -12,43 +12,99 @@
 /* ----- GAME SETTINGS: map size, tools, prices, rules, saving, version, creatures ----- */
 
 const TILE = 40;                         // pixel size of a square before zooming (matches --tile in CSS)
-// Older parks were 20 x 15 (SMALL_MAP), then 32 x 22 once the "new land" opened (BIG_MAP).
-// Now the map is always FULL_MAP, split into park areas you buy one at a time (see AREAS).
+// Older parks were 20 x 15 (SMALL_MAP), then 32 x 22 once the "new land" opened (BIG_MAP),
+// then 32 x 29 split into park areas (OLD_FULL_MAP, v2.11 to v2.27).
+// In v2.28 a ring of expansion land was added all around the outside, so the map
+// grew to 44 x 40 and every old square moved MAP_SHIFT squares right and down.
 const SMALL_MAP = { w: 20, h: 15 };
 const BIG_MAP = { w: 32, h: 22 };
-const FULL_MAP = { w: 32, h: 29 };
+const OLD_FULL_MAP = { w: 32, h: 29 };
+const MAP_SHIFT = { x: 5, y: 5 };        // how far the old map moved (the width of the new ring on the left and top)
+const FULL_MAP = { w: 44, h: 52 };       // 5 new columns on the left, 7 on the right; 5 new rows on top, 6 at the bottom,
+                                         // and (v2.29) 12 more rows at the very bottom for the Homestead valley
+// v2.29: the Homestead farmyard sits on the park map. Its top-left square is here,
+// and it covers HOMESTEAD.w x HOMESTEAD.h squares (see js/homestead.js)
+const HOME_ORIGIN = { x: 14, y: 40 };
+// 🛤️ The Farm Lane (v2.29.0): a dirt track from the park down to the farmyard, always yours.
+// It runs down column x 4 (just left of the old map) from beside the gate, then right along
+// row y 43 into the farmyard's path. Only the Keeper (and robots) use it; guests stay on paths.
+const LANE = { x: 4, top: 13, row: 43, end: { x: 13, y: 43 } };
 let GRID_SIZE = { ...FULL_MAP };
+// A square on the pre-v2.28 map, moved to where it is now
+const shiftPos = p => ({ x: p.x + MAP_SHIFT.x, y: p.y + MAP_SHIFT.y });
 
 /* ----- Park areas (see js/areas.js) -----
    stars/deed = what you need to buy it, clear = the total cost of clearing all its brush
    next  = you must own one of these first (areas join up like puzzle pieces)
    sign  = the square its signpost stands on
-   The map:   x 0-9        x 10-19       x 20-31
-     y 0-14   Greenhollow (the start)    Frostpeak (top) / Cinder Flats (below)
-     y 15-21  Sandy Hollow  Mossglen Grove
-     y 22-28  Wild Meadow                Saltglass Shore                          */
+   parent = (expansions only) the area this is an expansion of. You must own it first.
+   The map (x across, y down):
+             x 0-4 | x 5-14  x 15-24 | x 25-36                | x 37-43
+     y 0-4   Greenhollow Heights     | Frostpeak Ridge ------------------
+     y 5-19  Green-| Greenhollow     | Frostpeak (top) /      | Frostpeak Ridge
+             hollow| (the start)     | Cinder Flats (below)   |----------
+     y 20-26 Fields| Sandy  | Moss-  |                        | Cinder Caldera
+             Sunbaked Rise   glen    |                        |----------
+     y 27-33 Wild  | Wild Meadow     | Saltglass Shore        | Saltglass Reach
+     y 34-39 Meadow South | Deepwood | Saltglass Reach ------------------
+     y 40-51 Lanternfield | 🏡 The Homestead farmyard (x 14-29) | Orchard Hill  */
 const AREAS = {
     greenhollow: { name: 'Greenhollow Meadow', icon: '🌳', terrain: 'meadow', stars: 0, deed: 0, clear: 0, next: [], sign: { x: -1, y: -1 },
                    cover: 'brush', good: 'the starters, Unicorns and Centaurs' },
-    sandy:      { name: 'Sandy Hollow', icon: '🏜️', terrain: 'sand', stars: 2.0, deed: 3000, clear: 2000, next: ['greenhollow'], sign: { x: 4, y: 18 },
+    sandy:      { name: 'Sandy Hollow', icon: '🏜️', terrain: 'sand', stars: 2.0, deed: 3000, clear: 2000, next: ['greenhollow'], sign: { x: 9, y: 23 },
                   cover: 'dry scrub and rocks', good: 'Dunes creatures' },
-    grove:      { name: 'Mossglen Grove', icon: '🍄', terrain: 'forest', stars: 2.5, deed: 5000, clear: 3000, next: ['greenhollow'], sign: { x: 14, y: 18 },
+    grove:      { name: 'Mossglen Grove', icon: '🍄', terrain: 'forest', stars: 2.5, deed: 5000, clear: 3000, next: ['greenhollow'], sign: { x: 19, y: 23 },
                   cover: 'old stumps and ferns', good: 'Woods creatures' },
-    wildmeadow: { name: 'Wild Meadow', icon: '🌾', terrain: 'meadow', stars: 3.0, deed: 8000, clear: 4000, next: ['sandy', 'grove'], sign: { x: 9, y: 25 },
+    wildmeadow: { name: 'Wild Meadow', icon: '🌾', terrain: 'meadow', stars: 3.0, deed: 8000, clear: 4000, next: ['sandy', 'grove'], sign: { x: 14, y: 30 },
                   cover: 'tall brambles', good: 'big meadow pens and Centaurs' },
-    frostpeak:  { name: 'Frostpeak Slopes', icon: '❄️', terrain: 'snow', stars: 3.0, deed: 10000, clear: 6000, next: ['greenhollow'], sign: { x: 25, y: 4 },
+    frostpeak:  { name: 'Frostpeak Slopes', icon: '❄️', terrain: 'snow', stars: 3.0, deed: 10000, clear: 6000, next: ['greenhollow'], sign: { x: 30, y: 9 },
                   cover: 'snowy boulders', good: 'Yetis and snow creatures' },
-    cinder:     { name: 'Cinder Flats', icon: '🔥', terrain: 'ember', stars: 3.5, deed: 15000, clear: 8000, next: ['greenhollow'], sign: { x: 25, y: 16 },
+    cinder:     { name: 'Cinder Flats', icon: '🔥', terrain: 'ember', stars: 3.5, deed: 15000, clear: 8000, next: ['greenhollow'], sign: { x: 30, y: 21 },
                   cover: 'heaps of ash', good: 'Imps, fire creatures, and one day a Dragon' },
-    saltglass:  { name: 'Saltglass Shore', icon: '🌊', terrain: 'shore', stars: 4.0, deed: 25000, clear: 15000, next: ['cinder', 'wildmeadow'], sign: { x: 25, y: 25 },
-                  cover: 'driftwood and kelp', good: 'sea creatures (coming soon)' }
+    saltglass:  { name: 'Saltglass Shore', icon: '🌊', terrain: 'shore', stars: 4.0, deed: 25000, clear: 15000, next: ['cinder', 'wildmeadow'], sign: { x: 30, y: 30 },
+                  cover: 'driftwood and kelp', good: 'sea creatures' },
+
+    /* Expansions (v2.28): the outer ring. Each one makes an area bigger, with the same ground. */
+    hollownorth: { name: 'Greenhollow Heights', icon: '⛰️', parent: 'greenhollow', terrain: 'meadow', stars: 1.5, deed: 2000, clear: 1500, next: ['greenhollow'], sign: { x: 12, y: 2 },
+                   cover: 'gorse and hilltop stones', good: 'more pens for your starters' },
+    hollowwest:  { name: 'Greenhollow Fields', icon: '🌼', parent: 'greenhollow', terrain: 'meadow', stars: 1.5, deed: 2000, clear: 1200, next: ['greenhollow'], sign: { x: 2, y: 16 },
+                   cover: 'thistles and hedgerows', good: 'more pens for your starters' },
+    sandywest:   { name: 'Sunbaked Rise', icon: '🌵', parent: 'sandy', terrain: 'sand', stars: 2.5, deed: 3500, clear: 1200, next: ['sandy'], sign: { x: 2, y: 23 },
+                   cover: 'dry scrub and rocks', good: 'more Dunes creatures' },
+    meadowsouth: { name: 'Wild Meadow South', icon: '🌻', parent: 'wildmeadow', terrain: 'meadow', stars: 3.0, deed: 6000, clear: 3000, next: ['wildmeadow'], sign: { x: 9, y: 36 },
+                   cover: 'tall brambles', good: 'roomy meadow pens' },
+    deepwood:    { name: 'Mossglen Deepwood', icon: '🌲', parent: 'grove', terrain: 'forest', stars: 3.0, deed: 6000, clear: 2500, next: ['wildmeadow'], sign: { x: 19, y: 36 },
+                   cover: 'old stumps and ferns', good: 'more Woods creatures' },
+    frostridge:  { name: 'Frostpeak Ridge', icon: '🏔️', parent: 'frostpeak', terrain: 'snow', stars: 3.5, deed: 12000, clear: 6000, next: ['frostpeak'], sign: { x: 31, y: 2 },
+                   cover: 'snowy boulders', good: 'more snow creatures' },
+    caldera:     { name: 'Cinder Caldera', icon: '🌋', parent: 'cinder', terrain: 'ember', stars: 4.0, deed: 14000, clear: 6000, next: ['cinder'], sign: { x: 40, y: 21 },
+                   cover: 'heaps of ash', good: 'more fire creatures' },
+    // The Homestead valley (v2.29): the farmyard itself is always yours; the land on each side can be bought
+    homestead:   { name: 'The Homestead', icon: '🏡', terrain: 'meadow', stars: 0, deed: 0, clear: 0, next: [], sign: { x: -1, y: -1 },
+                   cover: 'weeds', good: 'crops, fruit trees and your cottage' },
+    lane:        { name: 'Farm Lane', icon: '🛤️', terrain: 'meadow', stars: 0, deed: 0, clear: 0, next: [], sign: { x: -1, y: -1 },
+                   cover: 'weeds', good: 'walking between the park and the farm' },
+    lanternfield: { name: 'Lanternfield Pasture', icon: '🏮', parent: 'homestead', terrain: 'meadow', stars: 2.0, deed: 4000, clear: 2500, next: ['homestead'], sign: { x: 7, y: 45 },
+                   cover: 'long grass and old fence posts', good: 'pens beside your farm' },
+    orchardhill: { name: 'Orchard Hill', icon: '🍎', parent: 'homestead', terrain: 'meadow', stars: 2.5, deed: 5000, clear: 3000, next: ['homestead'], sign: { x: 36, y: 45 },
+                   cover: 'wild apple scrub', good: 'pens beside your farm' },
+    saltreach:   { name: 'Saltglass Reach', icon: '🐚', parent: 'saltglass', terrain: 'shore', stars: 4.5, deed: 20000, clear: 9000, next: ['saltglass'], sign: { x: 40, y: 32 },
+                   cover: 'driftwood and kelp', good: 'big lagoons for sea creatures' }
 };
-const AREA_ORDER = ['sandy', 'grove', 'wildmeadow', 'frostpeak', 'cinder', 'saltglass'];   // cheapest first
-const AREA_CLEARING = { stardustChance: 0.08 };    // about 1 cleared square in 12 turns up stardust
+const AREA_ORDER = ['sandy', 'grove', 'wildmeadow', 'frostpeak', 'cinder', 'saltglass',              // cheapest first
+                    'hollowwest', 'hollownorth', 'lanternfield', 'orchardhill', 'sandywest', 'meadowsouth', 'deepwood', 'frostridge', 'caldera', 'saltreach'];
+const AREA_CLEARING = { stardustChance: 0.08 };
+// 🎨 Change an area's ground for a fee (v2.28.0): perSquare x the area's squares, never less than min
+const BIOME_CHANGE = {
+    perSquare: 20, min: 1000,
+    grounds: ['meadow', 'sand', 'forest', 'snow', 'ember', 'shore'],
+    good: { meadow: 'meadow creatures', sand: 'Dunes creatures', forest: 'Woods creatures',
+            snow: 'snow creatures', ember: 'fire creatures', shore: 'sea creatures' }
+};    // about 1 cleared square in 12 turns up stardust
 // Robots unlock when all 4 starter species are fenced in AND you've earned this much
 // in total (every dollar ever earned counts, even if you've spent it since).
 const ROBOT_UNLOCK_EARNINGS = 30000;
-const ENTRANCE_POS = { x: 0, y: 7 };     // Left-center park gate
+const ENTRANCE_POS = shiftPos({ x: 0, y: 7 });     // the park gate, on the left (it was on the map edge before v2.28)
 
 const TOOLS = {
     fence:  { name: 'Fence',        cost: 10,    icon: '🧱', art: 'fence' },
@@ -264,7 +320,7 @@ const ROBOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Widget', 'Rivet', 'Pixel', 'C
 const SAVE_KEY = 'mythic-menagerie-save-v1';   // never rename: it would lose everyone's park
 /* SAVE_VERSION is the "shape" of the save. When a saved field has to change
    shape, add 1 here and add a step to SAVE_UPGRADES (see SAVING & LOADING). */
-const SAVE_VERSION = 7;
+const SAVE_VERSION = 8;
 
 /* ----- Version & dev menu -----
    GAME_VERSION shows at the bottom of the main menu. Bump it when you release,
@@ -277,7 +333,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.27.3';
+const GAME_VERSION = 'v2.29.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -469,7 +525,7 @@ const WILD_TIMES = {
 };
 const ACTIVE_TIMES = { any: ['day', 'dusk', 'night'], day: ['day', 'dusk'], dusk: ['dusk', 'night'], night: ['night'] };
 
-const TENT_POS = { x: 0, y: 5 };            // next to the park entrance
+const TENT_POS = shiftPos({ x: 0, y: 5 });            // next to the park entrance
 
 /* Places you can explore. They all use the same map maker and encounter;
    each one swaps the pictures, words and a few numbers.
@@ -543,6 +599,7 @@ const JACKALOPE_NAMES = ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', '
 const KEEPER_RULES = {
     pathSpeed: 4,          // squares per second on a path
     grassSpeed: 2.8,       // squares per second everywhere else
+    laneSpeed: 9,          // 🛤️ the Keeper jogs down the Farm Lane (it's a long way!)
     workSeconds: 0.7       // how long a chore takes
 };
 
@@ -716,7 +773,7 @@ const HOMESTEAD = {
     pot: { x: 6, y: 2 },
     hive: { x: 9, y: 2 },
     pond: [{ x: 13, y: 1 }, { x: 14, y: 1 }, { x: 12, y: 2 }, { x: 13, y: 2 }, { x: 14, y: 2 }],
-    path: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(x => ({ x, y: 3 })),
+    path: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(x => ({ x, y: 3 })),     // x 0-1 (v2.29) meet the Farm Lane
     // Where the first field squares go (and where an older farm's beds move to)
     oldBeds: [4, 5, 6, 7, 8, 9].map(x => ({ x, y: 5 })).concat([4, 5, 6, 7, 8, 9].map(x => ({ x, y: 7 }))),
     cellPx: 38,                          // size of one farmyard square, in pixels

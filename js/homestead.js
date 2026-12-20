@@ -22,7 +22,7 @@
    Extras can be sold. Pip the farmhand can be hired to water and harvest.
    The farm keeps growing while you're on its screen (only the tent pauses).
    ========================================================================= */
-const COTTAGE_SPOTS = [{ x: 0, y: 10 }, { x: 0, y: 11 }, { x: 1, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 4 }, { x: 1, y: 4 }, { x: 0, y: 12 }];
+const COTTAGE_SPOTS = [{ x: 0, y: 10 }, { x: 0, y: 11 }, { x: 1, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 4 }, { x: 1, y: 4 }, { x: 0, y: 12 }].map(shiftPos);
 let farmOpen = false;
 let pipTimer = 0;
 
@@ -216,7 +216,7 @@ function tickFarm() {
         forEachTileXY((t, x, y) => { if (t.type === 'cottage') renderTile(x, y); });
         if (ripe && !farmOpen) logMessage('🧺 Crops are ripe at the 🏡 Cottage!');
     }
-    if (changed && farmOpen) renderFarm();
+    if (changed) renderFarm();           // the farmyard is on the park map, so always keep it fresh
 }
 
 // Pip does one job: harvest (and replant), or water a dry bed
@@ -296,7 +296,7 @@ function potCard() {
 }
 function devGiveSoy() {
     state.farm.pantry.soy += 6;
-    if (farmOpen) renderFarm();
+    renderFarm();
     devDone('🫘 +6 soybeans in the pantry');
 }
 
@@ -555,7 +555,7 @@ function togglePip() {
 let farmToastTimer = null;
 function farmToast(text) {
     const el = $('farm-toast');
-    if (!el) return;
+    if (!el || !farmOpen) { logMessage(text); return; }      // on the park map: use the park's message bar
     el.textContent = text;
     el.classList.add('show');
     clearTimeout(farmToastTimer);
@@ -573,13 +573,15 @@ function openFarm() {
 
 function closeFarm() {
     farmOpen = false;
-    clearInterval(homeWalkTimer);
-    homeWalkTimer = null;
     $('farm').classList.remove('show');
+    updateHomeBar();
     saveGame(false);
 }
 
 function renderFarm() {
+    renderHomeLayer();            // the farmyard on the park map
+    updateHomeBar();
+    if (!farmOpen) return;        // the farm panel is closed: nothing else to draw
     const f = state.farm;
     const seeds = Object.entries(CROPS).filter(([, c]) => !c.fromHive && !c.cooked).map(([k, c]) => {
         const locked = !cropUnlocked(k);
@@ -600,10 +602,9 @@ function renderFarm() {
             ${levelBadge()}
             ${seasonLine()}
             ${farmRankLine()}
-            <div class="farm-intro">Clear the overgrown farmyard, dig fields with ⛏️, then pick a seed and tap a field square to plant, tap again to water, and pick it when it's ripe. Homegrown food refills troughs for free.</div>
-            <div class="farm-label">🗺️ Your farmyard <small class="farm-hint">Tap something and the Keeper walks over to use it · swipe to see more</small></div>
+            <div class="farm-intro">Your farmyard is on the park map now, at the bottom of the valley. Pick a mode and a seed here, then close this and tap the farmyard: the Keeper walks over and does the job. Homegrown food refills troughs for free.</div>
+            <button class="big-btn" onclick="closeFarm(); goToHomestead()">🗺️ Show me the farmyard</button>
             ${farmToolsHtml()}
-            ${homeMapHtml()}
             <div class="farm-label">Seeds</div>
             <div class="seed-row">${seeds}</div>
             <div class="farm-label">🧺 Pantry</div>
@@ -621,8 +622,6 @@ function renderFarm() {
             <button class="big-btn" onclick="closeFarm()">Back to the park</button>
         </div>
         <div id="farm-toast"></div>`;
-    const box = $('home-scroll');
-    if (box && homeKeeper) box.scrollLeft = Math.max(0, homeKeeper.x * (HOMESTEAD.cellPx + 3) - box.clientWidth / 2);
 }
 
 // The beehive row on the farm screen
@@ -894,7 +893,7 @@ function tapHome(x, y) {
     setHomeWalking(true);
     homeWalkTimer = setInterval(() => {
         const next = route.shift();
-        if (!next || !farmOpen) { arrive(); return; }
+        if (!next) { arrive(); return; }
         homeKeeper.facing = next.x < homeKeeper.x ? 'left' : next.x > homeKeeper.x ? 'right' : homeKeeper.facing;
         homeKeeper.x = next.x;
         homeKeeper.y = next.y;
@@ -1005,13 +1004,6 @@ function placeHomeKeeper() {
     k.style.setProperty('--x', homeKeeper.x);
     k.style.setProperty('--y', homeKeeper.y);
     k.classList.toggle('flip', homeKeeper.facing === 'left');
-    // Keep the Keeper on screen when the farmyard is wider than the phone
-    const box = $('home-scroll');
-    if (box) {
-        const cell = HOMESTEAD.cellPx + 3;
-        const want = homeKeeper.x * cell + cell / 2 - box.clientWidth / 2;
-        if (Math.abs(box.scrollLeft - want) > box.clientWidth * 0.3) box.scrollTo({ left: want, behavior: 'smooth' });
-    }
 }
 
 function homeMapHtml() {
@@ -1055,10 +1047,10 @@ function homeMapHtml() {
     }
     const pb = f.pip && pipSpot !== null && f.beds[pipSpot];
     const pipAt = pb ? { x: pb.x, y: Math.min(H.h - 1, pb.y + 1) } : (f.pip ? { x: H.door.x + 2, y: H.door.y } : null);
-    return `<div class="home-scroll" id="home-scroll"><div class="home-map" style="--w:${H.w};--h:${H.h};--cell:${H.cellPx}px">${cells}
-        <div class="hsprite" id="hkeeper" style="--x:${homeKeeper.x};--y:${homeKeeper.y}">${art('keeper')}</div>
+    return `<div class="home-map on-park" style="--w:${H.w};--h:${H.h};--cell:${TILE}px">${cells}
+        ${keeperAtHome ? `<div class="hsprite ${homeKeeper.facing === 'left' ? 'flip' : ''}" id="hkeeper" style="--x:${homeKeeper.x};--y:${homeKeeper.y}">${art('keeper')}</div>` : ''}
         ${pipAt ? `<div class="hsprite pip" style="--x:${pipAt.x};--y:${pipAt.y}">${art('pip')}</div>` : ''}
-    </div></div>`;
+    </div>`;
 }
 
 // The wood / stone / fiber you've gathered, and the Tend / Dig switch
@@ -1081,12 +1073,151 @@ function farmToolsHtml() {
 }
 
 /* =========================================================================
+   🏡 THE HOMESTEAD ON THE PARK MAP (v2.29.0)
+   The farmyard used to be its own screen. Now it's drawn right on the park
+   map, at the bottom of the valley (HOME_ORIGIN in js/data.js). The park
+   squares under it are kept as 'brush' so park tools, guests and creatures
+   leave them alone, and a tap there is handed to tapHome() with farmyard
+   squares (x, y measured from the farmyard's top-left corner).
+
+   There's only one Keeper. While they work on the farm (keeperAtHome),
+   their park figure is hidden; any park chore brings them back.
+   The farm panel (seeds, pantry, Pip...) is still a pop-up: 🏡 on the farm bar.
+   ========================================================================= */
+let keeperAtHome = false;
+
+// Is this park square part of the farmyard?
+function isHomeSquare(x, y) {
+    return x >= HOME_ORIGIN.x && y >= HOME_ORIGIN.y && x < HOME_ORIGIN.x + HOMESTEAD.w && y < HOME_ORIGIN.y + HOMESTEAD.h;
+}
+
+// Keep the farmyard's park squares as 'brush' (nobody builds, walks or fences there)
+function fenceOffHomestead() {
+    for (let y = 0; y < HOMESTEAD.h; y++) for (let x = 0; x < HOMESTEAD.w; x++) {
+        const t = state.grid[HOME_ORIGIN.y + y][HOME_ORIGIN.x + x];
+        t.type = 'brush'; t.foodLevel = 0; t.litter = 0;
+    }
+}
+
+// Lay the 🛤️ Farm Lane's squares (older saves had brush there)
+function layFarmLane() {
+    for (let y = 0; y < GRID_SIZE.h; y++) for (let x = 0; x < GRID_SIZE.w; x++) {
+        if (isLaneSquare(x, y)) { const t = state.grid[y][x]; t.type = 'lane'; t.foodLevel = 0; t.litter = 0; }
+    }
+}
+
+// A tap on the farmyard, from the park map
+function tapHomeFromPark(x, y) {
+    const fx = x - HOME_ORIGIN.x, fy = y - HOME_ORIGIN.y;
+    if (keeperAtHome) { tapHome(fx, fy); return; }
+    walkDownLane({ x: fx, y: fy });       // walk down the Farm Lane first, then do it
+}
+
+// Send the park Keeper down the 🛤️ Farm Lane. "then" is a farmyard square to tap on arrival.
+function walkDownLane(then) {
+    if (keeper && sendKeeper({ kind: 'farm', x: LANE.end.x, y: LANE.end.y, then: then || null }, true)) {
+        keeperFollow = false;           // you're looking at the farm: let the camera stay there
+        if (keeper.route.length) logMessage('🛤️ The Keeper heads down the Farm Lane to the Homestead...');
+        return true;
+    }
+    keeperToHome();                          // no way down the lane (or no Keeper yet): hop straight there
+    if (then) tapHome(then.x, then.y);
+    return false;
+}
+// Called by the park Keeper when they reach the bottom of the lane
+function arriveAtFarm(task) {
+    keeperToHome();
+    if (task.then) tapHome(task.then.x, task.then.y);
+}
+
+// The Keeper steps off the lane into the farmyard: their park figure hides, the farm one appears
+function keeperToHome() {
+    if (keeperAtHome) return;
+    keeperAtHome = true;
+    const gateIn = { x: 0, y: LANE.row - HOME_ORIGIN.y };      // the farmyard square at the end of the lane
+    homeKeeper = homeWalkable(gateIn.x, gateIn.y) ? { ...gateIn, facing: 'right' } : { ...HOMESTEAD.door, facing: 'right' };
+    if (keeper) { keeper.x = LANE.end.x; keeper.y = LANE.end.y; keeper.t = 0; }   // back up from here later
+    const el = $('keeper-el');
+    if (el) el.classList.add('at-home');
+    if (keeper) { keeper.route = []; keeper.task = null; if (typeof showKeeperTarget === 'function') showKeeperTarget(null); }
+    renderHomeLayer();
+}
+// ...and back up to the park (they reappear where they left off)
+function keeperBackToPark() {
+    if (!keeperAtHome) return;
+    keeperAtHome = false;
+    clearInterval(homeWalkTimer); homeWalkTimer = null;
+    const el = $('keeper-el');
+    if (el) el.classList.remove('at-home');
+    renderHomeLayer();
+}
+function lookAtKeeper() {
+    if (!keeper) return;
+    const r = viewportRect();
+    glideView(r.width / 2 - (keeper.x + 0.5) * TILE * view.scale, r.height / 2 - (keeper.y + 0.5) * TILE * view.scale);
+}
+
+// Glide the camera down to the farm, and send the Keeper there (down the lane)
+function goToHomestead() {
+    if (farmOpen) closeFarm();
+    ensureYard(state.farm);
+    if (!keeperAtHome) walkDownLane(null);
+    const r = viewportRect();
+    const cx = HOME_ORIGIN.x + HOMESTEAD.w / 2, cy = HOME_ORIGIN.y + HOMESTEAD.h / 2;
+    glideView(r.width / 2 - cx * TILE * view.scale, r.height / 2 - cy * TILE * view.scale);
+    playSound('build');
+    if (!state.farm.seenOnMap) {
+        state.farm.seenOnMap = true;       // only explain it the first time
+        logMessage('🏡 This is your Homestead! Tap the farmyard and the Keeper walks over. Use the farm bar for Tend, Dig, Build and seeds.');
+    }
+}
+
+// Draw (or redraw) the farmyard on the park map
+function renderHomeLayer() {
+    const layer = $('home-layer');
+    if (!layer || !state.farm || !state.farm.yard) return;
+    layer.style.left = `${HOME_ORIGIN.x * TILE}px`;
+    layer.style.top = `${HOME_ORIGIN.y * TILE}px`;
+    layer.innerHTML = homeMapHtml();
+}
+
+// Is any of the farmyard on screen? (the farm bar only shows then)
+function homesteadInView() {
+    if (typeof viewportRect !== 'function') return false;
+    const r = viewportRect();
+    const left = view.tx + HOME_ORIGIN.x * TILE * view.scale, top = view.ty + HOME_ORIGIN.y * TILE * view.scale;
+    const right = left + HOMESTEAD.w * TILE * view.scale, bottom = top + HOMESTEAD.h * TILE * view.scale;
+    // The middle of the screen is on (or right next to) the farmyard
+    const pad = 2 * TILE * view.scale, cx = r.width / 2, cy = r.height / 2;
+    return cx > left - pad && cx < right + pad && cy > top - pad && cy < bottom + pad;
+}
+
+// The farm bar: Tend / Dig / Build, what you're planting or building, and 🏡 for the full farm panel
+let homeBarShown = null;
+function updateHomeBar() {
+    const bar = $('home-bar');
+    if (!bar || !state.farm) return;
+    const show = homesteadInView() && !farmOpen;
+    if (show !== homeBarShown) { bar.classList.toggle('show', show); homeBarShown = show; }
+    if (!show) return;
+    const f = state.farm;
+    const pick = f.mode === 'build' ? `${CRAFTS[f.craft].icon} ${CRAFTS[f.craft].name}` : `${CROPS[f.seed] ? CROPS[f.seed].icon : '🌱'} ${CROPS[f.seed] ? CROPS[f.seed].name : 'Seeds'}`;
+    const html = `
+        <button class="hb-mode ${f.mode === 'tend' ? 'on' : ''}" onclick="setFarmMode('tend')">🧺<span>Tend</span></button>
+        <button class="hb-mode ${f.mode === 'dig' ? 'on' : ''}" onclick="setFarmMode('dig')">⛏️<span>Dig ${f.beds.length}/${maxFields()}</span></button>
+        <button class="hb-mode ${f.mode === 'build' ? 'on' : ''}" onclick="setFarmMode('build')">🔨<span>Build</span></button>
+        <button class="hb-pick" onclick="openFarm()" title="Change what you plant or build">${pick} ▾</button>
+        <button class="hb-farm" onclick="openFarm()" title="Seeds, pantry, Pip and more">🏡</button>`;
+    if (bar.innerHTML !== html) bar.innerHTML = html;
+}
+
+/* =========================================================================
    THE TRAVEL MAP 🗺️
    Three stops: the park, the Homestead and the Wildlands trailhead.
    ========================================================================= */
 function openTravel() {
     if (menuOpen) return;
-    const here = expeditionOpen ? 'wildlands' : farmOpen ? 'homestead' : 'park';
+    const here = expeditionOpen ? 'wildlands' : (farmOpen || keeperAtHome) ? 'homestead' : 'park';
     if (expeditionOpen && exp && exp.phase !== undefined) { farmToast('🧭 Head home from the Wildlands first!'); logMessage('🧭 Head home from the Wildlands first!'); return; }
     $('travel-stops').innerHTML = TRAVEL_STOPS.map((s, i) => `
         <button class="travel-stop s${i} ${s.key === here ? 'here' : ''}" onclick="travelTo('${s.key}')">
@@ -1098,19 +1229,19 @@ function openTravel() {
 function closeTravel() { $('travel-modal').classList.remove('show'); }
 function travelTo(key) {
     closeTravel();
-    if (key === 'park') { if (farmOpen) closeFarm(); if (expeditionOpen && !exp) closeExpedition(); return; }
-    if (key === 'homestead') { if (expeditionOpen && !exp) closeExpedition(); if (!farmOpen) openFarm(); return; }
+    if (key === 'park') { if (farmOpen) closeFarm(); if (expeditionOpen && !exp) closeExpedition(); keeperBackToPark(); lookAtKeeper(); return; }
+    if (key === 'homestead') { if (expeditionOpen && !exp) closeExpedition(); if (farmOpen) closeFarm(); goToHomestead(); return; }
     if (key === 'wildlands') { if (farmOpen) closeFarm(); if (!expeditionOpen) openExpedition(); }
 }
 
 function devGiveHoney() {
     state.farm.pantry.honey += 5;
-    if (farmOpen) renderFarm();
+    renderFarm();
     devDone('🍯 +5 honey drops in the pantry');
 }
 
 function devGrowFarm() {
     state.farm.beds.forEach(b => { if (b.crop) { b.watered = true; b.grown = CROPS[b.crop].grow; } });
-    if (farmOpen) renderFarm();
+    renderFarm();
     devDone('🌾 Every planted crop is ripe');
 }
