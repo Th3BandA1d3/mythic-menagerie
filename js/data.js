@@ -177,7 +177,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.12.1';
+const GAME_VERSION = 'v2.13.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -223,6 +223,9 @@ const CREATURES = [
       biome: 'dunes', tier: 'mid', favoriteBait: 'savoryBites', activeAt: 'dusk', companionSkill: null, lore: 'Fern says: if you see two foxes, look again. One of them is its tail.' },
     { name: 'Dryad', cost: 3200, emoji: '🌳', art: 'dryad', egg: ['#e4f0c0', '#5fb84a'], appeal: 55, upkeep: 700, minPen: 10, habitat: 'forest', unlock: { caught: 'Dryad', count: CATCHES_TO_BUY }, hatch: 22, strong: false,
       biome: 'woods', tier: 'mid', favoriteBait: 'honey', activeAt: 'day', companionSkill: null, lore: 'Fern says: a dryad remembers every tree you ever planted. Plant a few.' },
+    // Frostpeak (v2.13.0)
+    { name: 'Frostling', cost: 1400, emoji: '⛄', art: 'frostling', egg: ['#eaf6ff', '#8fd3ff'], appeal: 28, upkeep: 380, minPen: 6, habitat: 'snow', unlock: { caught: 'Frostling', count: CATCHES_TO_BUY }, hatch: 14, strong: false,
+      biome: 'frostpeak', tier: 'early', favoriteBait: 'frostroot', activeAt: 'any', companionSkill: 'chill', lore: 'Fern says: frostlings giggle when it snows. If you hear giggling in July, check the freezer.' },
     { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 845, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true,
       biome: 'meadow', tier: 'mid', favoriteBait: 'oats', activeAt: 'day', companionSkill: 'soothingGlow', lore: 'Fern says: proud as a queen. Give it room, or it will make its own.' },
     // New-land creatures
@@ -354,6 +357,7 @@ const DESTINATIONS = {
         names: ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'],
         nerveStart: 15, humChance: 1,
         hum: 'Its ears swivel toward your tune', flee: 'hops back into the burrow',
+        place: 'dunes', boltTrail: 'bolted across the dunes. Follow the fresh tracks',
         words: {
             start: '🐾 Find the jackalope\'s tracks. Darker tracks are fresher. Spot it, then walk up next to it.',
             spot: '👀 There it is! Walk up next to the jackalope to say hello.',
@@ -382,6 +386,7 @@ const DESTINATIONS = {
         names: ['Willow', 'Bramble', 'Twinkle', 'Dewdrop', 'Thistle', 'Lumen', 'Briar', 'Sorrel', 'Glimmer', 'Acorn', 'Petal', 'Wisp'],
         nerveStart: 30, humChance: 1.15,         // fairies start more nervous, but love music
         hum: 'It twirls along to your tune', flee: 'zips behind a mushroom',
+        place: 'trees', boltTrail: 'flew off between the trees. Follow the bright lights',
         words: {
             start: '✨ Look for glowing lights between the trees. Brighter lights mean the fairy passed by recently.',
             spot: '👀 A tiny glow between the trees... the fairy! Walk up next to it.',
@@ -517,6 +522,50 @@ const HARMONY = { gap: 1 };
 /* ----- THE FIELD JOURNAL: wild places, bait names and the Loop page ----- */
 
 // Where creatures live in the wild (a creature's "biome" field points here)
+/* Zone 3 (v2.13.0). Added to DESTINATIONS after it's made, so the list above stays readable. */
+DESTINATIONS.frostpeak = {
+    name: 'Frostpeak Slopes', icon: '❄️', species: 'Frostling', art: 'frostling', rank: 5, zone: 3, theme: 'snow',
+    blurb: 'A giggling frostling plays in the snowdrifts. Its little tracks are easy to follow, if the wind doesn\'t fill them in.',
+    tiles: { sand: 'Snow', dune: 'Snowdrift', cactus: 'snowpine', rock: 'iceblock', oasis: 'hotspring', burrow: 'icecave' },
+    trail: 'paw', rotateTrail: true,
+    lure: { name: 'Frostroot', one: 'frostroot', art: 'frostroot', note: 'cold creatures love its crunch', pantry: 'frostroot' },
+    variant: { wild: 'Drift', rare: 'Aurora' },
+    names: ['Flurry', 'Sleet', 'Nippy', 'Crystal', 'Frosty', 'Icicle', 'Snowdrop', 'Brrr', 'Glacier', 'Puff'],
+    nerveStart: 20, humChance: 1.1,
+    hum: 'It giggles and spins in the snow', flee: 'dives into a snowdrift',
+    place: 'snowy pines', boltTrail: 'dashed off across the snow. Follow the fresh tracks',
+    words: {
+        start: '🐾 Little round prints in the snow. Darker prints are fresher. Find the frostling!',
+        spot: '👀 A snowball with a face... a Frostling! Walk up next to it.',
+        asleep: '💤 It\'s napping in its ice cave, snoring tiny snowflakes.',
+        track: '🐾 Tracks in the snow! Follow the way they point.', trackFresh: '🐾 These tracks are crisp and fresh. It\'s close!',
+        water: '♨️ A hot spring! You warm up and refill your water',
+        gone: '❄️ The frostling has gone for today. Head home and try again tomorrow.',
+        appear: 'A round little snow sprite peeks over a drift, its ice crown sparkling...',
+        block: { cactus: '🌲 A snowy pine', rock: '🧊 A block of ice' }, fog: '🌨️ Too snowy to see. Walk closer first.',
+        treasure: '✨ An ice crystal! It never melts.', fossil: '🦴 A mammoth tusk, frozen in the ice!',
+        lowWater: 'Find the hot spring or head home soon.'
+    },
+    moods: {
+        curious:  { icon: '❓', text: '<b>Crown sparkling.</b> It\'s curious about you.' },
+        sniffing: { icon: '👃', text: '<b>Sniffing the air.</b> It smells your frostroot!' },
+        nervous:  { icon: '💢', text: '<b>Shivering snowflakes.</b> It\'s nervous. Don\'t rush it.' }
+    }
+};
+
+/* ----- Companions (v2.13.0) -----
+   One of your creatures can come along on a trip. Once per meeting, tap its
+   button and it uses its skill. A fierce creature only calms down once a
+   companion has helped (see the Imp, coming next). */
+const COMPANION_SKILLS = {
+    shareFood:    { name: 'Share a snack',  icon: '🍓', trust: 20, nerve: 0,   text: 'shares a snack with it' },
+    decoy:        { name: 'Play decoy',     icon: '🐇', trust: 0,  nerve: -25, text: 'hops around and takes its mind off you' },
+    lullaby:      { name: 'Lullaby',        icon: '🎶', trust: 5,  nerve: -30, text: 'sings it a soft lullaby', mood: 'curious' },
+    soothingGlow: { name: 'Soothing glow',  icon: '🌟', trust: 10, nerve: -40, text: 'glows gently, and everyone calms down' },
+    guard:        { name: 'Stand guard',    icon: '🛡️', trust: 15, nerve: -20, text: 'stands close by, big and calm' },
+    chill:        { name: 'Cool breeze',    icon: '❄️', trust: 10, nerve: -25, text: 'puffs a cool, calming breeze' }
+};
+
 /* ----- Who else lives in each Wildlands zone -----
    Every trip meets ONE creature. The zone's own species (DESTINATIONS.species)
    is the most common; these can turn up instead once your Explorer rank is
@@ -595,6 +644,24 @@ const WILD_SPECIES = {
             nervous:  { icon: '🍂', text: '<b>Dropping leaves.</b> It\'s nervous. Don\'t rush it.' }
         }
     },
+    'Yeti': {
+        dest: 'frostpeak', rank: 6, weight: 1,
+        names: ['Bigfoot', 'Avalanche', 'Snowy', 'Boulder', 'Fluffy', 'Tundra', 'Blizzard', 'Huggs', 'Everest', 'Moss'],
+        variant: { wild: 'Mountain', rare: 'Silverback' },
+        nerveStart: 35, humChance: 0.9,
+        hum: 'It sways and hums along, very low', flee: 'stomps off behind the pines',
+        words: {
+            start: '🐾 Enormous footprints in the snow! Something big lives up here.',
+            spot: '👀 A huge furry shape among the pines... a Yeti! Walk up next to it.',
+            asleep: '💤 It\'s snoring in its ice cave. The icicles shake with every snore.',
+            appear: 'A huge, shaggy yeti looks down at you. It doesn\'t look angry. Mostly hungry...'
+        },
+        moods: {
+            curious:  { icon: '❓', text: '<b>Head tilted.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Big sniff.</b> It smells your frostroot!' },
+            nervous:  { icon: '💢', text: '<b>Growling softly.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
     'Wisp': {
         dest: 'woods', rank: 3, weight: 2,
         names: ['Flicker', 'Glow', 'Lumi', 'Candle', 'Ember', 'Shimmer', 'Halo', 'Twinkle', 'Beacon', 'Spark'],
@@ -647,7 +714,7 @@ const LOOP_LINKS = [
    Keeper places bait from this bag on the map. */
 const BAIT_BAG = {
     size: 10,                      // how many lures fit in the bag, all kinds together
-    kinds: ['carrot', 'honey']     // pantry crops that count as bait
+    kinds: ['carrot', 'honey', 'frostroot']     // pantry crops that count as bait
 };
 
 /* The beehive turns blooming Starflowers into honey drops for Woods trips.

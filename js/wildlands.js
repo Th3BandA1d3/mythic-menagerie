@@ -669,7 +669,7 @@ function bolt() {
         cr.gone = true;
         d.cells.forEach(row => row.forEach(c => { c.track = null; }));
         refreshExplore();
-        setHint(`💨 Zoom! It vanished into the ${d.D.theme === 'woods' ? 'trees' : 'dunes'} for good today. Grab any treasure and head home.`);
+        setHint(`💨 Zoom! It vanished into the ${d.D.place || 'wilds'} for good today. Grab any treasure and head home.`);
         return;
     }
     const far = [...d.spots].sort((a, b) => cheb(b, d.pos) - cheb(a, d.pos))[0];
@@ -677,7 +677,7 @@ function bolt() {
     cr.route = zoneRoute(d, cr, far, false) || [];
     cr.state = 'flee';
     d.trustCarry = Math.floor(trust / 2);
-    setHint(`💨 Zoom! It ${d.D.theme === 'woods' ? 'flew off between the trees. Follow the bright lights' : 'bolted across the dunes. Follow the fresh tracks'}!`);
+    setHint(`💨 Zoom! It ${d.D.boltTrail || 'ran off. Follow the fresh tracks'}!`);
 }
 
 function leaveEncounter() {
