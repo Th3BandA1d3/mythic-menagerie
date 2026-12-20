@@ -277,7 +277,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.27.0';
+const GAME_VERSION = 'v2.27.1';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -623,6 +623,43 @@ const SEASONS = [
 const SEASON_RULES = {
     lovedAppeal: 0.15,     // a creature in its favorite season: +15% appeal
     wildWeight: 2          // ...and it turns up twice as often on trips
+};
+
+/* Weather: rolled each morning (js/weather.js). Each kind can change:
+   guests   = how many visitors come (1 = normal)
+   mood     = how happy new guests are when they arrive (+10 = happier)
+   loves    = ground types (habitats) whose creatures love this weather: +WEATHER_RULES.lovedAppeal
+   waters   = true: it waters every planted field square for you
+   thirst   = how fast creatures get thirsty (1.5 = 50% faster)
+   noise    = in the Wildlands: how loud your steps are (0.6 = 40% quieter)
+   hear     = in the Wildlands: change to how far creatures hear you (-1 = closer) */
+const WEATHER = {
+    sunny:   { name: 'Sunny',      icon: '☀️', guests: 1,    mood: 0,   note: 'A lovely day for the park.' },
+    cloudy:  { name: 'Cloudy',     icon: '☁️', guests: 1,    mood: 0,   note: 'Gray skies, but nobody minds.' },
+    rain:    { name: 'Rain',       icon: '🌧️', guests: 0.8,  mood: -3,  loves: ['water', 'shore'], waters: true, noise: 0.6,
+               note: 'Fields get watered for free. Fewer guests, and out come the umbrellas. Rain hides your footsteps in the Wildlands.' },
+    storm:   { name: 'Thunderstorm', icon: '⛈️', guests: 0.5, mood: -6, loves: ['water', 'shore'], waters: true, noise: 0.5,
+               note: 'Half the guests stay home. Fields get watered, and thunder covers your footsteps in the Wildlands.' },
+    snow:    { name: 'Snowfall',   icon: '🌨️', guests: 0.85, mood: 3,   loves: ['snow'],
+               note: 'Snow creatures love it! Guests come bundled up for snowball fights.' },
+    fog:     { name: 'Fog',        icon: '🌫️', guests: 0.9,  mood: 0,   hear: -1,
+               note: 'Wild creatures hear you from less far away. A good day for a trip.' },
+    heat:    { name: 'Heat wave',  icon: '🥵', guests: 0.9,  mood: -2,  loves: ['ember', 'sand'], thirst: 1.5,
+               note: 'Creatures get thirsty faster: check the ponds! Ember and sand creatures bask happily.' },
+    rainbow: { name: 'Rainbow',    icon: '🌈', guests: 1.25, mood: 10,
+               note: 'A rainbow after the rain! Extra guests come, and they arrive happy.' }
+};
+// The chance (out of 100) of each weather, by season
+const WEATHER_ODDS = {
+    spring: { sunny: 40, cloudy: 25, rain: 30, storm: 5 },
+    summer: { sunny: 50, cloudy: 15, rain: 10, storm: 10, heat: 15 },
+    autumn: { sunny: 30, cloudy: 30, rain: 20, storm: 5, fog: 15 },
+    winter: { sunny: 25, cloudy: 30, snow: 35, fog: 10 }
+};
+const WEATHER_RULES = {
+    calmDays: 3,           // the first days of a new park are always sunny
+    rainbowChance: 0.4,    // after a rainy day, 40% chance of a rainbow
+    lovedAppeal: 0.10      // a creature on its favorite ground gets +10% appeal in its favorite weather
 };
 
 // The cooking pot at the Cottage: soybeans in, Savory Bites out

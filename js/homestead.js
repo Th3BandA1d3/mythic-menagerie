@@ -190,7 +190,7 @@ let cottageRipe = false;
 function tickFarm() {
     const f = state.farm;
     if (!f) return;
-    let changed = false;
+    let changed = rainWatersFarm(f);     // 🌧️ rain waters every planted square (js/weather.js)
     f.beds.forEach((b, i) => {
         if (!b.crop || !b.watered) return;
         const c = CROPS[b.crop];

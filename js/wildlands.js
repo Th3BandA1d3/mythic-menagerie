@@ -233,7 +233,7 @@ function renderExplore() {
             <button class="exp-home" id="exp-home" onclick="headHome()">🏕️ Head home</button>
         </div>
         <div class="exp-hint" id="exp-hint"></div>
-        <div class="wild-view ${d.D.theme || ''} t-${d.time || 'day'}" id="wild-view">
+        <div class="wild-view ${d.D.theme || ''} t-${d.time || 'day'} weather-${weatherKey()}" id="wild-view">
             <div class="desert ${d.D.theme || ''}" id="desert" style="--w:${d.W};--h:${d.H}">${cells}
                 <div class="dwild" id="dwild" onclick="tapCreature()">${art(d.D.art)}<span class="dwild-bubble"></span></div>
                 <div class="dkeeper" id="dkeeper">${art('keeper')}</div>
@@ -450,6 +450,7 @@ function makeNoise(c) {
     let n = stepCost(c) > 1 ? EXPEDITION.noiseLoud : EXPEDITION.noiseStep;
     if (d.sneak) n *= EXPEDITION.sneakNoise;
     n *= stylePerk('noiseMult');                  // a Ranger moves more quietly
+    n *= weatherNoise();                          // 🌧️ rain hides your footsteps
     d.noise = clamp(d.noise + n, 0, 100);
 }
 
@@ -472,7 +473,7 @@ function toggleSneak() {
 // How far away the creature can hear you right now
 function canHear(d, cr) {
     if (!cr || cr.gone || cr.state === 'flee') return false;
-    const range = (cr.state === 'sleep' || cr.state === 'eat' ? EXPEDITION.hearAsleep : EXPEDITION.hearRange) + (cr.trait === 'shy' ? 1 : 0);
+    const range = (cr.state === 'sleep' || cr.state === 'eat' ? EXPEDITION.hearAsleep : EXPEDITION.hearRange) + (cr.trait === 'shy' ? 1 : 0) + weatherHear();   // 🌫️ fog muffles you
     return cheb(d.pos, cr) <= range;
 }
 

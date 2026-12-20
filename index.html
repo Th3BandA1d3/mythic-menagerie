@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.27.0">
+    <link rel="stylesheet" href="css/style.css?v=2.27.1">
 </head>
 <body>
 
@@ -1479,7 +1479,7 @@
                 <span class="ico"><svg class="art"><use href="#art-star"/></svg></span><b id="rating">1.0</b>
             </div>
             <div class="stat" title="Day (ring fills as the day passes)">
-                <div class="day-ring" id="day-ring"><b id="day">1</b><i id="season-icon" class="season-icon">🌸</i></div>
+                <div class="day-ring" id="day-ring"><b id="day">1</b><i id="season-icon" class="season-icon">🌸</i><i id="weather-icon" class="weather-icon">☀️</i></div>
                 <div><b style="font-size:13px" id="clock">6:00 AM</b><small>-$<span id="daily-upkeep">0</span>/day</small></div>
             </div>
         </div>
@@ -1570,6 +1570,7 @@
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
                 <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
                 <li><span class="e">🍂</span><div><b>Seasons</b> change every 30 days (the little icon on the day ring). 🌸 Spring grows crops faster and ❄️ Winter slower. Some seeds are seasonal: <b>🌾 Golden Oats</b> in Summer & Autumn, <b>❄️ Frostroot</b> in Winter (it fills fruit troughs and doesn't mind the cold). Planted crops keep growing when their season ends. The park changes too: ☀️ Summer brings the most guests and ❄️ Winter the fewest. Every creature has a <b>favorite season</b> (see its card): then it's <b>in season</b>, with +15% appeal, and it turns up twice as often on trips.</div></li>
+                <li><span class="e">🌦️</span><div><b>Weather</b> changes every morning (the other little icon on the day ring). 🌧️ Rain waters your fields for free and hides your footsteps in the Wildlands, but fewer guests come. ⛈️ Storms keep half the guests home. 🌫️ Fog lets you sneak closer to wild creatures. 🥵 Heat waves make creatures thirsty faster. 🌨️ Snow and 🌈 rainbows bring happy guests. Water, snow, ember and sand creatures each love one kind of weather: +10% appeal that day.</div></li>
                 <li><span class="e">🗺️</span><div>The <b>🗺️ travel map</b> (on the park's right-hand buttons, the Homestead and the trailhead) takes you between your Park, the Homestead and the Wildlands. At the Homestead, tap a bed, the 🎒 chest, the pot or the hive and the Keeper walks over to use it.</div></li>
                 <li><span class="e">🏡</span><div>Tap the <b>Keeper's Cottage</b> to tend your farm. Plant seeds, water them once, and harvest when ripe. <b>🫐 Moonberries</b> and <b>🍈 Meatmelons</b> refill troughs for free, and <b>🥕 Carrots</b> go on Dunes trips for free. At Explorer rank 2 you can keep a <b>🐝 beehive</b>: plant <b>🌸 Starflowers</b> and the bees make <b>🍯 honey drops</b> for Woods trips (Fairies in your park make them busier). Pack carrots and honey into your <b>🎒 bait bag</b>: trips use the bag first, and unused lures come back in it. At Explorer rank 3 you can grow <b>🫘 Soybeans</b> and cook them into <b>🍢 Savory Bites</b> in a cooking pot; they fill meat troughs too. Every crop earns <b>🌾 farm XP</b>: higher farm ranks grow more <b>✨ Fine</b> (sells 2x) and <b>🏆 Prize</b> (sells 4x) crops. Hire <b>Pip the farmhand</b> to do the farm work (and the cooking) for you.</div></li>
                 <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
@@ -1733,6 +1734,7 @@
         <div class="dev-row" style="margin-top:6px">
             <button onclick="devSkipDay()">🌅 Next morning</button>
             <button onclick="devNextSeason()">🍂 Next season</button>
+            <button onclick="devNextWeather()">🌦️ Next weather</button>
             <button onclick="devNight()">🌙 Jump to night</button>
             <button onclick="devCritic()">📰 Critic now</button>
             <button onclick="devFinds()">🦴 Bones + ✨</button>
@@ -1927,53 +1929,54 @@
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
 <!-- Animated sprites: the drawing engine + every creature and person (see sprites/README.md) -->
-<script src="sprites/rigs.js?v=2.27.0"></script>
-<script src="sprites/rigs-real.js?v=2.27.0"></script>
-<script src="sprites/rigs-views.js?v=2.27.0"></script>
-<script src="sprites/creatures/fairy.js?v=2.27.0"></script>
-<script src="sprites/creatures/dryad.js?v=2.27.0"></script>
-<script src="sprites/creatures/frostling.js?v=2.27.0"></script>
-<script src="sprites/creatures/cinderbeetle.js?v=2.27.0"></script>
-<script src="sprites/creatures/mushling.js?v=2.27.0"></script>
-<script src="sprites/creatures/wisp.js?v=2.27.0"></script>
-<script src="sprites/creatures/skink.js?v=2.27.0"></script>
-<script src="sprites/creatures/miragefox.js?v=2.27.0"></script>
-<script src="sprites/creatures/shellsprite.js?v=2.27.0"></script>
-<script src="sprites/creatures/selkie.js?v=2.27.0"></script>
-<script src="sprites/creatures/hob.js?v=2.27.0"></script>
-<script src="sprites/creatures/puca.js?v=2.27.0"></script>
-<script src="sprites/creatures/unicorn.js?v=2.27.0"></script>
-<script src="sprites/creatures/imp.js?v=2.27.0"></script>
-<script src="sprites/creatures/yeti.js?v=2.27.0"></script>
-<script src="sprites/creatures/centaur.js?v=2.27.0"></script>
-<script src="sprites/creatures/dragon.js?v=2.27.0"></script>
-<script src="sprites/creatures/kraken.js?v=2.27.0"></script>
-<script src="sprites/people/person.js?v=2.27.0"></script>
-<script src="sprites/people/keeper.js?v=2.27.0"></script>
-<script src="sprites/people/fern.js?v=2.27.0"></script>
-<script src="sprites/people/guests.js?v=2.27.0"></script>
-<script src="js/rig-sprites.js?v=2.27.0"></script>
-<script src="js/data.js?v=2.27.0"></script>
+<script src="sprites/rigs.js?v=2.27.1"></script>
+<script src="sprites/rigs-real.js?v=2.27.1"></script>
+<script src="sprites/rigs-views.js?v=2.27.1"></script>
+<script src="sprites/creatures/fairy.js?v=2.27.1"></script>
+<script src="sprites/creatures/dryad.js?v=2.27.1"></script>
+<script src="sprites/creatures/frostling.js?v=2.27.1"></script>
+<script src="sprites/creatures/cinderbeetle.js?v=2.27.1"></script>
+<script src="sprites/creatures/mushling.js?v=2.27.1"></script>
+<script src="sprites/creatures/wisp.js?v=2.27.1"></script>
+<script src="sprites/creatures/skink.js?v=2.27.1"></script>
+<script src="sprites/creatures/miragefox.js?v=2.27.1"></script>
+<script src="sprites/creatures/shellsprite.js?v=2.27.1"></script>
+<script src="sprites/creatures/selkie.js?v=2.27.1"></script>
+<script src="sprites/creatures/hob.js?v=2.27.1"></script>
+<script src="sprites/creatures/puca.js?v=2.27.1"></script>
+<script src="sprites/creatures/unicorn.js?v=2.27.1"></script>
+<script src="sprites/creatures/imp.js?v=2.27.1"></script>
+<script src="sprites/creatures/yeti.js?v=2.27.1"></script>
+<script src="sprites/creatures/centaur.js?v=2.27.1"></script>
+<script src="sprites/creatures/dragon.js?v=2.27.1"></script>
+<script src="sprites/creatures/kraken.js?v=2.27.1"></script>
+<script src="sprites/people/person.js?v=2.27.1"></script>
+<script src="sprites/people/keeper.js?v=2.27.1"></script>
+<script src="sprites/people/fern.js?v=2.27.1"></script>
+<script src="sprites/people/guests.js?v=2.27.1"></script>
+<script src="js/rig-sprites.js?v=2.27.1"></script>
+<script src="js/data.js?v=2.27.1"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.27.0"></script>
-<script src="js/draw.js?v=2.27.0"></script>
-<script src="js/park.js?v=2.27.0"></script>
-<script src="js/events.js?v=2.27.0"></script>
-<script src="js/areas.js?v=2.27.0"></script>
-<script src="js/expeditions.js?v=2.27.0"></script>
-<script src="js/wildlands.js?v=2.27.0"></script>
-<script src="js/homestead.js?v=2.27.0"></script>
-<script src="js/seasons.js?v=2.27.0"></script>
-<script src="js/journal.js?v=2.27.0"></script>
-<script src="js/finds.js?v=2.27.0"></script>
-<script src="js/story.js?v=2.27.0"></script>
-<script src="js/legends.js?v=2.27.0"></script>
-<script src="js/bond.js?v=2.27.0"></script>
-<script src="js/mastery.js?v=2.27.0"></script>
-<script src="js/pacing.js?v=2.27.0"></script>
-<script src="js/ui.js?v=2.27.0"></script>
+<script src="js/core.js?v=2.27.1"></script>
+<script src="js/draw.js?v=2.27.1"></script>
+<script src="js/park.js?v=2.27.1"></script>
+<script src="js/events.js?v=2.27.1"></script>
+<script src="js/areas.js?v=2.27.1"></script>
+<script src="js/expeditions.js?v=2.27.1"></script>
+<script src="js/wildlands.js?v=2.27.1"></script>
+<script src="js/homestead.js?v=2.27.1"></script>
+<script src="js/seasons.js?v=2.27.1"></script>
+<script src="js/weather.js?v=2.27.1"></script>
+<script src="js/journal.js?v=2.27.1"></script>
+<script src="js/finds.js?v=2.27.1"></script>
+<script src="js/story.js?v=2.27.1"></script>
+<script src="js/legends.js?v=2.27.1"></script>
+<script src="js/bond.js?v=2.27.1"></script>
+<script src="js/mastery.js?v=2.27.1"></script>
+<script src="js/pacing.js?v=2.27.1"></script>
+<script src="js/ui.js?v=2.27.1"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

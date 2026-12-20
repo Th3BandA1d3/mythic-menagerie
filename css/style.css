@@ -2597,3 +2597,104 @@ button.exp-dest.meadow b { color: #24461a; }
 
 /* "In season!" line on a creature's card */
 .season-note.in { background: #fff4d6; border: 1px solid #f2c45a; border-radius: 10px; padding: 6px 8px; color: #6b4a10; }
+
+/* =====================================================================
+   WEATHER (v2.27.1, js/weather.js)
+   The code puts "weather-rain" (or snow, storm, fog, heat, rainbow,
+   cloudy, sunny) on #world and on the Wildlands view. Rain is two layers
+   of thin slanted stripes that slide down. We slide the whole layer with
+   "transform" (cheap for phones) instead of redrawing every stripe.
+   ===================================================================== */
+#weather-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 36; border-radius: 6px; }
+#world.weather-cloudy #weather-fx { background: rgba(60, 70, 90, 0.10); }
+#world.weather-cloudy #clouds i { filter: brightness(0.5); }
+
+/* Rain + thunderstorm */
+#world.weather-rain #weather-fx { background: rgba(30, 50, 80, 0.14); }
+#world.weather-storm #weather-fx { background: rgba(20, 30, 55, 0.28); animation: lightning 9s linear infinite; }
+#world.weather-rain #weather-fx::before, #world.weather-rain #weather-fx::after,
+#world.weather-storm #weather-fx::before, #world.weather-storm #weather-fx::after,
+.wild-view.weather-rain::before, .wild-view.weather-storm::before {
+    content: '';
+    position: absolute; left: -60px; right: -60px; top: -160px; bottom: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cg stroke='rgba(215,230,255,0.75)' stroke-width='1.3' stroke-linecap='round'%3E%3Cline x1='34' y1='77' x2='31' y2='91'/%3E%3Cline x1='17' y1='101' x2='14' y2='115'/%3E%3Cline x1='65' y1='39' x2='62' y2='53'/%3E%3Cline x1='15' y1='17' x2='12' y2='31'/%3E%3Cline x1='6' y1='102' x2='3' y2='116'/%3E%3Cline x1='74' y1='74' x2='71' y2='88'/%3E%3Cline x1='106' y1='15' x2='103' y2='29'/%3E%3Cline x1='32' y1='133' x2='29' y2='147'/%3E%3Cline x1='72' y1='92' x2='69' y2='106'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px 160px;
+    animation: rainFall 0.5s linear infinite;
+    will-change: transform;
+    pointer-events: none;
+}
+#world.weather-rain #weather-fx::after, #world.weather-storm #weather-fx::after {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cg stroke='rgba(200,215,245,0.5)' stroke-width='1.3' stroke-linecap='round'%3E%3Cline x1='39' y1='44' x2='36' y2='54'/%3E%3Cline x1='109' y1='27' x2='106' y2='37'/%3E%3Cline x1='37' y1='54' x2='34' y2='64'/%3E%3Cline x1='7' y1='66' x2='4' y2='76'/%3E%3Cline x1='106' y1='69' x2='103' y2='79'/%3E%3Cline x1='28' y1='42' x2='25' y2='52'/%3E%3Cline x1='43' y1='74' x2='40' y2='84'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px 160px;
+    background-position: 60px 40px;
+    animation-duration: 0.8s;
+}
+#world.weather-storm #weather-fx::before { animation-duration: 0.35s; }
+.wild-view.weather-rain::before, .wild-view.weather-storm::before { z-index: 5; }
+@keyframes rainFall { from { transform: translate(0, 0); } to { transform: translate(-30px, 160px); } }
+/* A flash of lightning every 9 seconds */
+@keyframes lightning {
+    0%, 60%, 63%, 66%, 100% { background-color: rgba(20, 30, 55, 0.28); }
+    61%, 65% { background-color: rgba(255, 255, 240, 0.45); }
+}
+/* Guests open umbrellas */
+#world.weather-rain .entity.guest::after, #world.weather-storm .entity.guest::after {
+    content: '☂️';
+    position: absolute; left: 50%; top: -12px;
+    transform: translateX(-30%) rotate(-12deg);
+    font-size: 17px; line-height: 1;
+    pointer-events: none;
+}
+
+/* Snowfall: 40 flakes (the code makes them) */
+#world.weather-snow #weather-fx { background: rgba(220, 230, 245, 0.10); }
+#world.weather-snow #weather-fx i {
+    position: absolute; top: -10px;
+    width: var(--size); height: var(--size);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
+    animation: seasonFall var(--dur) linear var(--delay) infinite;
+    --tilt: 0deg;
+    will-change: transform;
+}
+.wild-view.weather-snow::before {
+    content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+    background: radial-gradient(circle, #fff 0 1.6px, transparent 2.4px) 0 0 / 34px 34px, radial-gradient(circle, rgba(255,255,255,0.8) 0 1.2px, transparent 2px) 17px 11px / 26px 26px;
+    animation: snowDrift 6s linear infinite;
+}
+@keyframes snowDrift { from { background-position: 0 0, 17px 11px; } to { background-position: 20px 340px, 30px 271px; } }
+
+/* Fog: two big soft white clouds drifting across, low and slow */
+#world.weather-fog #weather-fx { background: rgba(235, 240, 245, 0.28); }
+#world.weather-fog #weather-fx::before, #world.weather-fog #weather-fx::after,
+.wild-view.weather-fog::before {
+    content: ''; position: absolute; top: 0; bottom: 0; left: -50%; width: 200%;
+    background: radial-gradient(ellipse 25% 40% at 30% 40%, rgba(255,255,255,0.55), transparent 70%),
+                radial-gradient(ellipse 30% 35% at 75% 70%, rgba(255,255,255,0.5), transparent 70%);
+    animation: fogDrift 40s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+#world.weather-fog #weather-fx::after { animation-duration: 55s; animation-direction: alternate-reverse; opacity: 0.8; }
+.wild-view.weather-fog::before { z-index: 5; background-color: rgba(235, 240, 245, 0.25); }
+@keyframes fogDrift { from { transform: translateX(-12%); } to { transform: translateX(12%); } }
+
+/* Heat wave: hot orange light and a bright sun glare in the corner */
+#world.weather-heat #weather-fx {
+    background: radial-gradient(circle at 8% 4%, rgba(255, 240, 180, 0.55), transparent 35%), rgba(255, 140, 40, 0.12);
+}
+.wild-view.weather-heat::before { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: rgba(255, 140, 40, 0.12); }
+
+/* Rainbow: a big ring of colors, mostly off the top-right of the park */
+#weather-fx .rainbow-arc {
+    position: absolute; right: -10%; top: -32%;
+    width: 48%; aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle, transparent 56%, rgba(255,60,60,0.5) 57%, rgba(255,160,40,0.5) 60%, rgba(255,230,60,0.5) 63%,
+        rgba(80,200,90,0.5) 66%, rgba(60,150,255,0.5) 69%, rgba(140,90,230,0.5) 72%, transparent 74%);
+    opacity: 0.6;
+}
+
+/* Today's weather icon on the day ring (the season icon is the other corner) */
+.weather-icon { position: absolute; left: -6px; bottom: -6px; font-style: normal; font-size: 13px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.4)); }
+@media (prefers-reduced-motion: reduce) {
+    #weather-fx, #weather-fx::before, #weather-fx::after, #weather-fx i,
+    .wild-view::before { animation: none !important; }
+}
