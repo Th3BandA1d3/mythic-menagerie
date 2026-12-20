@@ -195,11 +195,15 @@ function drawFrame(key, poseName, frameIndex) {
 
     // Build each part. A part with a "parent" is tucked inside its parent, so it moves
     // along with it (the hat sits on the head, so when the head bobs, the hat bobs too).
+    const line = rig.outline || OUTLINE, width = rig.stroke || 2.5;
+    const kids = (p, behind) => rig.parts.filter(c => c.parent === p.id && !!c.behind === behind).map(drawPart).join('');
     const drawPart = (p) => {
-        let g = p.under || '';
-        g += `<g stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${p.svg}</g>`;
+        if (p.onlyIn && !p.onlyIn.includes(poseName)) return '';   // e.g. the trowel only shows while digging
+        let g = kids(p, true);                                         // children that sit BEHIND the part (ears)
+        g += p.under || '';
+        g += `<g stroke="${line}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round">${p.svg}</g>`;
         g += p.over || '';
-        g += rig.parts.filter(c => c.parent === p.id).map(drawPart).join('');
+        g += kids(p, false);                                           // children that sit ON TOP (the hat)
         g += p.shine || '';
         if (p.eyes) g += f.blink ? p.eyes.shut : p.eyes.open;   // eyes go last so nothing covers them
         return `<g transform="${toTransform(parts[p.id], p.pivot)}">${g}</g>`;
@@ -210,8 +214,25 @@ function drawFrame(key, poseName, frameIndex) {
     return out;
 }
 
+// Extra colors the realistic sprites use (soft light-on-top shading), added to the page once.
+const RIG_DEFS = `
+  <linearGradient id="r-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d1a477"/><stop offset=".55" stop-color="#b07f52"/><stop offset="1" stop-color="#7d5233"/></linearGradient>
+  <linearGradient id="r-furfar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a77a50"/><stop offset="1" stop-color="#6a4428"/></linearGradient>
+  <linearGradient id="r-cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf0dc"/><stop offset="1" stop-color="#dcc19a"/></linearGradient>
+  <linearGradient id="r-antler" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4e8cf"/><stop offset="1" stop-color="#c2a47a"/></linearGradient>
+  <linearGradient id="r-ear" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6b8b0"/><stop offset="1" stop-color="#d98b86"/></linearGradient>
+  <radialGradient id="r-tail" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4d9c8"/></radialGradient>
+  <radialGradient id="r-eye" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#8a5a2e"/><stop offset=".55" stop-color="#4a2c16"/><stop offset="1" stop-color="#1c110a"/></radialGradient>
+  <radialGradient id="r-skin" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffe2c6"/><stop offset=".7" stop-color="#f2b991"/><stop offset="1" stop-color="#d9956c"/></radialGradient>
+  <radialGradient id="r-nose" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#ffb4a2"/><stop offset="1" stop-color="#d9705e"/></radialGradient>
+  <linearGradient id="r-hat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e4574a"/><stop offset=".6" stop-color="#c63a32"/><stop offset="1" stop-color="#8e2223"/></linearGradient>
+  <linearGradient id="r-tunic" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4f86d6"/><stop offset=".6" stop-color="#3566b0"/><stop offset="1" stop-color="#244880"/></linearGradient>
+  <linearGradient id="r-beard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9d6d2"/></linearGradient>
+  <linearGradient id="r-boot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a35"/><stop offset="1" stop-color="#4e301b"/></linearGradient>
+  <linearGradient id="r-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9eef2"/><stop offset="1" stop-color="#8c99a5"/></linearGradient>`;
+
 const ROWS = (key) => ['Idle', 'Walk', 'Run', RIGS[key].special];
 // How fast each row plays (frames per second) when used in the game.
 const ROW_FPS = { Idle: 4, Walk: 8, Run: 12, Special: 8 };
 
-if (typeof module !== 'undefined') module.exports = { RIGS, drawFrame, ROWS, ROW_FPS };
+if (typeof module !== 'undefined') module.exports = { RIGS, RIG_DEFS, drawFrame, ROWS, ROW_FPS };
