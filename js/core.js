@@ -346,6 +346,12 @@ function buildToolbar() {
         const t = TOOLS[id];
         addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
     });
+    addSeparator();
+    DECOR_TYPES.forEach(id => {        // decorations
+        const t = TOOLS[id];
+        addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
+    });
+    addSeparator();
     addButton({ id: 'clear', icon: art('clear'), name: 'Clear', price: 'Refund', cost: 0, extra: 'danger' });
     addSeparator();
     CREATURES.forEach(c => {

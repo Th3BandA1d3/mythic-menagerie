@@ -288,7 +288,7 @@ function handleTileInteract(x, y, opts = {}) {
             return;
         }
 
-        if ((tool === 'fence' || tool === 'pengate' || tool === 'path' || tool === 'restroom' || tool === 'incubator' || tool === 'pond') && (state.creatures.some(c => c.x === x && c.y === y) || nestEggAt(x, y))) {
+        if ((tool === 'fence' || tool === 'pengate' || tool === 'path' || tool === 'restroom' || tool === 'incubator' || tool === 'pond' || DECOR[tool]) && (state.creatures.some(c => c.x === x && c.y === y) || nestEggAt(x, y))) {
             if (!dragging) {
                 logMessage("⚠️ Can't build directly on top of a creature!");
                 playSound('error');
@@ -328,6 +328,12 @@ function handleTileInteract(x, y, opts = {}) {
             ? '🥚 Incubator built! Tap it to have the Keeper put the egg inside.'
             : '🥚 Incubator built! When a pen lays a rare captive-bred egg, the Keeper brings it here to keep warm.');
         if (tool === 'pengate') logMessage('🚪 Gate built! Robots can now walk in and out of this pen. Creatures stay inside.');
+        if (DECOR[tool] && !dragging) {
+            const nearPath = decorNearPath(x, y);
+            logMessage(nearPath
+                ? `${TOOLS[tool].icon} ${TOOLS[tool].name} placed! Guests walking by within ${DECOR.range} squares will cheer up.`
+                : `${TOOLS[tool].icon} Placed! Guests only enjoy decorations within ${DECOR.range} squares of a path.`);
+        }
         if (tool === 'restroom') {
             const nextToPath = getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'path');
             logMessage(nextToPath
@@ -730,7 +736,7 @@ function updateCreatures() {
         const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
             const t = state.grid[pos.y][pos.x].type;
             if (creature.isEnclosed) return t === 'grass' || t === 'food' || (t === 'pond' && swims(creature));
-            return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush';   // a broken fence is a gap they CAN walk through
+            return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush' && !DECOR[t];   // a broken fence is a gap they CAN walk through
         });
 
         if (neighbors.length > 0) {
@@ -900,7 +906,7 @@ function updateWorkers() {
    same "breadth-first search" idea guests use (see stepToward). */
 function robotCanEnter(x, y) {
     const t = state.grid[y][x].type;
-    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush';      // gates, paths, grass, food and broken fences are fine
+    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush' && !DECOR[t];      // gates, paths, grass, food and broken fences are fine
 }
 
 // Returns 'here' if the robot is already at a goal square, the next {x, y} step, or null if no route.
@@ -1473,6 +1479,30 @@ function wishHint(guest) {
     logMessage(`💭 A guest was hoping to see a ${guest.wish}.${D ? ` Look for one in ${D.icon} ${D.name}!` : ''}`);
 }
 
+/* ----- Decorations 🌷 -----
+   Each kind of decoration cheers a guest up once per visit, when they walk
+   within DECOR.range squares of one. */
+function enjoyDecor(guest) {
+    const r = DECOR.range;
+    if (!guest.enjoyed) guest.enjoyed = new Set();
+    for (let y = Math.max(0, guest.y - r); y <= Math.min(GRID_SIZE.h - 1, guest.y + r); y++) {
+        for (let x = Math.max(0, guest.x - r); x <= Math.min(GRID_SIZE.w - 1, guest.x + r); x++) {
+            const t = state.grid[y][x].type, d = DECOR[t];
+            if (!d || guest.enjoyed.has(t)) continue;
+            guest.enjoyed.add(t);
+            changeMood(guest, isNight() && d.night ? d.night : d.mood, d.note);
+            if (t === 'statue' || (t === 'lamppost' && isNight())) spawnFloatingText(guest.x, guest.y, d.note, '#a855f7');
+        }
+    }
+}
+function decorNearPath(x, y) {
+    const r = DECOR.range;
+    for (let yy = Math.max(0, y - r); yy <= Math.min(GRID_SIZE.h - 1, y + r); yy++)
+        for (let xx = Math.max(0, x - r); xx <= Math.min(GRID_SIZE.w - 1, x + r); xx++)
+            if (state.grid[yy][xx].type === 'path') return true;
+    return false;
+}
+
 function changeMood(guest, amount, note) {
     guest.mood = clamp(guest.mood + amount, 0, 100);
     if (note) { guest.moodNote = note; guest.noteTimer = 2; }
@@ -1509,6 +1539,7 @@ function updateGuests() {
 
         guest.bladder = Math.min(100, guest.bladder + guest.bladderRate);
         lookAtCreatures(guest);
+        enjoyDecor(guest);
         sniffRestrooms(guest);
 
         // Bored if nothing to see for a while
@@ -1939,7 +1970,7 @@ let keeper = null;
 function keeperCanEnter(x, y) {
     if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return false;
     const t = state.grid[y][x].type;
-    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush';
+    return t !== 'fence' && t !== 'restroom' && t !== 'tent' && t !== 'entrance' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush' && !DECOR[t];
 }
 
 // Shortest list of squares from the Keeper to any square where isGoal(x, y) is true.
