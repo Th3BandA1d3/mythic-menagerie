@@ -408,6 +408,7 @@ function gameFrame(now) {
     const realDt = Math.min(0.25, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
 
+    if (!menuOpen) state.playSeconds = (state.playSeconds || 0) + realDt;   // ⏱️ real play time, for the pacing report
     const gameDt = (menuOpen || expeditionOpen) ? 0 : realDt * state.gameSpeed;   // the farm screen does NOT pause: crops keep growing   // 0 when paused or in the menu, double at 2x
     state.dayTimer += gameDt;
     stepClock += gameDt;
@@ -1024,6 +1025,8 @@ function saveGame(manual = false) {
         })),
         starId: state.starId || undefined,
         mastery: state.mastery,
+        luck: state.luck,
+        playSeconds: Math.round(state.playSeconds || 0),
         nestEggs: state.nestEggs,
         workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing, upgrades: w.upgrades || {} }))
     };
@@ -1097,12 +1100,21 @@ function currentUnlocks() {
     if (state.workerUnlocked) keys.push('robots');
     Object.keys(state.areas).forEach(k => { if (k !== 'greenhollow') keys.push(`area:${k}`); });
     for (let r = 2; r <= explorerRank(); r++) keys.push(`explorerRank:${r}`);
+    if (state.farm) for (let r = 2; r <= farmRank(); r++) keys.push(`farmRank:${r}`);          // ⏱️ more to measure (js/pacing.js)
+    if (state.story) STORY.forEach((l, i) => { if (state.story.sent[i] !== undefined) keys.push(`lesson:${l.key}`); });
+    if (state.mastery) Object.keys(state.mastery.prized || {}).forEach(id => keys.push(`mastery:${id}`));
     return keys;
+}
+// A lesson's letter already knows its day; mastery prizes too
+function knownUnlockDay(k) {
+    if (k.startsWith('lesson:')) { const i = STORY.findIndex(l => `lesson:${l.key}` === k); return i === -1 ? undefined : state.story.sent[i]; }
+    if (k.startsWith('mastery:')) return state.mastery.prized[k.slice(8)];
+    return undefined;
 }
 
 function logUnlocks(day = state.day) {
     if (!state.unlockLog) state.unlockLog = {};
-    currentUnlocks().forEach(k => { if (!(k in state.unlockLog)) state.unlockLog[k] = day; });
+    currentUnlocks().forEach(k => { if (!(k in state.unlockLog)) state.unlockLog[k] = knownUnlockDay(k) ?? day; });
 }
 
 // Returns true if a saved park was found and loaded
@@ -1241,6 +1253,8 @@ function loadGame() {
     state.story = data.story && typeof data.story === 'object' ? { ...newStory(), ...data.story } : newStory();
     state.starId = data.starId || null;
     state.mastery = data.mastery && typeof data.mastery === 'object' ? { ...newMastery(), ...data.mastery } : newMastery();
+    state.luck = { golden: 0, bone: 0, ...(data.luck || {}) };
+    state.playSeconds = Number(data.playSeconds) || 0;
 
     // Make sure new things never reuse an old id
     const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));

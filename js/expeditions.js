@@ -454,7 +454,8 @@ function encAct(action) {
 function befriended() {
     const d = exp;
     d.phase = 'naming';
-    d.golden = Math.random() < rareChance(d.destKey);       // 🏅 twice as likely in a mastered zone
+    d.golden = Math.random() < goldenOdds(d.destKey);       // 🏅 mastery doubles it, ⏱️ and every miss adds a little
+    noteGolden(d.golden);
     const name = d.D.names[rnd(d.D.names.length)];
     playSound('unlock');
     $('exp-body').innerHTML = `
