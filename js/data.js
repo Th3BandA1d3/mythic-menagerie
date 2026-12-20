@@ -177,7 +177,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.13.1';
+const GAME_VERSION = 'v2.14.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -229,6 +229,11 @@ const CREATURES = [
     // Cinder Flats (v2.13.1)
     { name: 'Cinder Beetle', cost: 1500, emoji: '🪲', art: 'cinderbeetle', egg: ['#4a3b45', '#ff8a3d'], appeal: 30, upkeep: 400, minPen: 6, habitat: 'ember', unlock: { caught: 'Cinder Beetle', count: CATCHES_TO_BUY }, hatch: 14, strong: false,
       biome: 'cinder', tier: 'early', favoriteBait: 'savoryBites', activeAt: 'night', companionSkill: 'emberGlow', lore: 'Fern says: warm your hands on a cinder beetle on a cold night. It likes the company.' },
+    // Saltglass Coast (v2.14.0). habitat 'water' = a lagoon pen: a pen that's mostly Pond squares
+    { name: 'Shellsprite', cost: 1600, emoji: '🐚', art: 'shellsprite', egg: ['#ffe0e8', '#7fd0ff'], appeal: 32, upkeep: 420, minPen: 6, habitat: 'shore', unlock: { caught: 'Shellsprite', count: CATCHES_TO_BUY }, hatch: 15, strong: false,
+      biome: 'coast', tier: 'early', favoriteBait: 'berry', activeAt: 'any', companionSkill: 'bubbles', lore: 'Fern says: hold a shellsprite\'s shell to your ear. It hums back.' },
+    { name: 'Selkie', cost: 3500, emoji: '🦭', art: 'selkie', egg: ['#d4dbe6', '#5ec4d6'], appeal: 60, upkeep: 750, minPen: 10, habitat: 'water', unlock: { caught: 'Selkie', count: CATCHES_TO_BUY }, hatch: 24, strong: false, diet: 'meat',
+      biome: 'coast', tier: 'mid', favoriteBait: 'berry', activeAt: 'dusk', companionSkill: null, lore: 'Fern says: a selkie trusts you on the beach, never in the deep. Meet it halfway.' },
     { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 845, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true,
       biome: 'meadow', tier: 'mid', favoriteBait: 'oats', activeAt: 'day', companionSkill: 'soothingGlow', lore: 'Fern says: proud as a queen. Give it room, or it will make its own.' },
     // New-land creatures
@@ -267,10 +272,11 @@ const HABITATS = {
     ember:  { icon: '🔥', name: 'embers', wrongIcon: '🥶' },
     sand:   { icon: '🏜️', name: 'sand', wrongIcon: '😖' },
     forest: { icon: '🍄', name: 'forest floor', wrongIcon: '😖' },
-    shore:  { icon: '🌊', name: 'shore', wrongIcon: '😖' }
+    shore:  { icon: '🌊', name: 'shore', wrongIcon: '😖' },
+    water:  { icon: '💧', name: 'a lagoon (a pen that\'s mostly Pond)', wrongIcon: '🐟' }
 };
 
-const GROUND_NAMES = { any: '🌿 Any ground', meadow: '🌾 Meadow', snow: '❄️ Snow', ember: '🔥 Embers', sand: '🏜️ Sand', forest: '🍄 Forest', shore: '🌊 Shore' };
+const GROUND_NAMES = { any: '🌿 Any ground', meadow: '🌾 Meadow', snow: '❄️ Snow', ember: '🔥 Embers', sand: '🏜️ Sand', forest: '🍄 Forest', shore: '🌊 Shore', water: '💧 Lagoon' };
 
 /* ----- EXPEDITIONS: trip prices and the places you can explore ----- */
 
@@ -587,6 +593,37 @@ DESTINATIONS.cinder = {
     }
 };
 
+/* Zone 5 (v2.14.0) */
+DESTINATIONS.coast = {
+    name: 'Saltglass Coast', icon: '🌊', species: 'Shellsprite', art: 'shellsprite', rank: 8, zone: 5, theme: 'coast',
+    blurb: 'Tiny shellsprites scuttle along the beach. At dusk, the selkies come ashore to watch the sunset.',
+    tiles: { sand: 'Beach', dune: 'Wet sand', cactus: 'palm', rock: 'rock', oasis: 'spring', burrow: 'bigshell' },
+    trail: 'paw', rotateTrail: true,
+    lure: { name: 'Moonberries', one: 'moonberry', art: 'moonberry', note: 'sea creatures love sweet things', pantry: 'berry' },
+    variant: { wild: 'Tide', rare: 'Pearl' },
+    names: ['Coral', 'Pearl', 'Nautilus', 'Scallop', 'Bubbles', 'Marina', 'Conch', 'Sandy', 'Tidal', 'Kelpy'],
+    nerveStart: 22, humChance: 1.15,
+    hum: 'Its shell hums back, in tune', flee: 'pulls into its shell and rolls away',
+    place: 'waves', boltTrail: 'scuttled off along the beach. Follow the fresh tracks',
+    words: {
+        start: '🐾 Tiny scuttle-marks in the sand, wiggling between the shells. Follow them!',
+        spot: '👀 A shell that\'s walking by itself... a Shellsprite! Walk up next to it.',
+        asleep: '💤 It\'s tucked up inside its shell. You can hear it snoring softly.',
+        track: '🐾 Scuttle-marks! Follow the way they point.', trackFresh: '🐾 The waves haven\'t washed these away yet. It\'s close!',
+        water: '💧 A freshwater spring! You refill your water',
+        gone: '🌊 It has gone for today. Head home and try again tomorrow.',
+        appear: 'A pink shell turns around, and a tiny blue face peeks out at you...',
+        block: { cactus: '🌴 A palm tree', rock: '🪨 Sea rocks' }, fog: '🌫️ Too much sea mist to see. Walk closer first.',
+        treasure: '✨ Sea glass! Smooth and shiny.', fossil: '🦴 An ancient shell fossil!',
+        lowWater: 'Find the spring or head home soon. Sea water won\'t do!'
+    },
+    moods: {
+        curious:  { icon: '❓', text: '<b>Peeking out.</b> It\'s curious about you.' },
+        sniffing: { icon: '👃', text: '<b>Waving its little hands.</b> It smells your moonberries!' },
+        nervous:  { icon: '💢', text: '<b>Half inside its shell.</b> It\'s nervous. Don\'t rush it.' }
+    }
+};
+
 /* Fierce creatures won't trust you past FIERCE.trustCap, and can't be reached,
    until a companion has used its skill on them. No fighting, ever. */
 const FIERCE = { trustCap: 30 };
@@ -602,6 +639,7 @@ const COMPANION_SKILLS = {
     soothingGlow: { name: 'Soothing glow',  icon: '🌟', trust: 10, nerve: -40, text: 'glows gently, and everyone calms down' },
     guard:        { name: 'Stand guard',    icon: '🛡️', trust: 15, nerve: -20, text: 'stands close by, big and calm' },
     chill:        { name: 'Cool breeze',    icon: '❄️', trust: 10, nerve: -25, text: 'puffs a cool, calming breeze' },
+    bubbles:      { name: 'Bubble show',    icon: '🫧', trust: 10, nerve: -25, text: 'blows a stream of shiny bubbles' },
     emberGlow:    { name: 'Warm glow',      icon: '🔥', trust: 15, nerve: -15, text: 'glows warm and friendly, like a campfire' }
 };
 
@@ -719,6 +757,24 @@ const WILD_SPECIES = {
             nervous:  { icon: '💢', text: '<b>Hissing!</b> It\'s upset. Don\'t rush it.' }
         }
     },
+    'Selkie': {
+        dest: 'coast', rank: 9, weight: 1,
+        names: ['Marlow', 'Skerry', 'Nessa', 'Rona', 'Finn', 'Brine', 'Murdo', 'Isla', 'Tamsin', 'Wave'],
+        variant: { wild: 'Grey', rare: 'Silver' },
+        nerveStart: 38, humChance: 1.2,
+        hum: 'It closes its eyes and sways to your song', flee: 'slips back into the waves',
+        words: {
+            start: '🐾 Long flipper marks lead up the beach from the water. A selkie came ashore!',
+            spot: '👀 Big dark eyes watching from the sand... a Selkie! Walk up next to it.',
+            asleep: '💤 It\'s sunning itself on the sand, fast asleep.',
+            appear: 'A sleek grey seal lifts its head and studies you with enormous, gentle eyes...'
+        },
+        moods: {
+            curious:  { icon: '👀', text: '<b>Big eyes, head up.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Whiskers twitching.</b> It smells your moonberries.' },
+            nervous:  { icon: '💢', text: '<b>Edging toward the water.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
     'Wisp': {
         dest: 'woods', rank: 3, weight: 2,
         names: ['Flicker', 'Glow', 'Lumi', 'Candle', 'Ember', 'Shimmer', 'Halo', 'Twinkle', 'Beacon', 'Spark'],
@@ -771,7 +827,7 @@ const LOOP_LINKS = [
    Keeper places bait from this bag on the map. */
 const BAIT_BAG = {
     size: 10,                      // how many lures fit in the bag, all kinds together
-    kinds: ['carrot', 'honey', 'frostroot', 'savoryBites']     // pantry foods that count as bait
+    kinds: ['carrot', 'honey', 'frostroot', 'savoryBites', 'berry']     // pantry foods that count as bait
 };
 
 /* The beehive turns blooming Starflowers into honey drops for Woods trips.

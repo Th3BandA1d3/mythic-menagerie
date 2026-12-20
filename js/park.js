@@ -642,7 +642,11 @@ function penComfort(creature) {
     if (!creature.isEnclosed) return 'ok';
     const def = CREATURES.find(c => c.name === creature.name);
     if (!def) return 'ok';
-    if (def.habitat !== 'any') {
+    if (def.habitat === 'water') {
+        // A LAGOON PEN: at least half of the pen is Pond squares
+        const water = creature.enclosureTiles.filter(p => state.grid[p.y][p.x].type === 'pond').length;
+        if (water < creature.enclosureTiles.length * 0.5) return 'wrongHome';
+    } else if (def.habitat !== 'any') {
         const matching = creature.enclosureTiles.filter(p => (state.grid[p.y][p.x].terrain || 'meadow') === def.habitat).length;
         if (matching < creature.enclosureTiles.length * 0.6) return 'wrongHome';
     }
@@ -697,7 +701,9 @@ function updateCreatures() {
         }
 
         creature.hunger = Math.min(100, creature.hunger + 3 * (TRAITS[creature.trait] ? TRAITS[creature.trait].hunger : 1));
-        creature.thirst = Math.min(100, (creature.thirst || 0) + WATER_RULES.thirstPerSecond);
+        creature.thirst = swims(creature) && state.grid[creature.y][creature.x].type === 'pond'
+            ? 0                                                     // a swimmer in its pond is never thirsty
+            : Math.min(100, (creature.thirst || 0) + WATER_RULES.thirstPerSecond);
         updateStress(creature);
 
         // Recaptured creatures doze in place for a while
@@ -722,7 +728,7 @@ function updateCreatures() {
 
         const neighbors = getNeighbors(creature.x, creature.y).filter(pos => {
             const t = state.grid[pos.y][pos.x].type;
-            if (creature.isEnclosed) return t === 'grass' || t === 'food';
+            if (creature.isEnclosed) return t === 'grass' || t === 'food' || (t === 'pond' && swims(creature));
             return t !== 'fence' && t !== 'pengate' && t !== 'entrance' && t !== 'restroom' && t !== 'incubator' && t !== 'pond' && t !== 'cottage' && t !== 'brush';   // a broken fence is a gap they CAN walk through
         });
 
@@ -2607,7 +2613,7 @@ function dropTransferred() {
     const c = keeper.holding;
     const tile = state.grid[transfer.y][transfer.x];
     const pen = penFrom(transfer.x, transfer.y);
-    if ((tile.type !== 'grass' && tile.type !== 'food') || !pen.closed) {
+    if ((tile.type !== 'grass' && tile.type !== 'food' && !(tile.type === 'pond' && swims(c))) || !pen.closed) {
         logMessage('🚧 The new pen changed while the Keeper was walking, so the creature went back home.');
         returnHeldCreature();
         return;
@@ -2692,6 +2698,12 @@ function nextToPond(x, y) {
 }
 
 // The closest pond square a creature can reach (inside its pen, or right beside a loose one)
+// Lagoon creatures (habitat 'water') swim: they can move onto Pond squares in their pen
+function swims(c) {
+    const def = CREATURES.find(d => d.name === c.name);
+    return !!def && def.habitat === 'water';
+}
+
 function nearestPond(c) {
     const pool = c.isEnclosed ? c.enclosureTiles : getNeighbors(c.x, c.y);
     let best = null;

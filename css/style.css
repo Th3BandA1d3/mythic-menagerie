@@ -2213,3 +2213,20 @@ button.exp-dest.ember b { color: #4a1c0e; }
 .desert.ember .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #3a2a30, #2a1e24); }
 .enc-scene.ember { background: radial-gradient(ellipse at 50% 118%, #6b5560 0 45%, transparent 46%), linear-gradient(180deg, #f0a070, #8a4a3a); }
 .enc-trait.fierce { background: #ffe1d2; color: #a2321a; margin-left: 6px; }
+
+/* ----- Saltglass Coast zone (v2.14.0) ----- */
+#expedition.coast { background: radial-gradient(ellipse at 20% 108%, #f3e3b8 0 30%, transparent 31%), radial-gradient(ellipse at 85% 112%, #ead7a4 0 34%, transparent 35%), linear-gradient(180deg, #6fc3e0 0%, #a8e0ef 45%, #f0e2b6 100%); }
+#expedition.coast .wild-tip, #expedition.coast .meter.noise { color: #1d4a5c; }
+.wild-view.coast { border-color: #3f8aa8; background: #5ec4d6; }
+button.exp-dest.coast { background: linear-gradient(135deg, #e6f7fb, #a8e0ef); border-color: #5ec4d6; color: #1d4a5c; }
+button.exp-dest.coast b { color: #163c4a; }
+.exp-dest.coast .exp-also { color: #1f6680; }
+.desert.coast { background: #5ec4d6; border-color: #3f8aa8; }
+.desert.coast .dcell.d-sand { background: radial-gradient(circle at 30% 30%, #f8ecc8, #ecd9a6); }
+.desert.coast .dcell.d-sand.g1 { background: radial-gradient(circle at 70% 60%, #f5e6bc, #e6d29c); }
+.desert.coast .dcell.d-sand.g2 { background: radial-gradient(circle at 40% 80%, #faefcf, #eedcab); }
+.desert.coast .dcell.d-dune { background: repeating-linear-gradient(170deg, #d9c48e 0 4px, #c9b27a 4px 8px); }
+.desert.coast .dcell.d-cactus, .desert.coast .dcell.d-rock, .desert.coast .dcell.d-burrow { background: radial-gradient(circle at 40% 40%, #f5e6bc, #e0cc94); }
+.desert.coast .dcell.d-oasis { background: radial-gradient(circle at 50% 60%, #a8e0ef, #ecd9a6 75%); }
+.desert.coast .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #9fc9d6, #7fb0c2); }
+.enc-scene.coast { background: radial-gradient(ellipse at 50% 118%, #f0e2b6 0 45%, transparent 46%), linear-gradient(180deg, #8fd6ec, #5ec4d6 60%, #4fb0c4); }
