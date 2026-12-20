@@ -119,3 +119,34 @@ RIGS['unicorn-real'].views = makeUnicorn({
     bodyFront: `<path d="M27 40 q5 2 10 0" stroke="#b8aac8" stroke-width=".8" fill="none"/>`,
     bodyBack: `<path d="M32 43 v7" stroke="#b8aac8" stroke-width=".8"/>`,
 });
+
+/* ---------- REALISTIC gallop (Trevor's ask) ----------
+   A real horse gallop is a "4-beat" gait: the legs hit the ground one at a
+   time (back far, back near, front far, front near), never in pairs. Each
+   leg goes through the same 4 stages (reach, plant, push, lift) but starts
+   one stage later than the leg before it. */
+const GALLOP_STAGES = [{ r: 22 }, { r: 2 }, { r: -24 }, { r: -6, dy: -3 }];
+const gallopLeg = (frame, offset, k = 1) => {
+    const s = GALLOP_STAGES[(frame + offset) % 4];
+    return { r: s.r * k, dy: s.dy || 0 };
+};
+const GALLOP_LIFT = [0, -1.5, -4, -2];
+const gallopLift = (frame, offset) => ({ dy: GALLOP_LIFT[(frame + offset) % 4] });
+const GALLOP_BODY = [{ dy: -1, r: -2 }, { dy: 0, r: 0 }, { dy: -2, r: 2 }, { dy: -4, r: -3 }];
+const UNI_REAL_RUN_SIDE = [0, 1, 2, 3].map(f => ({
+    body: GALLOP_BODY[f],
+    parts: { legBF: gallopLeg(f, 0), legBN: gallopLeg(f, 3), legFF: gallopLeg(f, 2, 1.2), legFN: gallopLeg(f, 1, 1.2),
+             head: { r: [-4, 0, 3, -2][f] }, tail: { r: [14, 18, 12, 20][f] } },
+    fx: f === 3 ? [['speed', 62, 30]] : f === 1 ? [['dust', 50, 61, 0.7]] : [],
+}));
+const UNI_REAL_RUN_FACING = [0, 1, 2, 3].map(f => ({
+    body: GALLOP_BODY[f],
+    parts: { backL: gallopLift(f, 0), backR: gallopLift(f, 3), legL: gallopLift(f, 2), legR: gallopLift(f, 1), head: { r: [-3, 0, 2, -1][f] } },
+    fx: f === 1 ? [['dust', 48, 61, 0.6]] : [],
+}));
+const UNI_REAL_SIDE = Object.assign({}, UNI_SIDE, { Run: UNI_REAL_RUN_SIDE });
+const UNI_REAL_FACING = Object.assign({}, UNI_FACING, { Run: UNI_REAL_RUN_FACING });
+RIGS['unicorn-real'].poses = UNI_REAL_SIDE;
+RIGS['unicorn-real'].views.side.poses = UNI_REAL_SIDE;
+RIGS['unicorn-real'].views.front.poses = UNI_REAL_FACING;
+RIGS['unicorn-real'].views.back.poses = UNI_REAL_FACING;

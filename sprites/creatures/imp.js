@@ -31,12 +31,12 @@ const IMP_FACING = {
         { body: { r: 3 },  parts: { footR: { dy: -2.5 }, wingR: { r: -6 }, tail: { r: -6 } } },
         { body: { dy: -1.5 } },
     ],
-    // a fluttering hop: wings beat hard and the feet leave the ground
+    // flying: the imp lifts off and beats its wings (up, middle, down, middle)
     Run: [
-        { body: { sy: 0.92, sx: 1.05 }, parts: { wingL: { r: -14 }, wingR: { r: 14 } }, fx: [['dust', 48, 61, 0.6]] },
-        { body: { dy: -8, sy: 1.04 }, parts: { wingL: { r: 24 }, wingR: { r: -24 }, footL: { dy: -2 }, footR: { dy: -2 }, tail: { r: 10 } } },
-        { body: { dy: -6 }, parts: { wingL: { r: -10 }, wingR: { r: 10 } } },
-        { body: { dy: -2, sy: 0.96 }, parts: { wingL: { r: 14 }, wingR: { r: -14 } }, fx: [['dust', 16, 61, 0.6]] },
+        { body: { dy: -10 }, parts: { wingL: { r: 30 }, wingR: { r: -30 }, footL: { dy: -1.5 }, footR: { dy: -1.5 }, tail: { r: 8 } } },
+        { body: { dy: -12, sy: 1.02 }, parts: { wingL: { r: 6 }, wingR: { r: -6 }, footL: { dy: -1.5 }, footR: { dy: -1.5 }, tail: { r: 12 } } },
+        { body: { dy: -11, sy: 0.98 }, parts: { wingL: { r: -20 }, wingR: { r: 20 }, footL: { dy: -1.5 }, footR: { dy: -1.5 }, tail: { r: 6 } } },
+        { body: { dy: -9 }, parts: { wingL: { r: 4 }, wingR: { r: -4 }, footL: { dy: -1.5 }, footR: { dy: -1.5 }, tail: { r: 2 } } },
     ],
     Flare: [
         { body: { sy: 0.86, sx: 1.08 }, parts: { wingL: { r: -16 }, wingR: { r: 16 } }, fx: [['ember', 20, 50, 0.6], ['ember', 44, 48, 0.6]] },
@@ -53,11 +53,12 @@ const IMP_SIDE = {
         { parts: { footL: { dx: 2 }, footR: { dx: -3 }, wingR: { r: -4 }, tail: { r: -6 } } },
         { body: { dy: -1.5 }, parts: { footR: { dx: -1, dy: -1.5 } } },
     ],
+    // flying sideways: leaning forward, feet trailing, wings beating
     Run: [
-        { body: { r: -8, sy: 0.94 }, parts: { wingR: { r: -16 }, wingL: { r: -12 } }, fx: [['dust', 46, 61, 0.6]] },
-        { body: { r: -10, dy: -8 }, parts: { wingR: { r: 24 }, wingL: { r: 18 }, footL: { dx: 3, dy: -2 }, footR: { dx: 4, dy: -2 }, tail: { r: 12 } }, fx: [['speed', 58, 30]] },
-        { body: { r: -10, dy: -6 }, parts: { wingR: { r: -10 }, wingL: { r: -6 } }, fx: [['speed', 58, 30]] },
-        { body: { r: -8, dy: -2 }, parts: { wingR: { r: 14 }, wingL: { r: 10 } }, fx: [['dust', 46, 61, 0.6]] },
+        { body: { r: -14, dy: -10 }, parts: { wingR: { r: -26 }, wingL: { r: -20 }, footL: { dx: 3, dy: -1 }, footR: { dx: 4, dy: -1 }, tail: { r: 10 } }, fx: [['speed', 58, 30]] },
+        { body: { r: -14, dy: -12 }, parts: { wingR: { r: -4 }, wingL: { r: -2 }, footL: { dx: 3, dy: -1 }, footR: { dx: 4, dy: -1 }, tail: { r: 14 } }, fx: [['speed', 58, 26]] },
+        { body: { r: -14, dy: -11 }, parts: { wingR: { r: 22 }, wingL: { r: 16 }, footL: { dx: 3, dy: -1 }, footR: { dx: 4, dy: -1 }, tail: { r: 8 } }, fx: [['speed', 58, 30]] },
+        { body: { r: -14, dy: -9 }, parts: { wingR: { r: 4 }, wingL: { r: 2 }, footL: { dx: 3, dy: -1 }, footR: { dx: 4, dy: -1 }, tail: { r: 4 } }, fx: [['speed', 58, 34]] },
     ],
     Flare: IMP_FACING.Flare,
 };
