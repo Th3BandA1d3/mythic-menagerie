@@ -1569,6 +1569,15 @@ body.dev-on .dev-badge { display: block; }
 .tile .decor .art { width: 100%; height: 100%; }
 .tile .decor.d-statue { inset: -8px 0 3px 0; }
 .tile .decor.prop { inset: 3px; }
+.tile .decor.d-thunderjaw { inset: -16px -10px 0 -10px; z-index: 3; transform: scale(1.3); transform-origin: 50% 100%; }
+/* 🏡 The cottage shelf */
+.shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; border-radius: 14px;
+    background: linear-gradient(180deg, #f6ead2 calc(100% - 20px), #c48650 calc(100% - 20px) calc(100% - 14px), #9a5d2e calc(100% - 14px)); border: 2px solid var(--parchment-edge); }
+.shelf-slot { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; font-size: 11px; padding-bottom: 24px; }
+.shelf-slot .pic { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.shelf-slot .pic .art { width: 40px; height: 40px; }
+.shelf-slot:not(.have) { opacity: 0.55; }
+.shelf-slot small { color: var(--muted); }
 .tile .decor.shop { inset: -10px -2px 1px -2px; }
 .tile .decor.d-snowpine { inset: -8px 1px 2px 1px; }
 .tile .decor.d-lamppost { inset: -10px 4px 2px 4px; }

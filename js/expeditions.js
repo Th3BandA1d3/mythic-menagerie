@@ -291,7 +291,8 @@ function setOff() {
     exp.companion = companionFor(packing.companion);       // one of your creatures, coming along
     exp.water = packing.water;
     exp.carrots = packing.carrots;
-    exp.found = { glass: 0, fossil: 0 };
+    exp.found = { glass: 0, fossil: 0, bone: 0 };
+    placeBone(exp, packing.dest);       // 🦴 sometimes an ancient bone is hidden out there
     exp.phase = 'explore';
     exp.bolts = 0;
     exp.caught = null;
@@ -498,6 +499,7 @@ function finishTrip(how) {
         shopUnlocked = shopUnlocked && state.unlockedCreatures.has(d.caught.species);
         updateCreatureButtons();      // shows the new 🧭 2/3 progress
     }
+    bringHomeBones(d.found.bone || 0);    // bones always make it home, even on a rescue
     d.phase = 'result';
     saveGame(false);
 
@@ -505,6 +507,7 @@ function finishTrip(how) {
     if (d.caught) rows.push(`<div class="result-row"><span class="pic">${art(d.D.art)}</span><div><b>${d.caught.nickname} the ${variantName(d.caught.species, d.caught.golden)}</b>Waiting in the carrier</div><span class="val">🧺</span></div>`);
     if (glass) rows.push(`<div class="result-row"><span class="pic">${art('glass')}</span><div><b>${d.D.theme === 'woods' ? 'Glowing crystal' : 'Desert glass'} × ${glass}</b>Sold at the gift shop</div><span class="val">+$${glass * EXPEDITION.glassValue}</span></div>`);
     if (fossil) rows.push(`<div class="result-row"><span class="pic">${art('fossil')}</span><div><b>Fossil × ${fossil}</b>Sold to the museum</div><span class="val">+$${fossil * EXPEDITION.fossilValue}</span></div>`);
+    if (d.found.bone) rows.push(`<div class="result-row"><span class="pic">${art('bone')}</span><div><b>Ancient bone (${finds().bones}/${FINDS.bonesNeeded})</b>Too special to sell: it's on the cottage shelf</div><span class="val">🦴</span></div>`);
     if (leftover > 0) rows.push(`<div class="result-row"><span class="pic">${art(d.D.lure.art)}</span><div><b>${d.D.lure.name} × ${leftover}</b>Back in your 🎒 bait bag</div><span class="val">🎒</span></div>`);
     rows.push(`<div class="result-row"><span class="pic">🎖️</span><div><b>Explorer XP</b>${rankUp ? `Rank up! You're now rank ${explorerRank()}.` : `Rank ${explorerRank()}`}</div><span class="val">+${xp}</span></div>`);
 

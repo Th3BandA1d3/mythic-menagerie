@@ -66,6 +66,7 @@ const TOOLS = {
     bench:   { name: 'Bench',       cost: 70,    icon: '🪑', art: 'bench' },
     lamppost: { name: 'Lamp',       cost: 90,    icon: '🏮', art: 'lamppost' },
     statue:  { name: 'Statue',      cost: 450,   icon: '🗿', art: 'statue' },
+    thunderjaw: { name: 'Thunderjaw', cost: 1500, icon: '🦖', art: 'thunderjaw' },   // needs all 6 ancient bones (js/finds.js)
     // Pen props (habitat dressing): put them INSIDE a pen. Creatures from the right biome love them (see DRESSING)
     hollowlog:  { name: 'Hollow log',    cost: 50, icon: '🪵', art: 'log' },
     shroomring: { name: 'Mushroom ring', cost: 80, icon: '🍄', art: 'shroomring' },
@@ -87,9 +88,19 @@ const DECOR = {
     flowers:  { mood: 3, note: '🌷', say: 'Ooh, pretty flowers!' },
     bench:    { mood: 5, note: '😌', say: 'A bench! My feet needed that.' },
     lamppost: { mood: 3, night: 7, note: '✨', say: 'The lamps make it so cozy at night.' },
-    statue:   { mood: 9, note: '📸', say: 'Quick, take my picture with the statue!' }
+    statue:   { mood: 9, note: '📸', say: 'Quick, take my picture with the statue!' },
+    thunderjaw: { mood: 14, note: '🦖', say: 'Look at the size of those teeth!' }
 };
-const DECOR_TYPES = ['flowers', 'bench', 'lamppost', 'statue'];
+const DECOR_TYPES = ['flowers', 'bench', 'lamppost', 'statue', 'thunderjaw'];
+
+// Hidden finds ✨ (see js/finds.js)
+const FINDS = {
+    boneZones: ['dunes', 'cinder'], boneChance: 0.35, bonesNeeded: 6,
+    litterStardust: 0.02,            // about 1 in 50 litter piles sparkles
+    starbloomCost: 50, starbloomBoost: 1.2, starbloomRange: 3,
+    orbBase: 0.01, orbRamp: 0.0015, orbSureBy: 80,    // chance per farmyard clear, rising; certain by the 80th
+    title: 'Keeper of Wonders'
+};
 
 // Habitat dressing: each prop KIND in a pen that a creature's biome loves adds
 // `bonus` to its appeal (tips and stars), up to `maxKinds` kinds.
@@ -250,7 +261,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.19.1';
+const GAME_VERSION = 'v2.20.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -622,6 +633,8 @@ const CRAFTS = {
                  tip: 'Crops within 3 squares grow 15% faster.' },
     tree:      { name: 'Moonberry tree', icon: '🌳', art: 'fruittree', cost: { wood: 4, fiber: 2 },
                  tip: 'Grows for 3 mornings, then drops a moonberry every morning (not in winter). Tap it to pick.' },
+    starbloom: { name: 'Starbloom',      icon: '🌟', art: 'starbloom', cost: { stardust: 50 },
+                 tip: 'A night flower that glows. Crops within 3 squares grow 20% faster.' },
     pond:      { name: 'Pond',           icon: '💧', art: null,        cost: { stone: 4 },
                  tip: 'Fields planted within 2 squares of any pond get watered for you.' }
 };
