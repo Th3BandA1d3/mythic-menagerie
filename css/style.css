@@ -942,6 +942,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show, #creature-modal.show, #animals-modal.show, #review-modal.show { display: flex; }
 /* 📰 The critic's review: a little newspaper clipping */
 .review-card { text-align: center; background: #fbf7ec; }
+.level-badge .kstyle { background: #efe6ff; color: #5b3fb0; border-radius: 999px; padding: 2px 8px; font-weight: 700; }
+.j-study { display: grid; grid-template-columns: auto 1fr; gap: 6px; align-items: center; font-size: 11px; margin-top: 4px; color: #5b3fb0; }
+.j-study i { display: block; height: 6px; border-radius: 3px; background: #ece6f7; overflow: hidden; }
+.j-study b { display: block; height: 100%; background: #7c5cff; }
+.j-study.done b { background: #34c46e; }
 .rv-paper { font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 700; letter-spacing: 0.5px; border-bottom: 3px double #2b2140; padding-bottom: 4px; }
 .rv-date { font-size: 12px; color: var(--muted); margin: 4px 0 6px; text-transform: uppercase; letter-spacing: 1px; }
 .rv-stars { font-size: 34px; color: #e0a020; letter-spacing: 2px; line-height: 1.1; }

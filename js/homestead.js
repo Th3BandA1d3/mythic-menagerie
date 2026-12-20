@@ -135,7 +135,7 @@ function inSeason(key) { const c = CROPS[key]; return !c.seasons || c.seasons.in
 // How much a watered crop grows each game second (1 = normal)
 function growRate(crop) {
     const s = seasonOf();
-    return CROPS[crop].coldHardy && s.grow < 1 ? 1 : s.grow;
+    return (CROPS[crop].coldHardy && s.grow < 1 ? 1 : s.grow) * stylePerk('growMult');   // a Grower's crops grow faster
 }
 // Called at dawn: announce a new season
 function checkSeasonChange() {
@@ -433,10 +433,28 @@ function inHarmony() {
     const lv = [parkLevel(), explorerRank(), farmRank()];
     return Math.max(...lv) - Math.min(...lv) <= HARMONY.gap;
 }
+function pillarLevels() { return { park: parkLevel(), wild: explorerRank(), farm: farmRank() }; }
+// The part you lean into (2+ levels ahead of the lowest, and on top alone), or null
+function keeperStyle() {
+    const L = pillarLevels(), v = Object.values(L);
+    const top = Math.max(...v), low = Math.min(...v);
+    if (top - low < STYLES.lead || v.filter(n => n === top).length > 1) return null;
+    const pillar = Object.keys(L).find(k => L[k] === top);
+    return Object.keys(STYLES).find(k => STYLES[k].pillar === pillar) || null;
+}
+function stylePerk(field) {
+    const s = STYLES[keeperStyle()];
+    return s && s[field] ? s[field] : 1;
+}
+// Everything that changes guest tips: harmony and the Host style
+function tipPerks() { return (inHarmony() ? HARMONY.tipMult : 1) * stylePerk('tipMult'); }
 function levelBadge() {
+    const st = STYLES[keeperStyle()];
     return `<div class="level-badge" title="Park, Explorer and Farm levels">
         <span>🏞️ Park <b>${parkLevel()}</b></span><span>🧭 Explorer <b>${explorerRank()}</b></span><span>🌾 Farm <b>${farmRank()}</b></span>
-        ${inHarmony() ? '<span class="harmony">🤝 In harmony</span>' : '<span class="harmony off">Raise the lowest for 🤝 harmony</span>'}</div>`;
+        ${inHarmony() ? `<span class="harmony" title="All three levels within ${HARMONY.gap} of each other">🤝 In harmony: +${Math.round((HARMONY.tipMult - 1) * 100)}% tips, +${HARMONY.trustBonus} trust</span>`
+            : '<span class="harmony off">Raise the lowest for 🤝 harmony</span>'}
+        ${st ? `<span class="kstyle">${st.icon} ${st.name} style: ${st.perk}</span>` : ''}</div>`;
 }
 
 function tapBed(i) {

@@ -375,6 +375,7 @@ function renderEncounter(anim = null) {      // null = first look (card slides i
 function encAct(action) {
     const d = exp, e = d.enc;
     if (!e || d.phase !== 'encounter') return;
+    const trustBefore = e.trust;
     const mood = e.mood;
     let anim = '';
     if (action === 'carrot') {
@@ -425,6 +426,10 @@ function encAct(action) {
         playSound('error'); anim = 'shake';
     }
     if (action !== 'sit' && action !== 'buddy') e.nerve += 6;          // it gets antsy the longer this takes
+    if (e.trust > trustBefore && inHarmony()) {          // 🤝 harmony: a little extra trust every time
+        e.trust += HARMONY.trustBonus;
+        e.msg += ` <i>🤝 +${HARMONY.trustBonus} harmony</i>`;
+    }
     if (e.fierce && e.trust > FIERCE.trustCap) {          // fierce: trust stops here until a companion helps
         e.trust = FIERCE.trustCap;
         e.msg += ' <i>(It won\'t trust you any more until it calms down.)</i>';

@@ -1532,7 +1532,7 @@ function visitShops(guest) {
             label = CROPS[k].icon;
             noteLink('farmPark');
         } else {
-            price = Math.round(s.base + state.rating * s.perStar);
+            price = Math.round(s.base + state.rating * s.perStar) + (t === 'souvenir' ? STUDY.giftBonus * studiedCount() : 0);
         }
         earnMoney(price);
         state.shopSales = (state.shopSales || 0) + price;
@@ -1551,6 +1551,34 @@ function decorNearPath(x, y) {
         for (let xx = Math.max(0, x - r); xx <= Math.min(GRID_SIZE.w - 1, x + r); xx++)
             if (state.grid[yy][xx].type === 'path') return true;
     return false;
+}
+
+/* ----- Creature study 📖 -----
+   Happy creatures fill their species' journal page a little every second;
+   the Keeper standing close by fills it much faster. */
+function studyPoints(name) { return (state.journal.study || {})[name] || 0; }
+function studyDone(name) { return studyPoints(name) >= STUDY.full; }
+function studiedCount() { return Object.keys(state.journal.study || {}).filter(studyDone).length; }
+function upkeepOf(c) { return studyDone(c.name) ? Math.round(c.upkeep * (1 - STUDY.upkeepCut)) : c.upkeep; }
+function tickStudy() {
+    if (!state.journal.study) state.journal.study = {};
+    const S = state.journal.study;
+    state.creatures.forEach(c => {
+        if (!c.isEnclosed || c.hatchIn > 0 || c.escaped || c.hunger >= 70 || (c.thirst || 0) >= 70 || c.comfort !== 'ok') return;
+        if ((S[c.name] || 0) >= STUDY.full) return;
+        const near = keeper && Math.max(Math.abs(keeper.x - c.x), Math.abs(keeper.y - c.y)) <= STUDY.keeperRange;
+        S[c.name] = Math.min(STUDY.full, (S[c.name] || 0) + STUDY.passive + (near ? STUDY.keeperNear : 0));
+        if (S[c.name] >= STUDY.full) {
+            logMessage(`📖 Study complete: ${c.name}! Its upkeep drops ${Math.round(STUDY.upkeepCut * 100)}%, and gift stands now sell ${c.name} souvenirs.`);
+            spawnFloatingText(c.x, c.y, '📖 Studied!', '#7c5cff');
+            playSound('unlock');
+        }
+    });
+}
+function studyNote(name) {
+    const pts = Math.floor(studyPoints(name));
+    if (studyDone(name)) return `<div class="cc-note">📖 <b>Study complete:</b> upkeep -${Math.round(STUDY.upkeepCut * 100)}%, and its souvenirs sell at gift stands.</div>`;
+    return `<div class="cc-note">📖 <b>Study ${pts}/${STUDY.full}:</b> happy creatures fill their journal page. Stand the Keeper nearby to study faster.</div>`;
 }
 
 /* ----- Habitat dressing 🍄 -----
@@ -1810,7 +1838,7 @@ function lookAtCreatures(guest) {
             // Happier guests tip more (from 0.7x when grumpy up to 1.3x when delighted)
             const moodMultiplier = 0.7 + (guest.mood / 100) * 0.6;
             const workerMultiplier = 1 + (state.workers.length * 0.25);
-            const tip = Math.max(ECONOMY.tipMin, Math.round(creatureAppeal(c) * ECONOMY.tipRate * workerMultiplier * moodMultiplier));
+            const tip = Math.max(ECONOMY.tipMin, Math.round(creatureAppeal(c) * ECONOMY.tipRate * workerMultiplier * moodMultiplier * tipPerks()));
             earnMoney(tip);
             spawnFloatingText(guest.x, guest.y, `😍 +$${tip}`, '#eab308');
             if (grantWish(guest, c, tip)) {
@@ -2585,12 +2613,13 @@ function renderCreatureCard() {
         ${isEgg ? '' : comfortBars(c)}
         <div class="cc-stats">
             <div>Guests pay<b>⭐ ${creatureAppeal(c)} appeal</b></div>
-            <div>Upkeep<b>$${c.upkeep.toLocaleString()} / day</b></div>
+            <div>Upkeep<b>$${upkeepOf(c).toLocaleString()} / day</b></div>
             <div>Feeling<b>${mood}</b></div>
             <div>Sells for<b>$${sellPrice(c).toLocaleString()}</b></div>
         </div>
         ${TRAITS[c.trait] ? `<div class="cc-note">${TRAITS[c.trait].icon} <b>${TRAITS[c.trait].name}:</b> ${TRAITS[c.trait].park}</div>` : ''}
         ${isEgg ? '' : dressingNote(c)}
+        ${isEgg ? '' : studyNote(c.name)}
         <div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`;
     const btn = $('btn-sell');
     if (!btn.classList.contains('confirm')) btn.textContent = `💰 Sell for $${sellPrice(c).toLocaleString()}`;
