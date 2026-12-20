@@ -9,7 +9,7 @@ const STYLE_RULES = {
         feetY: [58, 63],                // where the lowest point sits
     },
     realistic: {
-        outlines: ['#3a2416', '#2c1d18', '#3a2238', '#2c2416', '#1f3550', '#2a1712'],   // add a new warm dark here when a creature needs one
+        outlines: ['#3a2416', '#2c1d18', '#3a2238', '#2c2416', '#1f3550', '#2a1712', '#123c3a'],   // add a new warm dark here when a creature needs one
         stroke: [1.4, 1.9],
         fillPrefix: 'url(#r-',
         height: [48, 62],

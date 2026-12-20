@@ -217,10 +217,12 @@ function drawFrame(key, poseName, frameIndex, dirName = 'Left') {
         g += kids(p, false);                                           // children that sit ON TOP (the hat)
         g += p.shine || '';
         if (p.eyes) g += f.blink ? p.eyes.shut : p.eyes.open;   // eyes go last so nothing covers them
-        return `<g transform="${toTransform(parts[p.id], p.pivot)}">${g}</g>`;
+        const t = parts[p.id];
+        const fade = t && t.o !== undefined ? ` opacity="${t.o}"` : '';   // o = see-through amount (1 solid, 0 invisible)
+        return `<g transform="${toTransform(t, p.pivot)}"${fade}>${g}</g>`;
     };
     const inner = rig.parts.filter(p => !p.parent).map(drawPart).join('');
-    out += `<g transform="${toTransform(body, rig.feet)}">${inner}</g>`;
+    out += `<g transform="${toTransform(body, rig.feet)}"${body.o !== undefined ? ` opacity="${body.o}"` : ''}>${inner}</g>`;
     out += fxFront.join('');
     // facing right = flip the whole picture like a mirror around the middle (x = 32)
     return dir.mirror ? `<g transform="translate(64 0) scale(-1 1)">${out}</g>` : out;

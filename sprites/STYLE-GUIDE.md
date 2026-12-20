@@ -23,7 +23,7 @@ The `art-director` agent (`.claude/agents/art-director.md`) uses this file, `sty
 
 | Thing | Rule |
 |---|---|
-| Outline | A **warm dark** that suits the creature (`#3a2416` fur, `#2c1d18` gnome, `#3a2238` fairy, `#2c2416` dryad, `#1f3550` ice, `#2a1712` lava...), width **1.5-1.8** |
+| Outline | A **warm dark** that suits the creature (`#3a2416` fur, `#2c1d18` gnome, `#3a2238` fairy, `#2c2416` dryad, `#1f3550` ice, `#2a1712` lava, `#123c3a` spirit-teal...), width **1.5-1.8** |
 | Colors | Soft gradients `url(#r-xxxx)` defined in `RIG_DEFS`: light on top, dark underneath. Reuse existing ones (`r-fur`, `r-skin`, `r-cream`, `r-leaf`...) before adding new ones |
 | Shading | Add texture lines: fur strokes, cloth folds, bark lines, beard strands (thin, `.7-1` wide, a darker shade of the base color) and one soft white highlight on the top edge |
 | Proportions | Still a little cute, but natural: head about **25-35%** of the height. Real joints: legs, paws, arms, hands, long hare feet |
