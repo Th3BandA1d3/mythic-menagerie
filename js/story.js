@@ -105,6 +105,7 @@ function finishLesson() {
 // Later lessons hook in here (the legends)
 function noteLessonDone(key) {
     checkCreatureUnlocks();
+    legendHome(key);         // 🐉 js/legends.js
 }
 
 /* ----- A little slide-in card (shares the Loop link pop-up) ----- */

@@ -261,7 +261,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.21.0';
+const GAME_VERSION = 'v2.21.1';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -332,9 +332,9 @@ const CREATURES = [
       biome: 'frostpeak', tier: 'mid', favoriteBait: 'savoryBites', activeAt: 'any', companionSkill: 'guard', lore: 'Fern says: big, gentle, and always hungry.' },
     { name: 'Centaur',   cost: 11000, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 2700, minPen: 20, habitat: 'meadow', unlock: { area: 'wildmeadow' }, hatch: 50, strong: true,
       biome: 'meadow', tier: 'late', favoriteBait: 'oats', activeAt: 'day', companionSkill: null, lore: 'Fern says: a centaur needs room to run, and an audience to run for.' },
-    // The grand finale: the Dragon is the LAST creature you unlock.
-    // It needs the Cinder Flats AND a 4-star park that 600 guests have visited.
-    { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 4050, minPen: 20, habitat: 'any', unlock: { area: 'cinder', stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat',
+    // A legend: the shop sells Dragons only after Fern's lesson "The Dragon's Return" (js/legends.js).
+    // Parks that unlocked it the old way (Cinder Flats, 4 stars, 600 guests) keep it.
+    { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 4050, minPen: 20, habitat: 'any', unlock: { quest: 'dragon' }, hatch: 60, strong: true, diet: 'meat',
       biome: 'cinder', tier: 'legend', favoriteBait: 'dragonsFeast', activeAt: 'any', companionSkill: null, lore: 'Fern says: the old dragon will only come home to a sanctuary it trusts.' }
 ];
 // The four starter species must all be enclosed to unlock Robot Workers
@@ -945,6 +945,27 @@ const WILD_SPECIES = {
             nervous:  { icon: '💢', text: '<b>Hissing!</b> It\'s upset. Don\'t rush it.' }
         }
     },
+    // 🐉 A legend: only met through Fern's lesson, with a Dragon's Feast in the pack (js/legends.js)
+    'Dragon': {
+        dest: 'cinder', rank: 6, weight: 0, legend: true, fierce: true,
+        names: ['Ashmantle'],
+        variant: { wild: 'Elder', rare: 'Ember-crowned' },
+        nerveStart: 30, humChance: 0.8,
+        hum: 'She rumbles along, so deep the ground hums', flee: 'spreads her great wings and glides off over the cinders',
+        place: 'smoke over the Cinder Flats', boltTrail: 'glided off over the cinders. Follow the scorched tracks',
+        words: {
+            start: '🔥 Enormous clawed footprints, and the ash is still warm. Something huge walked here not long ago.',
+            spot: '👀 A great old dragon is curled on the warm rocks... Ashmantle! Walk up next to her.',
+            asleep: '💤 She\'s dozing on a warm rock. Every snore puffs a little smoke ring.',
+            gone: '🔥 Ashmantle has flown off for today. Come back tomorrow with another feast.',
+            appear: 'An enormous old dragon lifts her head and looks at you with eyes like embers. She\'s wary... but she can smell the feast in your pack.'
+        },
+        moods: {
+            curious:  { icon: '🔥', text: '<b>Eyes glowing softly.</b> She\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Nostrils flaring.</b> She smells the feast!' },
+            nervous:  { icon: '💨', text: '<b>Smoke curling from her nose.</b> Don\'t rush her.' }
+        }
+    },
     'Selkie': {
         dest: 'coast', rank: 9, weight: 1,
         names: ['Marlow', 'Skerry', 'Nessa', 'Rona', 'Finn', 'Brine', 'Murdo', 'Isla', 'Tamsin', 'Wave'],
@@ -1074,8 +1095,39 @@ const STORY = [
       ],
       letter: ['Keeper, sit down. I have news.',
           'A fisherman in the village saw a great dark shape gliding over the Cinder Flats last night, with wings wider than a barn. I think Ashmantle is watching the sanctuary.',
-          'You have kept every promise I made to this place. Your next lesson is the hardest one I will ever set you.'] }
+          'You have kept every promise I made to this place. Your next lesson is the hardest one I will ever set you.'] },
+    { key: 'dragon', title: 'The Dragon\'s Return', reward: 10000, prize: 'Ashmantle, home at last',
+      hero: () => art('dragon'),
+      intro: 'Ashmantle will only come down to a sanctuary she trusts. Make the park shine, build her a roost, cook the feast she loved, then go and meet her in the Cinder Flats.',
+      tasks: [
+          { id: 'stars40',   text: 'Reach a ⭐ 4.0 park rating' },
+          { id: 'guests600', text: 'Welcome 600 guests in total' },
+          { id: 'roost',     text: 'Build a Dragon\'s Roost: a closed pen of 24+ squares with a 🌋 Lava rock and a meat trough' },
+          { id: 'dfeast',    text: 'Cook a 🍖 Dragon\'s Feast in the Homestead pot' },
+          { id: 'dragon',    text: 'Bring the feast to the 🔥 Cinder Flats and win the Dragon\'s trust' }
+      ],
+      letter: ['I watched the whole thing from the hill with my old telescope. You walked right up to the oldest dragon in the world holding a plate of dinner. Grandmother would have fainted.',
+          'Ashmantle is home. When she curls up on the warm rocks of your roost, every creature in the valley will know the sanctuary is truly alive again. Expect crowds: word travels fast when a dragon comes back.',
+          'There is one more who never came home. On quiet nights I still think I can hear her singing.'] }
 ];
+/* ----- The legends 🐉 (js/legends.js) -----
+   The Dragon (and later the Kraken) can't be bought or met by chance. Fern's
+   lesson for each one asks for a top park, a special home and a feast cooked
+   at the Homestead. With all that ready, the next trip to its zone (with the
+   feast in your pack) meets the legend itself. */
+const LEGENDS = {
+    Dragon: { lesson: 'dragon', dest: 'cinder', feast: 'dragonsFeast', home: 'roost', buzzDays: 7 }
+};
+// Legend recipes, cooked at the Homestead pot. Kept in state.farm.feasts.
+const FEASTS = {
+    dragonsFeast: { name: 'Dragon\'s Feast', icon: '🍖', art: 'dragonfeast', lesson: 'dragon',
+        needs: { savoryBites: 3, melon: 2, honey: 2 }, trust: 40, nerve: -30,
+        say: 'slow-roasted Savory Bites and Meatmelons, glazed with honey' }
+};
+// Special homes: a closed pen of `size`+ squares with this prop and trough inside
+const LEGEND_HOMES = {
+    roost: { name: 'Dragon\'s Roost', icon: '🌋', size: 24, prop: 'lavarock', trough: 'meat' }
+};
 
 const LOOP_LINKS = [
     { key: 'wildFarm', from: '🧭', to: '🏡', title: 'Exploring grows the farm',  text: 'Explorer rank 2 brings home Starflower seeds and beekeeping.', hint: 'Reach Explorer rank 2.' },

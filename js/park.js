@@ -494,6 +494,7 @@ function requirementMet(rule) {
     if (!rule) return true;
     if (rule.caught) return catchesOf(rule.caught) >= (rule.count || 1);
     if (rule.firstCatch) return state.caughtSpecies.size > 0;
+    if (rule.quest) return lessonFinished(rule.quest);          // a legend: Fern's lesson (js/story.js)
     if (rule.area && !areaOwned(rule.area)) return false;
     if (rule.stars && state.rating < rule.stars) return false;
     if (rule.guests && state.totalGuests < rule.guests) return false;
@@ -505,6 +506,7 @@ function requirementText(def, withProgress = false) {
     const r = def.unlock || {};
     if (r.caught) return `catching ${r.count || 1} wild ${r.caught}s (🧭 Wildlands Trailhead)` + (withProgress ? ` (${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1} so far)` : '');
     if (r.firstCatch) return 'your first creature from the Wildlands (🧭 Trailhead)';
+    if (r.quest) { const L = STORY.find(l => l.key === r.quest); return `finishing Fern's lesson "${L ? L.title : r.quest}" (📜)`; }
     const parts = [];
     if (r.area) parts.push(`${AREAS[r.area].icon} owning ${AREAS[r.area].name}`);
     if (r.stars) parts.push(`⭐ ${r.stars.toFixed(1)}`);
@@ -540,6 +542,7 @@ function updateCreatureButtons() {
         btn.querySelector('.price').textContent = !locked ? `$${def.cost.toLocaleString()}`
             : r.caught ? `🧭 ${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1}`
             : r.firstCatch ? '🧭 Explore'
+            : r.quest ? '📜 Legend'
             : r.area && !areaOwned(r.area) ? `${AREAS[r.area].icon} Land`
             : r.stars ? `⭐ ${r.stars.toFixed(1)}` : "🔒";
     });

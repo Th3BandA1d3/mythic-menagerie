@@ -606,6 +606,7 @@ function renderFarm() {
             ${bagCard()}
             ${hiveCard()}
             ${potCard()}
+            ${feastCard()}
             ${shelfHtml()}
             <div class="pip-card ${f.pip ? 'hired' : ''}">
                 <span class="pic">${art('pip')}</span>
