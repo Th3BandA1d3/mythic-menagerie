@@ -58,7 +58,7 @@ function speciesArt(species) {
 
 let exp = null;                  // the trip in progress. Not saved: closing the game cancels it (and refunds the supplies)
 let expeditionOpen = false;      // pauses the park, like the main menu
-let packing = { water: EXPEDITION.startWater, carrots: EXPEDITION.startCarrots, dest: 'dunes' };
+let packing = { water: EXPEDITION.startWater, carrots: EXPEDITION.startCarrots, dest: 'dunes', companion: null };
 let placingCatch = false;        // true while the next tap on the map places a caught creature
 let devFreeTrips = false;
 
@@ -107,7 +107,7 @@ function openExpedition() {
 
 function closeExpedition() {
     stopWild();
-    $('expedition').classList.remove('woods');
+    $('expedition').classList.remove('woods', 'snow', 'ember', 'coast');
     expeditionOpen = false;
     exp = null;
     $('expedition').classList.remove('show');
@@ -172,16 +172,48 @@ function renderPacking() {
                 <div><b>Lantern</b><small>Clears the fog 2 squares away instead of 1. Yours to keep.</small></div>
                 ${e.lantern ? '<span class="owned">✓ Owned</span>' : `<button class="mini-btn" onclick="buyLantern()">$${EXPEDITION.lanternPrice}</button>`}
             </div>
-            <div class="pack-row team">
-                <span class="pic">🐾</span>
-                <div><b>Team</b><small>In the Wildlands, one befriended creature can come along as a companion. For now, it's just you.</small></div>
-                <span></span>
-            </div>
+            ${companionPicker()}
             ${warnings.map(w => `<div class="exp-warn">${w}</div>`).join('')}
             <button class="big-btn" ${state.money < cost ? 'disabled' : ''} onclick="setOff()">🧭 Set off · ${cost ? '$' + cost : 'Free'}</button>
             <button class="big-btn secondary" onclick="closeExpedition()">Back to the park</button>
             <div class="exp-note">The park pauses while you're away.${devFreeTrips ? ' <b>DEV: free trips on.</b>' : ''}</div>
         </div>`;
+}
+
+/* ----- Companions -----
+   Any hatched creature of yours whose species has a companionSkill can come along.
+   packing.companion holds its id (null = going alone). */
+function companionChoices() {
+    return state.creatures.filter(c => !(c.hatchIn > 0) && !c.escaped && CREATURES.find(d => d.name === c.name)?.companionSkill);
+}
+function companionFor(id) {
+    const c = state.creatures.find(x => x.id === id);
+    const def = c && CREATURES.find(d => d.name === c.name);
+    if (!def || !def.companionSkill) return null;
+    return { id: c.id, name: c.nickname || def.name, species: def.name, art: def.art, skill: def.companionSkill };
+}
+function chooseCompanion(id) {
+    packing.companion = packing.companion === id ? null : id;
+    playSound('build');
+    renderPacking();
+}
+function companionPicker() {
+    const list = companionChoices();
+    if (!list.length) {
+        return `<div class="pack-row team"><span class="pic">🐾</span>
+            <div><b>Companion</b><small>One of your creatures can come along and help calm wild ones. Gnomes, Jackalopes, Fairies, Unicorns, Yetis and Frostlings can. For now, it's just you.</small></div><span></span></div>`;
+    }
+    if (packing.companion && !list.some(c => c.id === packing.companion)) packing.companion = null;
+    const rows = list.slice(0, 8).map(c => {
+        const def = CREATURES.find(d => d.name === c.name), sk = COMPANION_SKILLS[def.companionSkill];
+        return `<button class="buddy-pick ${packing.companion === c.id ? 'chosen' : ''}" onclick="chooseCompanion(${c.id})">${art(def.art)}<b>${c.nickname || def.name}</b><small>${sk.icon} ${sk.name}</small></button>`;
+    }).join('');
+    return `<div class="pack-buddies"><b>🐾 Companion</b> <small>Tap one to bring it along (once per meeting it uses its skill).</small><div class="buddy-row">${rows}</div></div>`;
+}
+function companionButton() {
+    const c = exp.companion, sk = c && COMPANION_SKILLS[c.skill];
+    if (!sk) return '';
+    return `<button class="buddy-btn" onclick="encAct('buddy')" ${exp.enc.buddyUsed ? 'disabled' : ''}>${sk.icon} ${c.name}: ${sk.name}<small>${exp.enc.buddyUsed ? 'Used for this meeting' : 'Your companion helps'}</small></button>`;
 }
 
 // "Also here: 🦎 Glassback Skink · 🔒 Wisp (rank 3)" under a zone's name
@@ -254,7 +286,9 @@ function setOff() {
     exp = makeZone(D);
     exp.destKey = packing.dest;
     exp.D = D;
-    $('expedition').classList.toggle('woods', exp.D.theme === 'woods');
+    $('expedition').classList.remove('woods', 'snow', 'ember', 'coast');
+    if (exp.D.theme) $('expedition').classList.add(exp.D.theme);
+    exp.companion = companionFor(packing.companion);       // one of your creatures, coming along
     exp.water = packing.water;
     exp.carrots = packing.carrots;
     exp.found = { glass: 0, fossil: 0 };
@@ -320,6 +354,7 @@ function renderEncounter(anim = null) {      // null = first look (card slides i
             <div class="enc-scene ${d.D.theme || ''} ${anim || ''}">
                 <div class="enc-burrow">${art(d.D.tiles.burrow)}</div>
                 <div class="enc-jack mood-${e.mood}" id="enc-jack">${art(d.D.art)}<span class="enc-bubble">${m.icon}</span></div>
+                ${d.companion ? `<div class="enc-buddy">${art(d.companion.art)}</div>` : ''}
             </div>
             <div class="enc-mood">${m.text}</div>
             <div class="meter trust"><span>💛 Trust</span><div><i style="width:${e.trust}%"></i></div><b>${Math.round(e.trust)}</b></div>
@@ -330,6 +365,7 @@ function renderEncounter(anim = null) {      // null = first look (card slides i
                 <button onclick="encAct('sit')">🤫 Sit still<small>Safe · calms it down</small></button>
                 <button onclick="encAct('hum')">🎵 Hum a tune<small>A gamble</small></button>
                 <button class="finish" onclick="encAct('reach')">🤲 Reach out<small>Catch it! Needs high trust</small></button>
+                ${companionButton()}
                 <button onclick="leaveEncounter()">↩️ Back away<small>Return to the map</small></button>
             </div>
             <div class="exp-dev">DEV: <button onclick="devFullTrust()">Trust 100</button></div>
@@ -366,6 +402,14 @@ function encAct(action) {
             e.msg = '🎵 Eek! It does NOT like that tune. <b>+30 nerve</b>';
             playSound('error'); anim = 'shake';
         }
+    } else if (action === 'buddy') {
+        const c = d.companion, sk = c && COMPANION_SKILLS[c.skill];
+        if (!sk || e.buddyUsed) return;
+        e.buddyUsed = true;
+        e.trust += sk.trust; e.nerve += sk.nerve;
+        if (sk.mood) e.mood = sk.mood;
+        e.msg = `${sk.icon} <b>${c.name}</b> ${sk.text}.` + (sk.trust ? ` <b>+${sk.trust} trust</b>` : '') + (sk.nerve ? ` <b>${sk.nerve} nerve</b>` : '');
+        playSound('unlock');
     } else if (action === 'reach') {
         let chance = e.trust / 100 + (mood === 'curious' ? 0.15 : mood === 'nervous' ? -0.25 : 0);
         if (Math.random() < chance) { befriended(); return; }
@@ -373,7 +417,7 @@ function encAct(action) {
         e.msg = `🤲 Too soon! It ${d.D.flee}. <b>+35 nerve</b>`;
         playSound('error'); anim = 'shake';
     }
-    if (action !== 'sit') e.nerve += 6;          // it gets antsy the longer this takes
+    if (action !== 'sit' && action !== 'buddy') e.nerve += 6;          // it gets antsy the longer this takes
     e.trust = clamp(e.trust, 0, 100);
     e.nerve = clamp(e.nerve, 0, 100);
     if (e.trust >= 100) { befriended(); return; }

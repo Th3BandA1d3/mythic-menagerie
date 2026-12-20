@@ -2163,3 +2163,34 @@ button.exp-dest.woods b { color: #234431; }
 /* Other creatures you might meet in a Wildlands zone (v2.12.0) */
 .exp-dest .exp-also { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #6b4f2a; }
 .exp-dest.woods .exp-also { color: #2f6b3a; }
+
+/* ----- Frostpeak Slopes zone (v2.13.0) ----- */
+#expedition.snow { background: radial-gradient(ellipse at 20% 108%, #ffffff 0 30%, transparent 31%), radial-gradient(ellipse at 85% 112%, #e3efff 0 34%, transparent 35%), linear-gradient(180deg, #8fb4dc 0%, #cfe2f5 45%, #e9f2fb 100%); }
+#expedition.snow .wild-tip, #expedition.snow .meter.noise { color: #24456b; }
+.wild-view.snow { border-color: #5f86b3; background: #dce9f6; }
+button.exp-dest.snow { background: linear-gradient(135deg, #f2f8ff, #c9def4); border-color: #8fb4dc; color: #24456b; }
+button.exp-dest.snow b { color: #1d3a5c; }
+.exp-dest.snow .exp-also { color: #2d5a8a; }
+.desert.snow { background: #cfe0f2; border-color: #5f86b3; }
+.desert.snow .dcell.d-sand { background: radial-gradient(circle at 30% 30%, #ffffff, #e3eef9); }
+.desert.snow .dcell.d-sand.g1 { background: radial-gradient(circle at 70% 60%, #fbfdff, #dde9f6); }
+.desert.snow .dcell.d-sand.g2 { background: radial-gradient(circle at 40% 80%, #ffffff, #e6f0fa); }
+.desert.snow .dcell.d-dune { background: radial-gradient(ellipse at 50% 70%, #ffffff 0 40%, #d3e3f3 41% 60%, #e8f1fb 61%); }
+.desert.snow .dcell.d-cactus, .desert.snow .dcell.d-rock, .desert.snow .dcell.d-burrow { background: radial-gradient(circle at 40% 40%, #f6faff, #dbe7f4); }
+.desert.snow .dcell.d-oasis { background: radial-gradient(circle at 50% 60%, #bfe6ff, #e3eef9 75%); }
+.desert.snow .dcell .paw { filter: hue-rotate(180deg) saturate(0.4) brightness(0.8); }
+.desert.snow .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #9db6d0, #7f9bba); }
+.enc-scene.snow { background: radial-gradient(ellipse at 50% 118%, #ffffff 0 45%, transparent 46%), linear-gradient(180deg, #a9c8ea, #dce9f6); }
+
+/* ----- Companions ----- */
+.pack-buddies { background: #fff; border-radius: 16px; padding: 10px 12px; margin: 8px 0; box-shadow: inset 0 0 0 2px #eadfc6; }
+.pack-buddies > small { color: var(--muted); font-size: 12px; }
+.buddy-row { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 2px; }
+.buddy-pick { flex: 0 0 auto; width: 92px; border: 2px solid #eadfc6; background: #fdf9ef; border-radius: 14px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; }
+.buddy-pick .art { width: 44px; height: 44px; }
+.buddy-pick b { font-size: 12px; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buddy-pick small { font-size: 10.5px; color: var(--muted); }
+.buddy-pick.chosen { border-color: #e0a73a; background: #fff3cf; box-shadow: 0 0 0 3px rgba(224,167,58,0.25); }
+.enc-buddy { position: absolute; left: 14px; bottom: 6px; width: 56px; height: 56px; }
+.enc-buddy .art { width: 100%; height: 100%; filter: drop-shadow(0 3px 2px rgba(0,0,0,0.25)); }
+.enc-actions .buddy-btn { grid-column: 1 / -1; background: #fff3cf; border-color: #e0a73a; }
