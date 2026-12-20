@@ -757,7 +757,7 @@ function updateCreatures() {
         if (creature.isEnclosed && CREATURES.find(d => d.name === creature.name)?.tidies && Math.random() < HOB_TIDY.chance) hobTidy(creature);
         creature.thirst = swims(creature) && state.grid[creature.y][creature.x].type === 'pond'
             ? 0                                                     // a swimmer in its pond is never thirsty
-            : Math.min(100, (creature.thirst || 0) + WATER_RULES.thirstPerSecond);
+            : Math.min(100, (creature.thirst || 0) + WATER_RULES.thirstPerSecond * weatherThirst());   // 🥵 faster in a heat wave
         updateStress(creature);
 
         // Recaptured creatures doze in place for a while
@@ -1499,7 +1499,7 @@ function maybeSpawnGuest() {
     const startPath = getNeighbors(ENTRANCE_POS.x, ENTRANCE_POS.y).find(p => state.grid[p.y][p.x].type === 'path');
     if (!startPath) return;
 
-    const spawnChance = ECONOMY.spawnBase + state.rating * ECONOMY.spawnPerStar;
+    const spawnChance = (ECONOMY.spawnBase + state.rating * ECONOMY.spawnPerStar) * seasonGuests() * weatherGuests();   // 🌸 more guests in summer, fewer in winter; 🌧️ fewer in the rain
     if (Math.random() < (buzzMultiplier() > 1 ? spawnChance * buzzMultiplier() : spawnChance)) {
         state.totalGuests++;
         const ticketPrice = Math.round((ECONOMY.ticketBase + state.rating * ECONOMY.ticketPerStar) * ticketMastery());   // 🏅 level-5 areas
@@ -1525,7 +1525,7 @@ function makeGuest(startPath) {
             steps: 0,
             maxSteps: 18 + Math.floor(Math.random() * 15),
             viewedCreatures: new Set(),
-            mood: GUEST_RULES.startMood + Math.floor(Math.random() * 11),
+            mood: GUEST_RULES.startMood + Math.floor(Math.random() * 11) + weatherMood() + seasonMood(),   // 🌈 happier on a rainbow day or a festival
             bladder: Math.floor(Math.random() * 40),            // how badly they need a restroom
             bladderRate: 1.5 + Math.random() * 2,               // how fast that grows each second
             sinceLastSight: 0,
@@ -1696,7 +1696,7 @@ function dressingKinds(c) {
 }
 function dressingBonus(c) { return Math.min(DRESSING.maxKinds, dressingKinds(c).length) * DRESSING.bonus; }
 // Pen props, bond level and the star spot all add to appeal (none of them = exactly the base appeal)
-function creatureAppeal(c) { const b = dressingBonus(c) + bondAppeal(c) + starAppeal(c); return b ? Math.round(c.appeal * (1 + b)) : c.appeal; }
+function creatureAppeal(c) { const b = dressingBonus(c) + bondAppeal(c) + starAppeal(c) + seasonAppeal(c) + weatherAppeal(c); return b ? Math.round(c.appeal * (1 + b)) : c.appeal; }
 function dressingNote(c) {
     const loved = lovedProps(c);
     if (!loved.length) return '';
@@ -2727,6 +2727,8 @@ function renderCreatureCard() {
         ${TRAITS[c.trait] ? `<div class="cc-note">${TRAITS[c.trait].icon} <b>${TRAITS[c.trait].name}:</b> ${TRAITS[c.trait].park}</div>` : ''}
         ${isEgg ? '' : dressingNote(c)}
         ${isEgg ? '' : bondNote(c)}
+        ${isEgg ? '' : seasonNote(c)}
+        ${isEgg ? '' : weatherCardNote(c)}
         ${isEgg ? '' : studyNote(c.name)}
         <div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`;
     const btn = $('btn-sell');

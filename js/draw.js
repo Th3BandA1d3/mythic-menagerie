@@ -441,6 +441,8 @@ function updateUI() {
     $('rating').textContent = state.rating.toFixed(1);
     $('day').textContent = state.day;
     const season = seasonOf();
+    applySeasonLook();          // blossoms, golden leaves or snow (js/seasons.js)
+    applyWeatherLook();         // rain, snow, fog... (js/weather.js)
     if ($('season-icon').textContent !== season.icon) {
         $('season-icon').textContent = season.icon;
         $('season-icon').parentElement.title = `Day ${state.day} · ${season.name} (day ${seasonDay()} of ${SEASON_DAYS})`;

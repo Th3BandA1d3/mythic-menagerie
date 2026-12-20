@@ -34,7 +34,7 @@ function newFarm() {
         mode: 'tend',                           // 'tend', 'dig' or 'build'
         built: {},                              // things built in the farmyard, keyed "x,y" (🔨 Build mode)
         craft: 'stonepath',                     // what Build mode places
-        pantry: { carrot: 0, berry: 0, melon: 0, honey: 0, soy: 0, savoryBites: 0, oats: 0, frostroot: 0 },
+        pantry: { carrot: 0, berry: 0, melon: 0, honey: 0, soy: 0, savoryBites: 0, oats: 0, frostroot: 0, dewpea: 0, lanternfruit: 0 },
         seed: 'carrot',
         pip: false,
         harvested: 0,
@@ -144,7 +144,10 @@ function checkSeasonChange() {
     if (seasonDay() !== 1 || state.day === 1) return;
     const s = seasonOf();
     const seeds = Object.entries(CROPS).filter(([, c]) => c.seasons && c.seasons[0] === s.key).map(([k]) => k);
-    logMessage(`${s.icon} ${s.name} has come! ${s.note}${seeds.length ? ` New seasonal seeds: ${seedNames(seeds)}.` : ''}`);
+    const loved = lovedSpeciesNow();
+    const lovedLine = loved.length ? `In season: ${loved.join(', ')} (+${Math.round(SEASON_RULES.lovedAppeal * 100)}% appeal).` : '';
+    logMessage(`${s.icon} ${s.name} has come! ${s.guestNote} ${s.note}${seeds.length ? ` New seasonal seeds: ${seedNames(seeds)}.` : ''}${lovedLine ? ' ' + lovedLine : ''}`);
+    showSeasonBanner(s, lovedLine || s.note);   // js/seasons.js
     playSound('unlock');
 }
 function seasonLine() {
@@ -187,7 +190,7 @@ let cottageRipe = false;
 function tickFarm() {
     const f = state.farm;
     if (!f) return;
-    let changed = false;
+    let changed = rainWatersFarm(f);     // 🌧️ rain waters every planted square (js/weather.js)
     f.beds.forEach((b, i) => {
         if (!b.crop || !b.watered) return;
         const c = CROPS[b.crop];

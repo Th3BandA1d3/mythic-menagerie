@@ -39,7 +39,7 @@ function rosterOf(key) {
 }
 function pickWildSpecies(key) {
     const list = rosterOf(key).filter(r => explorerRank() >= r.rank)
-        .map(r => ({ ...r, weight: r.weight * (speciesAwake(r.species) ? 1 : 0.3) }));
+        .map(r => ({ ...r, weight: r.weight * (speciesAwake(r.species) ? 1 : 0.3) * seasonWildWeight(r.species) }));   // 🌸 in-season creatures turn up more
     let roll = Math.random() * list.reduce((s, r) => s + r.weight, 0);
     for (const r of list) { roll -= r.weight; if (roll <= 0) return r.species; }
     return list[0].species;
@@ -222,7 +222,7 @@ function rosterLine(key) {
     if (!extra.length) return '';
     const bits = extra.map(r => {
         const def = CREATURES.find(c => c.name === r.species);
-        return explorerRank() >= r.rank ? `${def.emoji} ${r.species}${speciesAwake(r.species) ? '' : ' 💤'}` : `🔒 ${r.species} (rank ${r.rank})`;
+        return explorerRank() >= r.rank ? `${def.emoji} ${r.species}${speciesAwake(r.species) ? '' : ' 💤'}${speciesInSeason(r.species) ? ` ${seasonOf().icon}` : ''}` : `🔒 ${r.species} (rank ${r.rank})`;
     });
     return `<span class="exp-also">Also here: ${bits.join(' · ')}</span>`;
 }

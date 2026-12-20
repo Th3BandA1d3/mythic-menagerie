@@ -58,6 +58,8 @@ function fillTroughFood(x, y, kind, who) {
     let crop = kind === 'meat' ? 'melon' : 'berry';
     // Frostroot fills a fruit trough once the Moonberries run out
     if (kind === 'fruit' && state.farm && !(state.farm.pantry.berry > 0) && state.farm.pantry.frostroot > 0) crop = 'frostroot';
+    // ...and Dewdrop Peas after that (v2.27.2)
+    if (kind === 'fruit' && state.farm && !(state.farm.pantry[crop] > 0) && state.farm.pantry.dewpea > 0) crop = 'dewpea';
     // Cooked food works too: Savory Bites fill a meat trough once the Meatmelons run out
     if (kind === 'meat' && state.farm && !(state.farm.pantry.melon > 0) && state.farm.pantry.savoryBites > 0) crop = 'savoryBites';
     if (state.farm && state.farm.pantry[crop] > 0) {
@@ -587,6 +589,8 @@ function advanceDay() {
     playSound('coin');
     logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep.toLocaleString()}.`);
     checkSeasonChange();
+    weatherNewDay();       // roll today's weather (js/weather.js)
+    festivalNewDay();      // the last day of a season is a festival (js/seasons.js)
     farmNewDay();          // a few weeds sprout on the farmyard
     eventsNewDay();        // a heads-up when the critic is coming
     tryBreeding();
@@ -1117,6 +1121,7 @@ function saveGame(manual = false) {
         starId: state.starId || undefined,
         mastery: state.mastery,
         luck: state.luck,
+        weather: state.weather || undefined,
         playSeconds: Math.round(state.playSeconds || 0),
         lastGrantDay: state.lastGrantDay || undefined,
         penRule: state.penRule || undefined,
@@ -1347,6 +1352,7 @@ function loadGame() {
     state.starId = data.starId || null;
     state.mastery = data.mastery && typeof data.mastery === 'object' ? { ...newMastery(), ...data.mastery } : newMastery();
     state.luck = { golden: 0, bone: 0, ...(data.luck || {}) };
+    state.weather = WEATHER[data.weather] ? data.weather : 'sunny';
     state.playSeconds = Number(data.playSeconds) || 0;
     state.lastGrantDay = Number(data.lastGrantDay) || 0;
     state.penRule = data.penRule || 0;
