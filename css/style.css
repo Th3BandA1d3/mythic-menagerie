@@ -2230,3 +2230,20 @@ button.exp-dest.coast b { color: #163c4a; }
 .desert.coast .dcell.d-oasis { background: radial-gradient(circle at 50% 60%, #a8e0ef, #ecd9a6 75%); }
 .desert.coast .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #9fc9d6, #7fb0c2); }
 .enc-scene.coast { background: radial-gradient(ellipse at 50% 118%, #f0e2b6 0 45%, transparent 46%), linear-gradient(180deg, #8fd6ec, #5ec4d6 60%, #4fb0c4); }
+
+/* ----- Rolling Meadows zone (v2.15.0) ----- */
+#expedition.meadow { background: radial-gradient(ellipse at 20% 108%, #7cc46a 0 30%, transparent 31%), radial-gradient(ellipse at 85% 112%, #6ab45a 0 34%, transparent 35%), linear-gradient(180deg, #9fd6f0 0%, #c8ecb0 45%, #8fcf7a 100%); }
+#expedition.meadow .wild-tip, #expedition.meadow .meter.noise { color: #2c5220; }
+.wild-view.meadow { border-color: #4f8a3c; background: #7cc46a; }
+button.exp-dest.meadow { background: linear-gradient(135deg, #f0fbe0, #bfe6a0); border-color: #8fcf7a; color: #2c5220; }
+button.exp-dest.meadow b { color: #24461a; }
+.exp-dest.meadow .exp-also { color: #3a6b2a; }
+.desert.meadow { background: #6ab45a; border-color: #4f8a3c; }
+.desert.meadow .dcell.d-sand { background: radial-gradient(circle at 30% 30%, #a8e08a, #8fcf7a); }
+.desert.meadow .dcell.d-sand.g1 { background: radial-gradient(circle at 70% 60%, #a2dc84, #88c972); }
+.desert.meadow .dcell.d-sand.g2 { background: radial-gradient(circle at 40% 80%, #addf90, #92d07c); }
+.desert.meadow .dcell.d-dune { background: repeating-linear-gradient(75deg, #6ab45a 0 3px, #8fcf7a 3px 7px); }
+.desert.meadow .dcell.d-cactus, .desert.meadow .dcell.d-rock, .desert.meadow .dcell.d-burrow { background: radial-gradient(circle at 40% 40%, #a2dc84, #84c46e); }
+.desert.meadow .dcell.d-oasis { background: radial-gradient(circle at 50% 60%, #a8e0ef, #8fcf7a 75%); }
+.desert.meadow .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #5f8a52, #4a7240); }
+.enc-scene.meadow { background: radial-gradient(ellipse at 50% 118%, #7cc46a 0 45%, transparent 46%), linear-gradient(180deg, #bfe6f5, #9fd6a0); }

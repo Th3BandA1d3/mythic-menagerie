@@ -341,6 +341,8 @@ function updateCreatureDOM(creature) {
         face.innerHTML = art(wantFace);
     }
     el.classList.toggle('egg', isEgg);
+    // A púca changes its look every morning (a different color each day)
+    face.style.filter = def.shifts && !isEgg ? `hue-rotate(${(state.day * 67 + creature.id * 29) % 360}deg)` : '';
     el.classList.toggle('sedated', creature.sedatedFor > 0);
     el.classList.toggle('loose', !creature.isEnclosed && !isEgg);
 

@@ -177,7 +177,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.14.0';
+const GAME_VERSION = 'v2.15.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -234,6 +234,11 @@ const CREATURES = [
       biome: 'coast', tier: 'early', favoriteBait: 'berry', activeAt: 'any', companionSkill: 'bubbles', lore: 'Fern says: hold a shellsprite\'s shell to your ear. It hums back.' },
     { name: 'Selkie', cost: 3500, emoji: '🦭', art: 'selkie', egg: ['#d4dbe6', '#5ec4d6'], appeal: 60, upkeep: 750, minPen: 10, habitat: 'water', unlock: { caught: 'Selkie', count: CATCHES_TO_BUY }, hatch: 24, strong: false, diet: 'meat',
       biome: 'coast', tier: 'mid', favoriteBait: 'berry', activeAt: 'dusk', companionSkill: null, lore: 'Fern says: a selkie trusts you on the beach, never in the deep. Meet it halfway.' },
+    // Meadow (v2.15.0)
+    { name: 'Hob', cost: 1200, emoji: '🧹', art: 'hob', egg: ['#f0d6bf', '#6aa84f'], appeal: 24, upkeep: 320, minPen: 4, habitat: 'meadow', unlock: { caught: 'Hob', count: CATCHES_TO_BUY }, hatch: 12, strong: false,
+      biome: 'meadow', tier: 'early', favoriteBait: 'oats', activeAt: 'day', companionSkill: 'tidyUp', tidies: true, lore: 'Fern says: leave a hob a crust of bread and you\'ll wake to a swept floor.' },
+    { name: 'Púca', cost: 2800, emoji: '🐴', art: 'puca', egg: ['#5b4a7a', '#ffd34d'], appeal: 50, upkeep: 650, minPen: 10, habitat: 'meadow', unlock: { caught: 'Púca', count: CATCHES_TO_BUY }, hatch: 20, strong: true,
+      biome: 'meadow', tier: 'mid', favoriteBait: 'oats', activeAt: 'night', companionSkill: null, shifts: true, lore: 'Fern says: a púca never looks the same twice. Learn its eyes, not its coat.' },
     { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 845, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true,
       biome: 'meadow', tier: 'mid', favoriteBait: 'oats', activeAt: 'day', companionSkill: 'soothingGlow', lore: 'Fern says: proud as a queen. Give it room, or it will make its own.' },
     // New-land creatures
@@ -624,6 +629,40 @@ DESTINATIONS.coast = {
     }
 };
 
+/* Zone 3 (v2.15.0): the meadows past the park fence. Zones are numbered by the rank they open at. */
+DESTINATIONS.meadow = {
+    name: 'Rolling Meadows', icon: '🌾', species: 'Hob', art: 'hob', rank: 4, zone: 3, theme: 'meadow',
+    blurb: 'A busy little hob tidies up the hedgerows. And on moonlit nights, a shy púca grazes in the long grass.',
+    tiles: { sand: 'Grass', dune: 'Tall grass', cactus: 'tree', rock: 'rock', oasis: 'spring', burrow: 'burrow' },
+    trail: 'paw', rotateTrail: true,
+    lure: { name: 'Golden Oats', one: 'oat bundle', art: 'oats', note: 'meadow creatures love them', pantry: 'oats' },
+    variant: { wild: 'Hedgerow', rare: 'Hearth' },
+    names: ['Tuck', 'Bramble', 'Nettle', 'Pippin', 'Dusty', 'Moss', 'Hazel', 'Crumb', 'Wick', 'Bodkin'],
+    nerveStart: 18, humChance: 1.05,
+    hum: 'It taps its broom along with your tune', flee: 'ducks under a hedge',
+    place: 'hedgerows', boltTrail: 'scurried off through the grass. Follow the fresh tracks',
+    words: {
+        start: '🐾 Little footprints, and the grass has been swept flat in neat lines. A hob lives here!',
+        spot: '👀 Someone small is sweeping a path through the meadow... a Hob! Walk up next to it.',
+        asleep: '💤 It\'s napping in a burrow it keeps spotless.',
+        track: '🐾 Tracks! Follow the way they point.', trackFresh: '🐾 The swept grass hasn\'t sprung back yet. It\'s close!',
+        water: '💧 A clear spring! You refill your water',
+        gone: '🌾 It has gone home for today. Try again tomorrow.',
+        appear: 'A little hob leans on its broom and looks you up and down...',
+        block: { cactus: '🌳 A big oak', rock: '🪨 A boulder' }, fog: '🌫️ Too misty to see. Walk closer first.',
+        treasure: '✨ A lost silver button! Shiny.', fossil: '🦴 An old fossil in the soil!',
+        lowWater: 'Find the spring or head home soon.'
+    },
+    moods: {
+        curious:  { icon: '❓', text: '<b>Leaning on its broom.</b> It\'s curious about you.' },
+        sniffing: { icon: '👃', text: '<b>Sniffing.</b> It smells your oats!' },
+        nervous:  { icon: '💢', text: '<b>Gripping its broom.</b> It\'s nervous. Don\'t rush it.' }
+    }
+};
+DESTINATIONS.frostpeak.zone = 4;
+DESTINATIONS.cinder.zone = 5;
+DESTINATIONS.coast.zone = 6;
+
 /* Fierce creatures won't trust you past FIERCE.trustCap, and can't be reached,
    until a companion has used its skill on them. No fighting, ever. */
 const FIERCE = { trustCap: 30 };
@@ -640,6 +679,7 @@ const COMPANION_SKILLS = {
     guard:        { name: 'Stand guard',    icon: '🛡️', trust: 15, nerve: -20, text: 'stands close by, big and calm' },
     chill:        { name: 'Cool breeze',    icon: '❄️', trust: 10, nerve: -25, text: 'puffs a cool, calming breeze' },
     bubbles:      { name: 'Bubble show',    icon: '🫧', trust: 10, nerve: -25, text: 'blows a stream of shiny bubbles' },
+    tidyUp:       { name: 'Tidy up',        icon: '🧹', trust: 15, nerve: -15, text: 'sweeps a neat little circle, and the wild one looks impressed' },
     emberGlow:    { name: 'Warm glow',      icon: '🔥', trust: 15, nerve: -15, text: 'glows warm and friendly, like a campfire' }
 };
 
@@ -775,6 +815,24 @@ const WILD_SPECIES = {
             nervous:  { icon: '💢', text: '<b>Edging toward the water.</b> It\'s nervous. Don\'t rush it.' }
         }
     },
+    'Púca': {
+        dest: 'meadow', rank: 5, weight: 1,
+        names: ['Shadow', 'Thistle', 'Moonbeam', 'Riddle', 'Mist', 'Puzzle', 'Dusk', 'Sloe', 'Changeling', 'Wisp'],
+        variant: { wild: 'Hill', rare: 'Starlit' },
+        nerveStart: 42, humChance: 1.1,
+        hum: 'Its starry mane glimmers in time with your tune', flee: 'turns into a hare and bounds away',
+        words: {
+            start: '🐾 Hoofprints... then hare prints... then hoofprints again. Something tricky lives here.',
+            spot: '👀 A dusky pony with golden eyes, half hidden in the grass... a Púca! Walk up next to it.',
+            asleep: '💤 It\'s dozing in the long grass, its mane full of tiny stars.',
+            appear: 'A shy, shaggy pony watches you with golden eyes. For a moment it looked like a goat...'
+        },
+        moods: {
+            curious:  { icon: '✨', text: '<b>Mane sparkling.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Ears forward.</b> It smells your oats.' },
+            nervous:  { icon: '💢', text: '<b>Flickering shapes!</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
     'Wisp': {
         dest: 'woods', rank: 3, weight: 2,
         names: ['Flicker', 'Glow', 'Lumi', 'Candle', 'Ember', 'Shimmer', 'Halo', 'Twinkle', 'Beacon', 'Spark'],
@@ -827,7 +885,7 @@ const LOOP_LINKS = [
    Keeper places bait from this bag on the map. */
 const BAIT_BAG = {
     size: 10,                      // how many lures fit in the bag, all kinds together
-    kinds: ['carrot', 'honey', 'frostroot', 'savoryBites', 'berry']     // pantry foods that count as bait
+    kinds: ['carrot', 'honey', 'frostroot', 'savoryBites', 'berry', 'oats']     // pantry foods that count as bait
 };
 
 /* The beehive turns blooming Starflowers into honey drops for Woods trips.

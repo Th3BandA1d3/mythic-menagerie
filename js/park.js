@@ -701,6 +701,7 @@ function updateCreatures() {
         }
 
         creature.hunger = Math.min(100, creature.hunger + 3 * (TRAITS[creature.trait] ? TRAITS[creature.trait].hunger : 1));
+        if (creature.isEnclosed && CREATURES.find(d => d.name === creature.name)?.tidies && Math.random() < HOB_TIDY.chance) hobTidy(creature);
         creature.thirst = swims(creature) && state.grid[creature.y][creature.x].type === 'pond'
             ? 0                                                     // a swimmer in its pond is never thirsty
             : Math.min(100, (creature.thirst || 0) + WATER_RULES.thirstPerSecond);
@@ -2698,6 +2699,22 @@ function nextToPond(x, y) {
 }
 
 // The closest pond square a creature can reach (inside its pen, or right beside a loose one)
+/* A happy Hob sweeps up litter on paths near its pen (the closest piece within HOB_TIDY.range squares). */
+const HOB_TIDY = { chance: 0.08, range: 3 };
+function hobTidy(c) {
+    let best = null;
+    for (let dy = -HOB_TIDY.range; dy <= HOB_TIDY.range; dy++) for (let dx = -HOB_TIDY.range; dx <= HOB_TIDY.range; dx++) {
+        const x = c.x + dx, y = c.y + dy;
+        if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) continue;
+        const t = state.grid[y][x];
+        if (t.type === 'path' && t.litter > 0 && (!best || Math.abs(dx) + Math.abs(dy) < best.d)) best = { x, y, d: Math.abs(dx) + Math.abs(dy) };
+    }
+    if (!best) return;
+    state.grid[best.y][best.x].litter--;
+    renderTile(best.x, best.y);
+    spawnFloatingText(best.x, best.y, '🧹 Tidy!', '#6aa84f');
+}
+
 // Lagoon creatures (habitat 'water') swim: they can move onto Pond squares in their pen
 function swims(c) {
     const def = CREATURES.find(d => d.name === c.name);
