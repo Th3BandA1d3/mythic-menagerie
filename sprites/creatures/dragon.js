@@ -71,6 +71,14 @@ const DRAGON_SIDE = {
     ],
 };
 
+// seen from behind, the fire goes up over its head (not out the back!)
+const DRAGON_BACK = Object.assign({}, DRAGON_FACING, { Fire: [
+    { body: { sy: 1.05 }, parts: { head: { dy: 1.5 }, wingL: { r: 12 }, wingR: { r: -12 } } },
+    { body: { sy: 1.02 }, parts: { head: { dy: -1.5 } }, fx: [['firebreath', 32, 16, 0.7, 90]] },
+    { body: { sy: 1.02 }, parts: { head: { dy: -2 }, wingL: { r: -6 }, wingR: { r: 6 } }, fx: [['firebreath', 32, 16, 1, 90]] },
+    { parts: { head: { r: 3 } }, fx: [['smoke', 30, 6, 0.8], ['smoke', 38, 2, 0.6]] },
+] });
+
 function makeDragon(st) {
     const L = st.line;
     const eyeShut = (pts) => `<path d="${pts.map(([x, y]) => `M${x - 2.6} ${y} Q${x} ${y + 2} ${x + 2.6} ${y}`).join(' ')}" stroke="${L}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
@@ -116,7 +124,7 @@ function makeDragon(st) {
             ],
         },
         back: {
-            feet: [32, 58], poses: DRAGON_FACING,
+            feet: [32, 58], poses: DRAGON_BACK,
             parts: [
                 foot('footL', 24), foot('footR', 40),
                 { id: 'head', pivot: [32, 36], svg: `<path d="M22 18 L19 6 L26 15 Z M42 18 L45 6 L38 15 Z" fill="${st.horn}"/><ellipse cx="32" cy="26" rx="12" ry="10" fill="${st.scale}"/>`,
