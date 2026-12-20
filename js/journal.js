@@ -169,5 +169,6 @@ function renderJournal() {
     $('journal-modal').querySelector('h2').textContent = golden ? '📖 Field Journal 🏅' : '📖 Field Journal';
     $('jtab-creatures').classList.toggle('chosen', journalPage === 'creatures');
     $('jtab-loop').classList.toggle('chosen', journalPage === 'loop');
-    $('journal-body').innerHTML = journalPage === 'loop' ? renderLoopPage() : renderCreaturePages();
+    $('jtab-mastery').classList.toggle('chosen', journalPage === 'mastery');
+    $('journal-body').innerHTML = journalPage === 'loop' ? renderLoopPage() : journalPage === 'mastery' ? renderMasteryPage() : renderCreaturePages();
 }

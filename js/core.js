@@ -444,6 +444,8 @@ function simulationStep() {
     tickEvents();
     tickStudy();
     tickBond();
+    tickMastery();
+    checkFarmMastery();
     updateRobotStatuses();
     checkCreatureUnlocks();
     tickStory();
@@ -1021,6 +1023,7 @@ function saveGame(manual = false) {
             bond: c.bond ? Math.round(c.bond * 10) / 10 : undefined
         })),
         starId: state.starId || undefined,
+        mastery: state.mastery,
         nestEggs: state.nestEggs,
         workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing, upgrades: w.upgrades || {} }))
     };
@@ -1237,6 +1240,7 @@ function loadGame() {
     state.finds = data.finds && typeof data.finds === 'object' ? { ...newFinds(), ...data.finds } : newFinds();
     state.story = data.story && typeof data.story === 'object' ? { ...newStory(), ...data.story } : newStory();
     state.starId = data.starId || null;
+    state.mastery = data.mastery && typeof data.mastery === 'object' ? { ...newMastery(), ...data.mastery } : newMastery();
 
     // Make sure new things never reuse an old id
     const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));
