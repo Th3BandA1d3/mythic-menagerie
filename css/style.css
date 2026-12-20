@@ -2370,3 +2370,40 @@ button.exp-dest.meadow b { color: #24461a; }
 .feast-card { border-color: #ff9a4d; background: #fff6ec; }
 .feast-tag { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #ffe1c2; color: #a33d00; font-size: 10px; vertical-align: middle; }
 .feast-btn { background: #fff0e0 !important; border-color: #ff9a4d !important; }
+
+/* ----- 🏅 The finished journal and the thank-you scene (js/story.js) ----- */
+.tile .decor.d-fernstatue { inset: -10px -2px 3px -2px; z-index: 3; }
+#journal-modal.golden .card { border-color: #e0a82e; box-shadow: 0 0 0 3px #f6d77a, 0 12px 40px rgba(0,0,0,.35); background: linear-gradient(#fff8e1, #fbf4e2 120px); }
+.st-done { text-align: center; border-color: #e0a82e; background: #fff8e1; }
+#thanks-scene { position: fixed; inset: 0; z-index: 400; display: none; overflow: hidden; color: #fff8e8;
+    background: radial-gradient(ellipse at 50% 110%, #3a5a3f 0%, #1d2f3a 45%, #0f1426 100%); }
+#thanks-scene.show { display: block; animation: th-fade 1s ease both; }
+@keyframes th-fade { from { opacity: 0; } to { opacity: 1; } }
+.th-stars { position: absolute; inset: 0; opacity: .8;
+    background-image: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 30% 8%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 52% 22%, #fff6c8, transparent), radial-gradient(1px 1px at 70% 12%, #fff, transparent),
+      radial-gradient(2px 2px at 86% 26%, #fff, transparent), radial-gradient(1px 1px at 20% 40%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 92% 44%, #fff6c8, transparent), radial-gradient(1px 1px at 8% 60%, #fff, transparent);
+    animation: th-twinkle 3s ease-in-out infinite alternate; }
+@keyframes th-twinkle { from { opacity: .5; } to { opacity: 1; } }
+.th-inner { position: relative; z-index: 2; height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center;
+    padding: calc(env(safe-area-inset-top, 0px) + 28px) 20px 150px; text-align: center; }
+.th-inner > * { opacity: 0; animation: th-rise .9s ease forwards; animation-delay: var(--t, 0s); }
+@keyframes th-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.th-fern { width: 110px; height: 110px; border-radius: 50%; background: #e4f2dc; border: 4px solid #f6d77a; display: grid; place-items: center; box-shadow: 0 0 40px rgba(246, 215, 122, .5); }
+.th-fern .art { width: 96px; height: 96px; }
+.th-line { margin-top: 18px; font-family: var(--font-fun); font-size: 34px; color: #ffe9a8; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
+.th-sub { margin-top: 8px; max-width: 360px; font-size: 16px; line-height: 1.4; color: #e8f0e0; }
+.th-title { margin-top: 14px; padding: 6px 14px; border-radius: 999px; background: rgba(246, 215, 122, .18); border: 2px solid #f6d77a; font-weight: 800; color: #ffe9a8; }
+.th-stats { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(100%, 360px); }
+.th-stats div { padding: 8px; border-radius: 12px; background: rgba(255,255,255,.08); }
+.th-stats span { display: block; font-size: 20px; }
+.th-stats b { display: block; font-size: 18px; color: #fff; }
+.th-stats small { font-size: 12px; color: #cbd8c4; }
+.th-credit { margin-top: 16px; font-size: 13px; line-height: 1.5; color: #cbd8c4; }
+.th-btn { margin-top: 16px; max-width: 320px; }
+.th-parade { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); height: 110px; z-index: 1; pointer-events: none; }
+.th-walker { position: absolute; left: -70px; bottom: var(--y); width: 56px; height: 56px; animation: th-walk 16s linear infinite; animation-delay: var(--d); }
+.th-walker .art { width: 56px; height: 56px; animation: th-hop .5s ease-in-out infinite alternate; }
+@keyframes th-walk { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 140px)); } }
+@keyframes th-hop { from { transform: translateY(0) scaleX(-1); } to { transform: translateY(-6px) scaleX(-1); } }

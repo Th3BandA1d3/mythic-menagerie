@@ -66,7 +66,8 @@ const TOOLS = {
     bench:   { name: 'Bench',       cost: 70,    icon: '🪑', art: 'bench' },
     lamppost: { name: 'Lamp',       cost: 90,    icon: '🏮', art: 'lamppost' },
     statue:  { name: 'Statue',      cost: 450,   icon: '🗿', art: 'statue' },
-    thunderjaw: { name: 'Thunderjaw', cost: 1500, icon: '🦖', art: 'thunderjaw' },   // needs all 6 ancient bones (js/finds.js)
+    thunderjaw: { name: 'Thunderjaw', cost: 1500, icon: '🦖', art: 'thunderjaw' },
+    fernstatue: { name: 'Statue of Fern', cost: 0, icon: '🌿', art: 'fernstatue' },   // a gift: finish all of Fern's lessons (js/story.js)   // needs all 6 ancient bones (js/finds.js)
     // Pen props (habitat dressing): put them INSIDE a pen. Creatures from the right biome love them (see DRESSING)
     hollowlog:  { name: 'Hollow log',    cost: 50, icon: '🪵', art: 'log' },
     shroomring: { name: 'Mushroom ring', cost: 80, icon: '🍄', art: 'shroomring' },
@@ -89,9 +90,10 @@ const DECOR = {
     bench:    { mood: 5, note: '😌', say: 'A bench! My feet needed that.' },
     lamppost: { mood: 3, night: 7, note: '✨', say: 'The lamps make it so cozy at night.' },
     statue:   { mood: 9, note: '📸', say: 'Quick, take my picture with the statue!' },
-    thunderjaw: { mood: 14, note: '🦖', say: 'Look at the size of those teeth!' }
+    thunderjaw: { mood: 14, note: '🦖', say: 'Look at the size of those teeth!' },
+    fernstatue: { mood: 15, note: '🌿', say: 'That\'s Fern! She brought this whole place back.' }
 };
-const DECOR_TYPES = ['flowers', 'bench', 'lamppost', 'statue', 'thunderjaw'];
+const DECOR_TYPES = ['flowers', 'bench', 'lamppost', 'statue', 'thunderjaw', 'fernstatue'];
 
 // Hidden finds ✨ (see js/finds.js)
 const FINDS = {
@@ -261,7 +263,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.21.2';
+const GAME_VERSION = 'v2.22.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -1145,7 +1147,17 @@ const STORY = [
       ],
       letter: ['Keeper, I\'m writing this by the open window. I can hear her. The whole valley can hear her.',
           'Brinewhisper is singing in your lagoon, the same old song she sang when I was six. I had forgotten the second verse. I don\'t think I will forget it again.',
-          'Grandmother used to say a sanctuary is only finished when every creature in the valley has a page in the Keeper\'s journal. She never managed it. Neither did I. I have a feeling you might.'] }
+          'Grandmother used to say a sanctuary is only finished when every creature in the valley has a page in the Keeper\'s journal. She never managed it. Neither did I. I have a feeling you might.'] },
+    { key: 'journal', title: 'The Finished Journal', reward: 25000, prize: 'a golden Statue of Fern for the park (in the build bar, free)',
+      hero: () => art('fernstatue'), after: () => { if (!story().thanks) showThanks(); },
+      intro: 'Your final lesson, and the one I never finished myself: a page in the journal for every creature in the valley, and a sanctuary where every part helps every other.',
+      tasks: [
+          { id: 'alljournal', text: 'Befriend every kind of creature in the valley (📖 journal)' },
+          { id: 'allloop',    text: 'Light up every link on the 🔗 Loop page of the journal' }
+      ],
+      letter: ['Keeper, I have read your journal from cover to cover. Twice. Every creature in the valley, every one of them a friend.',
+          'You have done what Grandmother dreamed of and what I never could. The sanctuary is whole again, and it is yours now. Truly yours. I\'m enclosing your title: Grand Keeper of the Sanctuary.',
+          'I\'m coming to visit next week. Please put the kettle on, and ask Ashmantle not to sit on my hat this time.'] }
 ];
 /* ----- The legends 🐉 (js/legends.js) -----
    The Dragon (and later the Kraken) can't be bought or met by chance. Fern's

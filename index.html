@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.21.2">
+    <link rel="stylesheet" href="css/style.css?v=2.22.0">
 </head>
 <body>
 
@@ -409,6 +409,26 @@
     <path d="M18 40 C22 36 30 34 36 36" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"/>
 </symbol>
 
+<!-- Statue of Fern: a golden statue of Fern in her ranger hat, on a stone plinth -->
+<symbol id="art-fernstatue" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="60" rx="22" ry="4" fill="#000" opacity=".18"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M12 60 H52 V51 H12 Z" fill="#b8b2a7"/>
+        <path d="M17 51 H47 V45 H17 Z" fill="#cfc9be"/>
+        <path d="M20 45 C20 36 25 32 32 32 C39 32 44 36 44 45 Z" fill="#e0a82e"/>
+        <path d="M27 32 L32 38 L37 32" fill="none"/>
+        <circle cx="32" cy="24" r="8" fill="#f2c14e"/>
+        <path d="M39 24 C42 28 42 34 38 37" fill="none" stroke="#c98a1e" stroke-width="3"/>
+        <path d="M14 18 C18 15 24 16 26 14 C28 10 36 10 38 14 C40 16 46 15 50 18 C44 20 20 20 14 18 Z" fill="#e0a82e"/>
+    </g>
+    <path d="M38 12 C40 8 44 7 46 8 M41 10 L43 6" stroke="#2b2140" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <circle cx="29" cy="24" r="1.4" fill="#7a4e0e"/><circle cx="35" cy="24" r="1.4" fill="#7a4e0e"/>
+    <path d="M29.5 28 Q32 29.8 34.5 28" stroke="#7a4e0e" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M27 20 C29 18 32 18 34 19 M24 38 C26 35 29 34 31 34" stroke="#fff6c8" stroke-width="2" fill="none" stroke-linecap="round" opacity=".75"/>
+    <path d="M14 56 H50" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+    <path d="M54 10 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5 -3.5 -3.5 -1.5 3.5 -1.5 Z" fill="#fff6a8"/>
+    <path d="M8 30 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#fff6a8"/>
+</symbol>
 <!-- Kraken: the gentle giant of the lagoon. A round purple head, big kind eyes, curling arms -->
 <symbol id="art-kraken" viewBox="0 0 64 64">
     <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
@@ -1700,6 +1720,7 @@
             <button onclick="devStoryNext()">📜 Finish lesson</button>
             <button onclick="devLegend('Dragon')">🐉 Dragon ready</button>
             <button onclick="devLegend('Kraken')">🐙 Kraken ready</button>
+            <button onclick="devStoryNext(); showThanks()">🎬 Thank-you scene</button>
         </div>
 
         <h3>🐾 Creatures</h3>
@@ -1848,6 +1869,8 @@
     </div>
 </div>
 
+<div id="thanks-scene"></div>
+
 <div id="journal-modal" onclick="if (event.target === this) closeJournal()">
     <div class="card">
         <h2>📖 Field Journal</h2>
@@ -1879,23 +1902,23 @@
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
-<script src="js/data.js?v=2.21.2"></script>
+<script src="js/data.js?v=2.22.0"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.21.2"></script>
-<script src="js/draw.js?v=2.21.2"></script>
-<script src="js/park.js?v=2.21.2"></script>
-<script src="js/events.js?v=2.21.2"></script>
-<script src="js/areas.js?v=2.21.2"></script>
-<script src="js/expeditions.js?v=2.21.2"></script>
-<script src="js/wildlands.js?v=2.21.2"></script>
-<script src="js/homestead.js?v=2.21.2"></script>
-<script src="js/journal.js?v=2.21.2"></script>
-<script src="js/finds.js?v=2.21.2"></script>
-<script src="js/story.js?v=2.21.2"></script>
-<script src="js/legends.js?v=2.21.2"></script>
-<script src="js/ui.js?v=2.21.2"></script>
+<script src="js/core.js?v=2.22.0"></script>
+<script src="js/draw.js?v=2.22.0"></script>
+<script src="js/park.js?v=2.22.0"></script>
+<script src="js/events.js?v=2.22.0"></script>
+<script src="js/areas.js?v=2.22.0"></script>
+<script src="js/expeditions.js?v=2.22.0"></script>
+<script src="js/wildlands.js?v=2.22.0"></script>
+<script src="js/homestead.js?v=2.22.0"></script>
+<script src="js/journal.js?v=2.22.0"></script>
+<script src="js/finds.js?v=2.22.0"></script>
+<script src="js/story.js?v=2.22.0"></script>
+<script src="js/legends.js?v=2.22.0"></script>
+<script src="js/ui.js?v=2.22.0"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {
