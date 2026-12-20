@@ -192,7 +192,7 @@ function tickFarm() {
         const end = c.grow + (c.bloom || 0);     // flowers keep going while they bloom
         if (b.grown < end) {
             const before = bedStage(b);
-            b.grown = Math.min(end, b.grown + (b.grown < c.grow ? growRate(b.crop) * scarecrowBoost(b) : 1));   // seasons (and scarecrows) change growing, not blooming
+            b.grown = Math.min(end, b.grown + (b.grown < c.grow ? growRate(b.crop) * scarecrowBoost(b) * (b.compost ? COMPOST.growBoost : 1) : 1));   // seasons, scarecrows and compost change growing, not blooming
             if (bedStage(b) !== before) changed = true;
         }
         if (c.bloom && b.grown >= end) {         // the bloom is over: the flower wilts
@@ -339,6 +339,7 @@ function plantBed(i, crop, quiet) {
     const bed = state.farm.beds[i] = { ...emptyBed(state.farm.beds[i]), crop };
     const pond = typeof bed.x === 'number' && nearWater(bed.x, bed.y);
     if (pond) bed.watered = true;
+    if (state.farm.compost > 0) { state.farm.compost--; bed.compost = true; }      // compost goes in automatically
     if (!quiet) { playSound('build'); farmToast(pond ? `🌱 Planted ${c.name.toLowerCase()} (-$${c.seed}). 💧 The pond keeps it watered!` : `🌱 Planted ${c.name.toLowerCase()} (-$${c.seed}). Tap again to water!`); }
     return true;
 }
@@ -990,6 +991,7 @@ function homeMapHtml() {
             if (st === 2) inner = `<span class="plant small">${art('sprout')}</span>`;
             if (st === 3) inner = `<span class="plant">${art('sprout')}</span>`;
             if (st === 4) inner = `<span class="plant ripe">${art(c.art)}</span>`;
+            if (b.compost && b.crop) cls += ' composted';
             if (b.crop && !b.watered) inner += '<span class="bed-badge">💧</span>';
             else if (st === 4) inner += `<span class="bed-badge">${c.bloom ? '🐝' : '🧺'}</span>`;
             const pct = c ? Math.min(100, Math.round(100 * b.grown / c.grow)) : 0;
@@ -1010,7 +1012,8 @@ function homeMapHtml() {
 // The wood / stone / fiber you've gathered, and the Tend / Dig switch
 function farmToolsHtml() {
     const f = state.farm;
-    const res = Object.entries(RESOURCES).map(([k, r]) => `<span class="res-chip" title="${r.name}">${r.icon} <b>${f.res[k] || 0}</b> ${r.name}</span>`).join('');
+    const res = Object.entries(RESOURCES).map(([k, r]) => `<span class="res-chip" title="${r.name}">${r.icon} <b>${f.res[k] || 0}</b> ${r.name}</span>`).join('')
+        + `<span class="res-chip" title="Compost: made by refilling park troughs. Each new planting uses 1 and grows ${Math.round((COMPOST.growBoost - 1) * 100)}% faster.">🟫 <b>${f.compost || 0}</b> Compost</span>`;
     return `<div class="farm-tools">
         <div class="res-row">${res}</div>
         <div class="mode-row">

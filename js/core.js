@@ -37,6 +37,22 @@ function refillPrice(tile, kind) {
 }
 // Fill a trough with food (who = 'player' or 'robot'). Returns false if you can't afford it.
 function fillTrough(x, y, kind, who) {
+    const filled = fillTroughFood(x, y, kind, who);
+    if (filled) mucking(x, y);
+    return filled;
+}
+// Pen chores make compost for the farm: 1 for every COMPOST.refillsPer trough refills
+function mucking(x, y) {
+    const f = state.farm;
+    if (!f) return;
+    f.muck = (f.muck || 0) + 1;
+    if (f.muck >= COMPOST.refillsPer) {
+        f.muck = 0;
+        f.compost = (f.compost || 0) + 1;
+        spawnFloatingText(x, y - 0.5, '🟫 +1 compost', '#92400e');
+    }
+}
+function fillTroughFood(x, y, kind, who) {
     const tile = state.grid[y][x];
     // Homegrown food from the pantry first: free!
     let crop = kind === 'meat' ? 'melon' : 'berry';
@@ -347,7 +363,7 @@ function buildToolbar() {
         addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
     });
     addSeparator();
-    [...DECOR_TYPES, ...DRESSING_TYPES].forEach(id => {        // decorations, then pen props
+    [...SHOP_TYPES, ...DECOR_TYPES, ...DRESSING_TYPES].forEach(id => {        // shops, decorations, then pen props
         const t = TOOLS[id];
         addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
     });

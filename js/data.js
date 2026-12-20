@@ -59,6 +59,9 @@ const TOOLS = {
     pond:   { name: 'Pond',         cost: 30,    icon: '💧', art: 'pond' },     // drinking water (paint several squares for a bigger pond)
     restroom: { name: 'Restroom',   cost: 150,   icon: '🚻', art: 'restroom' },
     incubator: { name: 'Incubator', cost: 400,   icon: '🥚', art: 'incubator' },   // keeps captive-bred eggs warm
+    snackcart: { name: 'Snack cart', cost: 300,  icon: '🍦', art: 'snackcart' },   // shops: put next to a path (see SHOPS)
+    souvenir:  { name: 'Gift stand', cost: 500,  icon: '🎁', art: 'giftstand' },
+    farmstand: { name: 'Farm stand', cost: 400,  icon: '🧺', art: 'farmstand' },
     flowers: { name: 'Flowers',     cost: 40,    icon: '🌷', art: 'flowerbed' },   // decorations: guests walking past cheer up (see DECOR)
     bench:   { name: 'Bench',       cost: 70,    icon: '🪑', art: 'bench' },
     lamppost: { name: 'Lamp',       cost: 90,    icon: '🏮', art: 'lamppost' },
@@ -100,8 +103,19 @@ const DRESSING = {
     bigshell:   { biomes: ['coast'] }
 };
 const DRESSING_TYPES = ['hollowlog', 'shroomring', 'sunrock', 'snowpine', 'lavarock', 'bigshell'];
-// Anything that sits on a square and blocks walking: decorations and pen props
-function isProp(type) { return !!(DECOR[type] || (DRESSING[type] && type !== 'bonus' && type !== 'maxKinds')); }
+// Shops next to a path: a guest walking right past may buy something, once per shop kind per visit.
+// price: base + perStar x your star rating.  Snacks cheer guests up but make litter.
+// The farm stand sells crops from your pantry at `markup` x their sell price (nothing in the pantry = no sale).
+const SHOPS = {
+    snackcart: { chance: 0.35, base: 4,  perStar: 1.5, mood: 4, note: '🍦', litter: 0.4 },
+    souvenir:  { chance: 0.40, base: 10, perStar: 4,   minMood: 55, note: '🎁' },
+    farmstand: { chance: 0.40, markup: 1.5, note: '🧺', sells: ['berry', 'carrot', 'melon', 'oats', 'honey', 'frostroot', 'soy'] }
+};
+const SHOP_TYPES = ['snackcart', 'souvenir', 'farmstand'];
+// Compost: every few trough refills (pen chores) make 1 compost. Planting uses 1 automatically: that crop grows faster.
+const COMPOST = { refillsPer: 3, growBoost: 1.25 };
+// Anything that sits on a square and blocks walking: shops, decorations and pen props
+function isProp(type) { return !!(SHOPS[type] || DECOR[type] || (DRESSING[type] && type !== 'bonus' && type !== 'maxKinds')); }
 
 // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
 // ('brush' isn't a wall: a pen that reaches brush isn't closed, like the old map edge)
@@ -225,7 +239,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.18.2';
+const GAME_VERSION = 'v2.18.3';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';

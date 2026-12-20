@@ -1548,6 +1548,7 @@ body.dev-on .dev-badge { display: block; }
 .tile .decor .art { width: 100%; height: 100%; }
 .tile .decor.d-statue { inset: -8px 0 3px 0; }
 .tile .decor.prop { inset: 3px; }
+.tile .decor.shop { inset: -10px -2px 1px -2px; }
 .tile .decor.d-snowpine { inset: -8px 1px 2px 1px; }
 .tile .decor.d-lamppost { inset: -10px 4px 2px 4px; }
 #world.night .tile .decor.d-lamppost::after { content: ''; position: absolute; left: 50%; top: 4px; width: 46px; height: 46px; margin-left: -23px; border-radius: 50%;
@@ -2272,6 +2273,7 @@ button.exp-dest.meadow b { color: #24461a; }
     radial-gradient(circle at 30% 32%, #d9d4cc 0 22%, transparent 23%), radial-gradient(circle at 70% 40%, #cfc9c0 0 20%, transparent 21%),
     radial-gradient(circle at 45% 74%, #d4cfc7 0 21%, transparent 22%), #a9a397; border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(43,33,64,0.18); }
 .hcell.h-pond.h-built { border-radius: 36%; }
+.hcell.h-bed.composted { box-shadow: inset 0 0 0 3px rgba(120, 72, 30, 0.55); }
 .hcell.h-bed.boosted::after { content: ''; position: absolute; inset: 2px; border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(255, 214, 90, 0.6); pointer-events: none; }
 .craft-row { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; -webkit-overflow-scrolling: touch; }
 .craft-btn { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 82px; padding: 6px 8px; border-radius: 12px;

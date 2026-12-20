@@ -200,6 +200,9 @@ function renderTile(x, y) {
         if (h % 5 === 0) html += '<i class="lily"></i>';
         if (h % 3 === 0) html += `<i class="ripple" style="animation-delay:-${h % 4}s"></i>`;
         el.title = 'Pond: creatures in this pen drink here.';
+    } else if (SHOPS[tile.type]) {
+        html = `<span class="decor shop d-${tile.type}">${art(TOOLS[tile.type].art)}</span>`;
+        el.title = `${TOOLS[tile.type].name}: guests on the path next to it may buy something`;
     } else if (DECOR[tile.type]) {
         html = `<span class="decor d-${tile.type}">${art(TOOLS[tile.type].art)}</span>`;
         el.title = `${TOOLS[tile.type].name}: guests within ${DECOR.range} squares cheer up`;
