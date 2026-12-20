@@ -177,7 +177,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.16.0';
+const GAME_VERSION = 'v2.17.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -529,6 +529,7 @@ const HOMESTEAD = {
 const FIELD = {
     startSoil: 12, soilPerRank: 4, maxSoil: 40,   // field squares you can dig: 12, +4 per farm rank, up to 40
     weedsPerDay: 3,                               // weeds that sprout on open grass each morning
+    maxWeeds: 24,                                 // ...but they stop spreading once this many are around
     cover: { weed: 0.26, rock: 0.08, stump: 0.05, log: 0.04 }
 };
 const DEBRIS = {
@@ -537,6 +538,26 @@ const DEBRIS = {
     stump: { name: 'stump', art: 'stump', tool: '🪓', verb: 'You chop',   gives: 'wood',  amount: 3 },
     log:   { name: 'log',   art: 'log',   tool: '🪓', verb: 'You chop',   gives: 'wood',  amount: 2 }
 };
+// Things you can build in the farmyard from what you clear (🔨 Build mode)
+// walk: you can walk over it.  Tap a built thing in Build mode to pick it back up (full refund).
+const CRAFTS = {
+    stonepath: { name: 'Stone path',     icon: '🪨', art: null,        cost: { stone: 1 },           walk: true,
+                 tip: 'A tidy walkway. Weeds never grow on it.' },
+    fence:     { name: 'Fence',          icon: '🪵', art: 'fence',     cost: { wood: 1 },
+                 tip: 'Mark out your fields and paths.' },
+    scarecrow: { name: 'Scarecrow',      icon: '🧑‍🌾', art: 'scarecrow', cost: { wood: 3, fiber: 4 },
+                 tip: 'Crops within 3 squares grow 15% faster.' },
+    tree:      { name: 'Moonberry tree', icon: '🌳', art: 'fruittree', cost: { wood: 4, fiber: 2 },
+                 tip: 'Grows for 3 mornings, then drops a moonberry every morning (not in winter). Tap it to pick.' },
+    pond:      { name: 'Pond',           icon: '💧', art: null,        cost: { stone: 4 },
+                 tip: 'Fields planted within 2 squares of any pond get watered for you.' }
+};
+const FARM_BUILD = {
+    scarecrowRange: 3, scarecrowBoost: 1.15,
+    pondRange: 2,
+    treeGrowDays: 3, treeMaxFruit: 3
+};
+
 const RESOURCES = {
     wood:  { icon: '🪵', name: 'Wood' },
     stone: { icon: '🪨', name: 'Stone' },

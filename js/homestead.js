@@ -192,7 +192,7 @@ function tickFarm() {
         const end = c.grow + (c.bloom || 0);     // flowers keep going while they bloom
         if (b.grown < end) {
             const before = bedStage(b);
-            b.grown = Math.min(end, b.grown + (b.grown < c.grow ? growRate(b.crop) : 1));   // seasons change growing, not blooming
+            b.grown = Math.min(end, b.grown + (b.grown < c.grow ? growRate(b.crop) * scarecrowBoost(b) : 1));   // seasons (and scarecrows) change growing, not blooming
             if (bedStage(b) !== before) changed = true;
         }
         if (c.bloom && b.grown >= end) {         // the bloom is over: the flower wilts
@@ -336,8 +336,10 @@ function plantBed(i, crop, quiet) {
     const c = CROPS[crop];
     if (state.money < c.seed) { if (!quiet) { farmToast(`💸 Need $${c.seed} for ${c.name.toLowerCase()} seeds`); playSound('error'); } return false; }
     state.money -= c.seed;
-    state.farm.beds[i] = { ...emptyBed(state.farm.beds[i]), crop };
-    if (!quiet) { playSound('build'); farmToast(`🌱 Planted ${c.name.toLowerCase()} (-$${c.seed}). Tap again to water!`); }
+    const bed = state.farm.beds[i] = { ...emptyBed(state.farm.beds[i]), crop };
+    const pond = typeof bed.x === 'number' && nearWater(bed.x, bed.y);
+    if (pond) bed.watered = true;
+    if (!quiet) { playSound('build'); farmToast(pond ? `🌱 Planted ${c.name.toLowerCase()} (-$${c.seed}). 💧 The pond keeps it watered!` : `🌱 Planted ${c.name.toLowerCase()} (-$${c.seed}). Tap again to water!`); }
     return true;
 }
 
@@ -628,6 +630,8 @@ function hiveCard() {
 
    farm.yard[y][x] holds what covers each square: 'grass', 'weed', 'rock',
    'stump' or 'log'. Field squares are the farm.beds list: { x, y, crop, ... }.
+   Things you build (🔨 Build mode) live in farm.built, keyed "x,y":
+   { k: 'fence' | 'stonepath' | 'scarecrow' | 'tree' | 'pond', age, fruit }.
    ========================================================================= */
 let homeKeeper = null;        // { x, y } where the Keeper stands on the Homestead map
 let homeWalkTimer = null;
@@ -635,6 +639,7 @@ let pipSpot = null;           // the bed index Pip last worked on
 
 function isHomePath(x, y) { return HOMESTEAD.path.some(p => p.x === x && p.y === y); }
 function bedAt(x, y) { return state.farm.beds.findIndex(b => b.x === x && b.y === y); }
+function builtAt(x, y) { const b = state.farm.built; return b ? b[`${x},${y}`] || null : null; }
 // The squares that are always kept clear (buildings, the pond, the path, the doorstep)
 function homeReserved(x, y) {
     const H = HOMESTEAD;
@@ -679,7 +684,9 @@ function ensureYard(f) {
     if (!Array.isArray(f.yard) || f.yard.length !== HOMESTEAD.h) f.yard = newYard(f.beds);
     f.beds.forEach(b => { f.yard[b.y][b.x] = 'grass'; });
     f.res = { wood: 0, stone: 0, fiber: 0, ...(f.res || {}) };
-    if (f.mode !== 'dig') f.mode = 'tend';
+    if (!f.built || typeof f.built !== 'object') f.built = {};
+    if (!CRAFTS[f.craft]) f.craft = 'stonepath';
+    if (f.mode !== 'dig' && f.mode !== 'build') f.mode = 'tend';
 }
 
 // How many field squares you may dig: more as your farm rank grows
@@ -692,6 +699,8 @@ function homeThing(x, y) {
     if (H.pot.x === x && H.pot.y === y) return { kind: 'pot' };
     if (H.hive.x === x && H.hive.y === y) return { kind: 'hive' };
     if (H.pond.some(p => p.x === x && p.y === y)) return { kind: 'pond' };
+    const built = builtAt(x, y);
+    if (built) return built.k === 'pond' ? { kind: 'pond', built } : { kind: 'built', built };
     const i = bedAt(x, y);
     if (i !== -1) return { kind: 'bed', i };
     if (isHomePath(x, y)) return { kind: 'path' };
@@ -702,6 +711,7 @@ function homeThing(x, y) {
 function homeWalkable(x, y) {
     if (x < 0 || y < 0 || x >= HOMESTEAD.w || y >= HOMESTEAD.h) return false;
     const k = homeThing(x, y).kind;
+    if (k === 'built') return !!CRAFTS[homeThing(x, y).built.k].walk;   // stone paths, yes; fences and trees, no
     return k === 'grass' || k === 'path' || k === 'bed';      // you can walk on field squares, like a real farm
 }
 // Shortest walk (breadth-first search) to the target, or to a square next to it
@@ -734,13 +744,90 @@ function setFarmMode(mode) {
     state.farm.mode = mode;
     playSound('click');
     renderFarm();
-    farmToast(mode === 'dig' ? `⛏️ Dig mode: tap open grass to dig a field square (${state.farm.beds.length}/${maxFields()}). Tap an empty one to fill it in.` : '🧺 Tend mode: tap fields to plant, water and pick. Tap weeds, rocks and wood to clear them.');
+    farmToast(mode === 'dig' ? `⛏️ Dig mode: tap open grass to dig a field square (${state.farm.beds.length}/${maxFields()}). Tap an empty one to fill it in.`
+        : mode === 'build' ? `🔨 Build mode: pick something below, then tap open grass to build it. Tap something you built to pick it back up.`
+        : '🧺 Tend mode: tap fields to plant, water and pick. Tap weeds, rocks and wood to clear them.');
+}
+
+/* ----- Building in the farmyard -----
+   Everything is paid for with what you cleared: wood, stone and fiber. */
+function costText(cost) { return Object.entries(cost).map(([k, n]) => `${n} ${RESOURCES[k].icon}`).join(' '); }
+function canAfford(cost) { return Object.entries(cost).every(([k, n]) => (state.farm.res[k] || 0) >= n); }
+function chooseCraft(key) {
+    state.farm.craft = key;
+    playSound('click');
+    renderFarm();
+    const c = CRAFTS[key];
+    farmToast(`${c.icon} ${c.name} (${costText(c.cost)}): ${c.tip}`);
+}
+function buildHere(x, y) {
+    const f = state.farm, key = f.craft, c = CRAFTS[key];
+    if (!canAfford(c.cost)) {
+        playSound('error');
+        farmToast(`🪓 Not enough yet: a ${c.name.toLowerCase()} needs ${costText(c.cost)}. Clear more weeds, rocks and wood!`);
+        return;
+    }
+    Object.entries(c.cost).forEach(([k, n]) => { f.res[k] -= n; });
+    f.built[`${x},${y}`] = key === 'tree' ? { k: key, age: 0, fruit: 0 } : { k: key };
+    const k = $('hkeeper');
+    if (k) { k.classList.remove('swing'); void k.offsetWidth; k.classList.add('swing'); }
+    playSound('build');
+    addFarmXp(1);
+    farmToast(`🔨 Built a ${c.name.toLowerCase()}! ${c.tip}`);
+    renderFarm();
+}
+function pickUpBuilt(x, y) {
+    const f = state.farm, b = builtAt(x, y);
+    if (!b) return;
+    const c = CRAFTS[b.k];
+    delete f.built[`${x},${y}`];
+    Object.entries(c.cost).forEach(([k, n]) => { f.res[k] = (f.res[k] || 0) + n; });
+    playSound('clear');
+    farmToast(`↩️ Picked up the ${c.name.toLowerCase()}: ${costText(c.cost)} back.`);
+    renderFarm();
+}
+function useBuilt(b, x, y) {
+    const c = CRAFTS[b.k];
+    if (b.k === 'tree') {
+        if (b.age < FARM_BUILD.treeGrowDays) { farmToast(`🌱 This moonberry tree is still growing: ${FARM_BUILD.treeGrowDays - b.age} more morning${FARM_BUILD.treeGrowDays - b.age === 1 ? '' : 's'}.`); return; }
+        if (!b.fruit) { farmToast(seasonOf().key === 'winter' ? '❄️ The tree is resting for winter.' : '🌳 No moonberries yet. Fresh ones drop every morning.'); return; }
+        const n = b.fruit;
+        b.fruit = 0;
+        state.farm.pantry.berry += n;
+        state.farm.harvested += n;
+        addFarmXp(n);
+        playSound('coin');
+        farmToast(`🧺 Picked ${n} ${CROPS.berry.icon} moonberr${n === 1 ? 'y' : 'ies'} from the tree!`);
+        renderFarm();
+        updateUI();
+        return;
+    }
+    if (b.k === 'scarecrow') { farmToast(`🧑‍🌾 The scarecrow keeps watch. ${c.tip}`); return; }
+    if (b.k === 'fence') { farmToast('🪵 A sturdy fence. Switch to 🔨 Build to move it.'); return; }
+}
+// Is this field square near a scarecrow / near water?
+function nearBuilt(x, y, kind, range) {
+    const f = state.farm;
+    for (const key in f.built) {
+        if (f.built[key].k !== kind) continue;
+        const [bx, by] = key.split(',').map(Number);
+        if (Math.max(Math.abs(bx - x), Math.abs(by - y)) <= range) return true;
+    }
+    return false;
+}
+function nearWater(x, y) {
+    const r = FARM_BUILD.pondRange;
+    return HOMESTEAD.pond.some(p => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= r) || nearBuilt(x, y, 'pond', r);
+}
+function scarecrowBoost(b) {
+    return state.farm.built && typeof b.x === 'number' && nearBuilt(b.x, b.y, 'scarecrow', FARM_BUILD.scarecrowRange) ? FARM_BUILD.scarecrowBoost : 1;
 }
 
 function tapHome(x, y) {
     if (!homeKeeper) homeKeeper = { ...HOMESTEAD.door };
     const thing = homeThing(x, y);
-    if (thing.kind === 'pond' || thing.kind === 'cottage') {
+    const build = state.farm.mode === 'build';
+    if ((thing.kind === 'pond' && !(build && thing.built)) || thing.kind === 'cottage') {
         farmToast(thing.kind === 'pond' ? '🐸 A frog hops into the pond. Ribbit!' : '🏡 Home sweet home. Fern\'s old academy books line the shelves.');
         return;
     }
@@ -751,7 +838,7 @@ function tapHome(x, y) {
         return;
     }
     // Walking onto open ground just moves you there; everything else, you walk up next to it
-    const onto = (thing.kind === 'grass' || thing.kind === 'path') && !dig;
+    const onto = (thing.kind === 'grass' || thing.kind === 'path') && !dig && !build;
     const route = homeRoute(homeKeeper, { x, y }, onto);
     if (!route) { playSound('error'); farmToast('🚧 You can\'t get there yet. Clear a way through!'); return; }
     clearInterval(homeWalkTimer);
@@ -808,8 +895,11 @@ function fillField(i) {
 
 // What the Keeper does on arriving
 function useHomeThing(thing, x, y) {
-    const dig = state.farm.mode === 'dig';
+    const dig = state.farm.mode === 'dig', build = state.farm.mode === 'build';
     if (thing.kind === 'grass' && dig) { digField(x, y); return; }
+    if (thing.kind === 'grass' && build) { buildHere(x, y); return; }
+    if (thing.built && build) { pickUpBuilt(x, y); return; }
+    if (thing.kind === 'built') { useBuilt(thing.built, x, y); return; }
     if (thing.kind === 'grass' || thing.kind === 'path') return;
     if (thing.kind === 'debris') { clearDebris(x, y); return; }
     if (thing.kind === 'bed') {
@@ -838,14 +928,22 @@ function farmNewDay() {
     if (!f || !f.yard) return;
     const open = [];
     for (let y = 0; y < HOMESTEAD.h; y++) for (let x = 0; x < HOMESTEAD.w; x++) {
-        if (f.yard[y][x] === 'grass' && !homeReserved(x, y) && bedAt(x, y) === -1
+        if (f.yard[y][x] === 'grass' && !homeReserved(x, y) && bedAt(x, y) === -1 && !builtAt(x, y)
             && !(Math.abs(x - HOMESTEAD.door.x) <= 1 && Math.abs(y - HOMESTEAD.door.y) <= 1)) open.push({ x, y });
     }
     const dice = yardDice((state.day || 1) * 7919 + open.length);
-    for (let n = 0; n < FIELD.weedsPerDay && open.length; n++) {
+    const weeds = f.yard.flat().filter(c => c === 'weed').length;
+    for (let n = 0; n < Math.min(FIELD.weedsPerDay, FIELD.maxWeeds - weeds) && open.length; n++) {
         const p = open.splice(Math.floor(dice() * open.length), 1)[0];
         f.yard[p.y][p.x] = 'weed';
     }
+    // Fruit trees grow up, then drop fruit each morning (they rest in winter)
+    const winter = seasonOf().key === 'winter';
+    Object.values(f.built || {}).forEach(b => {
+        if (b.k !== 'tree') return;
+        if (b.age < FARM_BUILD.treeGrowDays) b.age++;
+        else if (!winter) b.fruit = Math.min(FARM_BUILD.treeMaxFruit, (b.fruit || 0) + 1);
+    });
 }
 
 function placeHomeKeeper() {
@@ -874,7 +972,15 @@ function homeMapHtml() {
         else if (t.kind === 'chest') { cls += ' h-thing'; inner = '<span class="h-emoji">🎒</span>' + (bagCount() ? `<span class="bed-badge">${bagCount()}</span>` : ''); }
         else if (t.kind === 'pot') { cls += ' h-thing' + (f.pot ? '' : ' ghost'); inner = art('cookpot') + (f.cooking ? '<span class="bed-badge">🔥</span>' : ''); }
         else if (t.kind === 'hive') { cls += ' h-thing' + (f.hive ? '' : ' ghost'); inner = art('beehive'); }
-        else if (t.kind === 'pond') cls += ' h-pond';
+        else if (t.kind === 'pond') cls += ' h-pond' + (t.built ? ' h-built' : '');
+        else if (t.kind === 'built') {
+            const b = t.built, c = CRAFTS[b.k];
+            cls += ` h-built h-${b.k}`;
+            if (b.k === 'tree') {
+                inner = b.age < FARM_BUILD.treeGrowDays ? `<span class="plant small">${art('sprout')}</span>` : art('fruittree');
+                if (b.fruit) inner += `<span class="bed-badge">${CROPS.berry.icon}${b.fruit}</span>`;
+            } else if (c.art) inner = art(c.art);
+        }
         else if (t.kind === 'path') cls += ' h-path';
         else if (t.kind === 'debris') { cls += ` h-debris`; inner = art(DEBRIS[t.cover].art); }
         else if (t.kind === 'bed') {
@@ -888,8 +994,9 @@ function homeMapHtml() {
             else if (st === 4) inner += `<span class="bed-badge">${c.bloom ? '🐝' : '🧺'}</span>`;
             const pct = c ? Math.min(100, Math.round(100 * b.grown / c.grow)) : 0;
             if (c && b.watered && st < 4) inner += `<span class="bed-bar"><i style="width:${pct}%"></i></span>`;
-        } else if (f.mode === 'dig' && f.beds.length < maxFields()) cls += ' h-diggable';
-        const label = t.kind === 'bed' ? 'Field square' : t.kind === 'debris' ? DEBRIS[t.cover].name : t.kind;
+        } else if (t.kind === 'grass' && ((f.mode === 'dig' && f.beds.length < maxFields()) || f.mode === 'build')) cls += ' h-diggable';
+        if (t.kind === 'bed' && f.built && scarecrowBoost(f.beds[t.i]) > 1) cls += ' boosted';
+        const label = t.kind === 'bed' ? 'Field square' : t.kind === 'debris' ? DEBRIS[t.cover].name : t.built ? CRAFTS[t.built.k].name : t.kind;
         cells += `<button class="${cls}" onclick="tapHome(${x},${y})" aria-label="${label}">${inner}</button>`;
     }
     const pb = f.pip && pipSpot !== null && f.beds[pipSpot];
@@ -907,9 +1014,15 @@ function farmToolsHtml() {
     return `<div class="farm-tools">
         <div class="res-row">${res}</div>
         <div class="mode-row">
-            <button class="mode-btn ${f.mode !== 'dig' ? 'on' : ''}" onclick="setFarmMode('tend')">🧺 Tend</button>
-            <button class="mode-btn ${f.mode === 'dig' ? 'on' : ''}" onclick="setFarmMode('dig')">⛏️ Dig fields <small>${f.beds.length}/${maxFields()}</small></button>
-        </div></div>`;
+            <button class="mode-btn ${f.mode === 'tend' ? 'on' : ''}" onclick="setFarmMode('tend')">🧺 Tend</button>
+            <button class="mode-btn ${f.mode === 'dig' ? 'on' : ''}" onclick="setFarmMode('dig')">⛏️ Dig <small>${f.beds.length}/${maxFields()}</small></button>
+            <button class="mode-btn ${f.mode === 'build' ? 'on' : ''}" onclick="setFarmMode('build')">🔨 Build</button>
+        </div>
+        ${f.mode === 'build' ? `<div class="craft-row">${Object.entries(CRAFTS).map(([k, c]) => `
+            <button class="craft-btn ${f.craft === k ? 'on' : ''} ${canAfford(c.cost) ? '' : 'poor'}" onclick="chooseCraft('${k}')">
+                <span class="craft-icon">${c.icon}</span><b>${c.name}</b><small>${costText(c.cost)}</small>
+            </button>`).join('')}</div>` : ''}
+        </div>`;
 }
 
 /* =========================================================================
