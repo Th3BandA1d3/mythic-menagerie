@@ -12,11 +12,39 @@
 /* ----- GAME SETTINGS: map size, tools, prices, rules, saving, version, creatures ----- */
 
 const TILE = 40;                         // pixel size of a square before zooming (matches --tile in CSS)
-// The park starts small and grows once you reach the "new land" goal.
+// Older parks were 20 x 15 (SMALL_MAP), then 32 x 22 once the "new land" opened (BIG_MAP).
+// Now the map is always FULL_MAP, split into park areas you buy one at a time (see AREAS).
 const SMALL_MAP = { w: 20, h: 15 };
 const BIG_MAP = { w: 32, h: 22 };
-let GRID_SIZE = { ...SMALL_MAP };    // "let" because it changes when the map grows
-const LAND_GOAL = { stars: 3.5, money: 20000 };
+const FULL_MAP = { w: 32, h: 29 };
+let GRID_SIZE = { ...FULL_MAP };
+
+/* ----- Park areas (see js/areas.js) -----
+   stars/deed = what you need to buy it, clear = the total cost of clearing all its brush
+   next  = you must own one of these first (areas join up like puzzle pieces)
+   sign  = the square its signpost stands on
+   The map:   x 0-9        x 10-19       x 20-31
+     y 0-14   Greenhollow (the start)    Frostpeak (top) / Cinder Flats (below)
+     y 15-21  Sandy Hollow  Mossglen Grove
+     y 22-28  Wild Meadow                Saltglass Shore                          */
+const AREAS = {
+    greenhollow: { name: 'Greenhollow Meadow', icon: '🌳', terrain: 'meadow', stars: 0, deed: 0, clear: 0, next: [], sign: { x: -1, y: -1 },
+                   cover: 'brush', good: 'the starters, Unicorns and Centaurs' },
+    sandy:      { name: 'Sandy Hollow', icon: '🏜️', terrain: 'sand', stars: 2.0, deed: 3000, clear: 2000, next: ['greenhollow'], sign: { x: 4, y: 18 },
+                  cover: 'dry scrub and rocks', good: 'Dunes creatures' },
+    grove:      { name: 'Mossglen Grove', icon: '🍄', terrain: 'forest', stars: 2.5, deed: 5000, clear: 3000, next: ['greenhollow'], sign: { x: 14, y: 18 },
+                  cover: 'old stumps and ferns', good: 'Woods creatures' },
+    wildmeadow: { name: 'Wild Meadow', icon: '🌾', terrain: 'meadow', stars: 3.0, deed: 8000, clear: 4000, next: ['sandy', 'grove'], sign: { x: 9, y: 25 },
+                  cover: 'tall brambles', good: 'big meadow pens and Centaurs' },
+    frostpeak:  { name: 'Frostpeak Slopes', icon: '❄️', terrain: 'snow', stars: 3.0, deed: 10000, clear: 6000, next: ['greenhollow'], sign: { x: 25, y: 4 },
+                  cover: 'snowy boulders', good: 'Yetis and snow creatures' },
+    cinder:     { name: 'Cinder Flats', icon: '🔥', terrain: 'ember', stars: 3.5, deed: 15000, clear: 8000, next: ['greenhollow'], sign: { x: 25, y: 16 },
+                  cover: 'heaps of ash', good: 'Imps, fire creatures, and one day a Dragon' },
+    saltglass:  { name: 'Saltglass Shore', icon: '🌊', terrain: 'shore', stars: 4.0, deed: 25000, clear: 15000, next: ['cinder', 'wildmeadow'], sign: { x: 25, y: 25 },
+                  cover: 'driftwood and kelp', good: 'sea creatures (coming soon)' }
+};
+const AREA_ORDER = ['sandy', 'grove', 'wildmeadow', 'frostpeak', 'cinder', 'saltglass'];   // cheapest first
+const AREA_CLEARING = { stardustChance: 0.08 };    // about 1 cleared square in 12 turns up stardust
 // Robots unlock when all 4 starter species are fenced in AND you've earned this much
 // in total (every dollar ever earned counts, even if you've spent it since).
 const ROBOT_UNLOCK_EARNINGS = 30000;
@@ -39,6 +67,7 @@ const TOOLS = {
 const PAINT_TOOLS = ['fence', 'path', 'pond', 'clear'];
 
 // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
+// ('brush' isn't a wall: a pen that reaches brush isn't closed, like the old map edge)
 const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom', 'tent', 'incubator', 'cottage'];
 
 /* ----- Guest & restroom balance -----
@@ -135,7 +164,7 @@ const ROBOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Widget', 'Rivet', 'Pixel', 'C
 const SAVE_KEY = 'mythic-menagerie-save-v1';   // never rename: it would lose everyone's park
 /* SAVE_VERSION is the "shape" of the save. When a saved field has to change
    shape, add 1 here and add a step to SAVE_UPGRADES (see SAVING & LOADING). */
-const SAVE_VERSION = 6;
+const SAVE_VERSION = 7;
 
 /* ----- Version & dev menu -----
    GAME_VERSION shows at the bottom of the main menu. Bump it when you release,
@@ -148,7 +177,7 @@ const SAVE_VERSION = 6;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.10.1';
+const GAME_VERSION = 'v2.11.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -158,7 +187,7 @@ const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b336
    minPen  = how many squares its pen needs (counting the creature's own square)
    habitat = the ground it needs: 'any', 'snow' or 'ember' (and 'meadow' = normal grass)
    unlock  = what you need before you can buy one (null = available from the start)
-             stars: park rating, guests: total visitors ever, land: the new land
+             stars: park rating, guests: total visitors ever, area: a park area you must own
    hatch   = seconds its egg takes to hatch
    strong  = true if it's big enough to smash a fence when stressed
    art     = which drawing to use (see the <symbol id="art-..."> list near the top of <body>)
@@ -185,19 +214,19 @@ const CREATURES = [
     { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 845, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true,
       biome: 'meadow', tier: 'mid', favoriteBait: 'oats', activeAt: 'day', companionSkill: 'soothingGlow', lore: 'Fern says: proud as a queen. Give it room, or it will make its own.' },
     // New-land creatures
-    { name: 'Imp',       cost: 5000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1350, minPen: 6,  habitat: 'ember',  unlock: { land: true }, hatch: 30, strong: true, diet: 'meat',
+    { name: 'Imp',       cost: 5000, emoji: '😈', art: 'imp',       egg: ['#ffd0c4', '#6c3bb8'], appeal: 110, upkeep: 1350, minPen: 6,  habitat: 'ember',  unlock: { area: 'cinder' }, hatch: 30, strong: true, diet: 'meat',
       biome: 'cinder', tier: 'mid', favoriteBait: 'savoryBites', activeAt: 'night', companionSkill: null, lore: 'Fern says: count your spoons after an imp visits.' },
-    { name: 'Yeti',      cost: 7500, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2025, minPen: 12, habitat: 'snow',   unlock: { land: true }, hatch: 40, strong: true, diet: 'meat',
+    { name: 'Yeti',      cost: 7500, emoji: '🦍', art: 'yeti',      egg: ['#eef5ff', '#8fb8e8'], appeal: 160, upkeep: 2025, minPen: 12, habitat: 'snow',   unlock: { area: 'frostpeak' }, hatch: 40, strong: true, diet: 'meat',
       biome: 'frostpeak', tier: 'mid', favoriteBait: 'savoryBites', activeAt: 'any', companionSkill: 'guard', lore: 'Fern says: big, gentle, and always hungry.' },
-    { name: 'Centaur',   cost: 11000, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 2700, minPen: 20, habitat: 'meadow', unlock: { land: true }, hatch: 50, strong: true,
+    { name: 'Centaur',   cost: 11000, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 2700, minPen: 20, habitat: 'meadow', unlock: { area: 'wildmeadow' }, hatch: 50, strong: true,
       biome: 'meadow', tier: 'late', favoriteBait: 'oats', activeAt: 'day', companionSkill: null, lore: 'Fern says: a centaur needs room to run, and an audience to run for.' },
     // The grand finale: the Dragon is the LAST creature you unlock.
-    // It needs the new land AND a 4-star park that 600 guests have visited.
-    { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 4050, minPen: 20, habitat: 'any', unlock: { land: true, stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat',
+    // It needs the Cinder Flats AND a 4-star park that 600 guests have visited.
+    { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 4050, minPen: 20, habitat: 'any', unlock: { area: 'cinder', stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat',
       biome: 'cinder', tier: 'legend', favoriteBait: 'dragonsFeast', activeAt: 'any', companionSkill: null, lore: 'Fern says: the old dragon will only come home to a sanctuary it trusts.' }
 ];
-// The starter species (everything before the new land) must all be enclosed to unlock Robot Workers
-const STARTER_CREATURES = CREATURES.filter(c => !c.unlock || !c.unlock.land);
+// The starter species (everything that doesn't need a new area) must all be enclosed to unlock Robot Workers
+const STARTER_CREATURES = CREATURES.filter(c => !c.unlock || !c.unlock.area);
 
 /* ----- HOW THINGS LOOK: status bubbles, guest outfits, ground types ----- */
 
@@ -217,10 +246,13 @@ const HABITATS = {
     any:    { icon: '🌿', name: 'any ground' },
     meadow: { icon: '🌿', name: 'grass', wrongIcon: '😖' },
     snow:   { icon: '❄️', name: 'snow', wrongIcon: '🥵' },
-    ember:  { icon: '🔥', name: 'embers', wrongIcon: '🥶' }
+    ember:  { icon: '🔥', name: 'embers', wrongIcon: '🥶' },
+    sand:   { icon: '🏜️', name: 'sand', wrongIcon: '😖' },
+    forest: { icon: '🍄', name: 'forest floor', wrongIcon: '😖' },
+    shore:  { icon: '🌊', name: 'shore', wrongIcon: '😖' }
 };
 
-const GROUND_NAMES = { any: '🌿 Any ground', meadow: '🌾 Meadow', snow: '❄️ Snow', ember: '🔥 Embers' };
+const GROUND_NAMES = { any: '🌿 Any ground', meadow: '🌾 Meadow', snow: '❄️ Snow', ember: '🔥 Embers', sand: '🏜️ Sand', forest: '🍄 Forest', shore: '🌊 Shore' };
 
 /* ----- EXPEDITIONS: trip prices and the places you can explore ----- */
 
@@ -384,7 +416,7 @@ const WATER_RULES = {
 /* ----- THE KEEPER'S COTTAGE FARM: crops and farm prices ----- */
 
 /* Crops grow in garden beds. Extra fields:
-   needsLand    = only grows once the new land is open
+   needsLand    = only grows once you own a park area past Greenhollow
    explorerRank = only grows from this Explorer rank (exploring brings home new seeds)
    bloom        = a flower: it isn't picked. Once grown it blooms for this many
                   seconds, feeding the beehive, then wilts and the bed is free again

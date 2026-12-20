@@ -111,7 +111,8 @@ let state = {
     explorer: { xp: 0, trips: 0, lantern: false, tripCost: 0 },
     parkOpen: false,                // guests only come once they can see a creature
     totalGuests: 0,    // every guest who ever bought a ticket
-    mapExpanded: false,
+    areas: { greenhollow: 'cleared' },   // park areas you own (see js/areas.js)
+    stardust: 0,                    // ✨ found while clearing land
     tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
     unlockLog: {},     // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
     journal: { seen: {}, friends: {}, loop: {} },  // the field journal (see js/journal.js)
@@ -221,7 +222,7 @@ function earnMoney(amount) {
    INITIALIZATION & STARTER PARK LAYOUT
    ========================================================================= */
 function init() {
-    buildGrid(SMALL_MAP);
+    buildGrid(FULL_MAP);
     buildToolbar();
 
     // Try to load a saved park. If there isn't one, set up a fresh starter park.
@@ -299,7 +300,8 @@ function buildGrid(size) {
         tileElements[y] = [];
         for (let x = 0; x < size.w; x++) {
             const old = oldGrid[y] && oldGrid[y][x];
-            state.grid[y][x] = old || { type: 'grass', foodLevel: 0, dirt: 0, terrain: terrainFor(x, y) };
+            // New squares are open grass in land you own, and brush everywhere else
+            state.grid[y][x] = old || { type: areaOwnedAt(x, y) ? 'grass' : 'brush', foodLevel: 0, dirt: 0, terrain: terrainFor(x, y) };
             const tile = document.createElement('div');
             tile.className = 'tile';
             gridDiv.appendChild(tile);
@@ -308,13 +310,10 @@ function buildGrid(size) {
     }
 }
 
-/* What kind of ground a square has. The starting park is all meadow.
-   In the new land: snow in the top-right, embers in the bottom-right, meadow below.
-   The tileHash wiggle makes the snow/ember border look natural instead of ruler-straight. */
+/* What kind of ground a square has: each park area has its own
+   (meadow, sand, forest, snow, embers or shore). See AREAS in js/data.js. */
 function terrainFor(x, y) {
-    if (x < SMALL_MAP.w) return 'meadow';
-    const border = 10 + (tileHash(x, 99) % 3) - 1;      // 9, 10 or 11
-    return y <= border ? 'snow' : 'ember';
+    return AREAS[areaOf(x, y)].terrain;
 }
 
 /* Builds every button in the bottom dock from the TOOLS and CREATURES lists.
@@ -961,7 +960,8 @@ function saveGame(manual = false) {
         recentMoods: state.recentMoods,
         unlockedCreatures: [...state.unlockedCreatures],
         totalGuests: state.totalGuests,
-        mapExpanded: state.mapExpanded,
+        areas: state.areas,
+        stardust: state.stardust,
         parkOpen: state.parkOpen,
         keeper: keeperSaveData(),
         caughtSpecies: [...state.caughtSpecies],
@@ -1024,6 +1024,13 @@ const SAVE_UPGRADES = {
     5: data => {
         (data.creatures || []).forEach(c => { if ((c.wild || c.bred) && !c.trait) c.trait = randomTrait(); });
         (data.carrier || []).forEach(c => { if (!c.trait) c.trait = randomTrait(); });
+    },
+    // 6 -> 7: park areas. A park that had the new land keeps every square it had,
+    // now called Sandy Hollow, Mossglen Grove, Frostpeak and Cinder Flats.
+    6: data => {
+        data.areas = data.mapExpanded
+            ? { greenhollow: 'cleared', sandy: 'cleared', grove: 'cleared', frostpeak: 'cleared', cinder: 'cleared' }
+            : { greenhollow: 'cleared' };
     }
 };
 
@@ -1045,7 +1052,7 @@ function upgradeSave(data) {
 function currentUnlocks() {
     const keys = [...state.unlockedCreatures].map(n => `creature:${n}`);
     if (state.workerUnlocked) keys.push('robots');
-    if (state.mapExpanded) keys.push('newLand');
+    Object.keys(state.areas).forEach(k => { if (k !== 'greenhollow') keys.push(`area:${k}`); });
     for (let r = 2; r <= explorerRank(); r++) keys.push(`explorerRank:${r}`);
     return keys;
 }
@@ -1066,15 +1073,16 @@ function loadGame() {
         return false;
     }
     data = upgradeSave(data);
-    // Ignore saves that don't match the map size they claim (e.g. a broken save)
-    const size = data && data.mapExpanded ? BIG_MAP : SMALL_MAP;
-    if (!data || !Array.isArray(data.grid) || data.grid.length !== size.h || data.grid[0].length !== size.w) {
+    // Ignore broken saves (no map, or a map bigger than the game's)
+    if (!data || !Array.isArray(data.grid) || !Array.isArray(data.grid[0])
+        || data.grid.length > FULL_MAP.h || data.grid[0].length > FULL_MAP.w) {
         return false;
     }
-    if (data.mapExpanded) {
-        state.mapExpanded = true;
-        buildGrid(BIG_MAP);
-    }
+    // Park areas first, so the fresh map knows which land is yours (older, smaller maps fit in its top-left)
+    state.areas = { ...newAreas(), ...(data.areas || {}) };
+    state.stardust = data.stardust || 0;
+    state.grid = [];
+    buildGrid(FULL_MAP);
     state.totalGuests = data.totalGuests || 0;
     // Expeditions are new. Parks from before them are already open, and keep what they had.
     state.parkOpen = data.parkOpen ?? true;
@@ -1113,6 +1121,7 @@ function loadGame() {
         // foodKind is new: troughs in older saves were all fruit
         state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : 'fruit', dirt: t.dirt || 0, litter: t.litter || 0, terrain: t.terrain || terrainFor(x, y), incubating: t.incubating || null };
     }));
+    coverUnownedLand();
 
     (data.creatures || []).forEach(saved => {
         const def = CREATURES.find(c => c.name === saved.name);

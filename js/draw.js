@@ -55,6 +55,22 @@ function grassDecoration(h, terrain = 'meadow') {
         if (roll < 40) return `<i class="deco tuft" ${pos}></i>`;
         return '';
     }
+    if (terrain === 'sand') {
+        if (roll < 12) return `<i class="deco ripple-sand" ${pos}></i>`;
+        if (roll < 18) return `<i class="deco pebble" ${pos}></i>`;
+        return '';
+    }
+    if (terrain === 'forest') {
+        if (roll < 12) return `<i class="deco leaf" ${pos}></i>`;
+        if (roll < 20) return `<i class="deco moss" ${pos}></i>`;
+        if (roll < 23) return `<i class="deco toadstool" ${pos}></i>`;
+        return '';
+    }
+    if (terrain === 'shore') {
+        if (roll < 10) return `<i class="deco shell" ${pos}></i>`;
+        if (roll < 18) return `<i class="deco ripple-sand" ${pos}></i>`;
+        return '';
+    }
     if (terrain === 'ember') {
         if (roll < 10) return `<i class="deco crack" ${pos}></i>`;
         if (roll < 20) return `<i class="deco rock" ${pos}></i>`;
@@ -67,6 +83,14 @@ function grassDecoration(h, terrain = 'meadow') {
     if (roll < 28) return `<i class="deco pebble" ${pos}></i>`;
     if (roll < 31) return `<i class="deco bush" ${pos}></i>`;
     return '';
+}
+
+// What covers land you haven't cleared yet, by ground type
+function brushCover(h, terrain) {
+    const kind = { sand: ['scrub', 'stone'], forest: ['stump', 'fern'], snow: ['boulder', 'boulder'], ember: ['ash', 'ash'], shore: ['drift', 'kelp'] }[terrain] || ['bramble', 'bramble'];
+    const a = 3 + ((h >>> 6) % 14), b = 3 + ((h >>> 11) % 12);
+    const c = 18 + ((h >>> 16) % 14), d = 16 + ((h >>> 21) % 14);
+    return `<i class="cover ${kind[0]}" style="left:${a}px;top:${b}px"></i><i class="cover ${kind[1]} small" style="left:${c}px;top:${d}px"></i>`;
 }
 
 function renderGrid() {
@@ -109,6 +133,14 @@ function renderTile(x, y) {
 
     if (tile.type === 'grass') {
         html = grassDecoration(h, wild ? 'wild' : terrain);
+    } else if (tile.type === 'brush') {
+        // Land waiting to be cleared (or bought): brush, rocks, stumps, ash...
+        const sign = areaSign(x, y);
+        html = brushCover(h, terrain) + sign;
+        if (sign) cls += ' has-sign';
+        const a = AREAS[areaOf(x, y)];
+        if (!areaOwned(areaOf(x, y))) { cls += ' locked'; el.title = `${a.name}: tap to see its deed`; }
+        else el.title = `Tap to clear ($${clearCostPer(areaOf(x, y))})`;
     } else if (tile.type === 'broken') {
         html = '<i class="post snapped"></i><i class="splinter s1"></i><i class="splinter s2"></i>';
         el.title = 'Broken fence! Use the Fence tool to repair it.';
