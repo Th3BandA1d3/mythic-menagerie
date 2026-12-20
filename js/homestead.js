@@ -144,7 +144,10 @@ function checkSeasonChange() {
     if (seasonDay() !== 1 || state.day === 1) return;
     const s = seasonOf();
     const seeds = Object.entries(CROPS).filter(([, c]) => c.seasons && c.seasons[0] === s.key).map(([k]) => k);
-    logMessage(`${s.icon} ${s.name} has come! ${s.note}${seeds.length ? ` New seasonal seeds: ${seedNames(seeds)}.` : ''}`);
+    const loved = lovedSpeciesNow();
+    const lovedLine = loved.length ? `In season: ${loved.join(', ')} (+${Math.round(SEASON_RULES.lovedAppeal * 100)}% appeal).` : '';
+    logMessage(`${s.icon} ${s.name} has come! ${s.guestNote} ${s.note}${seeds.length ? ` New seasonal seeds: ${seedNames(seeds)}.` : ''}${lovedLine ? ' ' + lovedLine : ''}`);
+    showSeasonBanner(s, lovedLine || s.note);   // js/seasons.js
     playSound('unlock');
 }
 function seasonLine() {

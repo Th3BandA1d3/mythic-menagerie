@@ -277,7 +277,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.26.0';
+const GAME_VERSION = 'v2.27.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -607,12 +607,23 @@ const CROPS = {
    crops grow, and some seeds can only be planted in their seasons (a crop
    that's already planted keeps growing when its season ends). */
 const SEASON_DAYS = 30;
+/* guests = how many visitors come (1 = normal, 1.25 = 25% more)
+   loves  = which creature homes (biomes) love this season: those creatures
+            are "in season" and get SEASON_RULES.lovedAppeal more appeal */
 const SEASONS = [
-    { key: 'spring', name: 'Spring', icon: '🌸', grow: 1.15, note: 'Crops grow 15% faster.' },
-    { key: 'summer', name: 'Summer', icon: '☀️', grow: 1,    note: 'Golden Oats can be planted.' },
-    { key: 'autumn', name: 'Autumn', icon: '🍂', grow: 1,    note: 'Last chance for Golden Oats.' },
-    { key: 'winter', name: 'Winter', icon: '❄️', grow: 0.75, note: 'Crops grow 25% slower, except Frostroot.' }
+    { key: 'spring', name: 'Spring', icon: '🌸', grow: 1.15, guests: 1.05, loves: ['meadow'],
+      note: 'Crops grow 15% faster.', guestNote: 'Families are out for the blossoms.' },
+    { key: 'summer', name: 'Summer', icon: '☀️', grow: 1,    guests: 1.25, loves: ['dunes', 'coast'],
+      note: 'Golden Oats can be planted.', guestNote: 'School is out: the busiest season!' },
+    { key: 'autumn', name: 'Autumn', icon: '🍂', grow: 1,    guests: 1,    loves: ['woods', 'cinder'],
+      note: 'Last chance for Golden Oats.', guestNote: 'Leaf-peepers stroll the paths.' },
+    { key: 'winter', name: 'Winter', icon: '❄️', grow: 0.75, guests: 0.8,  loves: ['frostpeak'],
+      note: 'Crops grow 25% slower, except Frostroot.', guestNote: 'Fewer guests brave the cold.' }
 ];
+const SEASON_RULES = {
+    lovedAppeal: 0.15,     // a creature in its favorite season: +15% appeal
+    wildWeight: 2          // ...and it turns up twice as often on trips
+};
 
 // The cooking pot at the Cottage: soybeans in, Savory Bites out
 const POT = {
