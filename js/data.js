@@ -177,7 +177,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.11.0';
+const GAME_VERSION = 'v2.12.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -211,6 +211,13 @@ const CREATURES = [
       biome: 'dunes', tier: 'starter', favoriteBait: 'carrot', activeAt: 'any', companionSkill: 'decoy', lore: 'Fern says: sit still, and its curiosity does the rest.' },
     { name: 'Fairy',     cost: 1500,  emoji: '🧚', art: 'fairy',     egg: ['#ffe6f5', '#ff7ac8'], appeal: 30,  upkeep: 405,  minPen: 6,  habitat: 'any', unlock: { caught: 'Fairy', count: CATCHES_TO_BUY }, hatch: 15, strong: false,
       biome: 'woods', tier: 'starter', favoriteBait: 'honey', activeAt: 'any', companionSkill: 'lullaby', lore: 'Fern says: hum softly. Fairies can\'t resist a tune.' },
+    // Early creatures (v2.12.0): befriend 3 in the Wildlands before the shop sells them
+    { name: 'Glassback Skink', cost: 1100, emoji: '🦎', art: 'skink', egg: ['#f6dca8', '#6fd6e8'], appeal: 22, upkeep: 300, minPen: 6, habitat: 'sand', unlock: { caught: 'Glassback Skink', count: CATCHES_TO_BUY }, hatch: 12, strong: false,
+      biome: 'dunes', tier: 'early', favoriteBait: 'carrot', activeAt: 'day', companionSkill: null, lore: 'Fern says: it basks on warm stones. Its back glows like a window at sunset.' },
+    { name: 'Mushling', cost: 1000, emoji: '🍄', art: 'mushling', egg: ['#fff1dc', '#e5484d'], appeal: 20, upkeep: 280, minPen: 4, habitat: 'forest', unlock: { caught: 'Mushling', count: CATCHES_TO_BUY }, hatch: 12, strong: false,
+      biome: 'woods', tier: 'early', favoriteBait: 'honey', activeAt: 'any', companionSkill: null, lore: 'Fern says: if you trip over a mushroom that says "oof", say sorry.' },
+    { name: 'Wisp', cost: 1300, emoji: '✨', art: 'wisp', egg: ['#d9fff6', '#3fbfb0'], appeal: 26, upkeep: 350, minPen: 6, habitat: 'forest', unlock: { caught: 'Wisp', count: CATCHES_TO_BUY }, hatch: 14, strong: false,
+      biome: 'woods', tier: 'early', favoriteBait: 'honey', activeAt: 'dusk', companionSkill: null, lore: 'Fern says: wisps only come out at dusk. Follow the light, but never too fast.' },
     { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 845, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true,
       biome: 'meadow', tier: 'mid', favoriteBait: 'oats', activeAt: 'day', companionSkill: 'soothingGlow', lore: 'Fern says: proud as a queen. Give it room, or it will make its own.' },
     // New-land creatures
@@ -225,8 +232,8 @@ const CREATURES = [
     { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 4050, minPen: 20, habitat: 'any', unlock: { area: 'cinder', stars: 4.0, guests: 600 }, hatch: 60, strong: true, diet: 'meat',
       biome: 'cinder', tier: 'legend', favoriteBait: 'dragonsFeast', activeAt: 'any', companionSkill: null, lore: 'Fern says: the old dragon will only come home to a sanctuary it trusts.' }
 ];
-// The starter species (everything that doesn't need a new area) must all be enclosed to unlock Robot Workers
-const STARTER_CREATURES = CREATURES.filter(c => !c.unlock || !c.unlock.area);
+// The four starter species must all be enclosed to unlock Robot Workers
+const STARTER_CREATURES = CREATURES.filter(c => ['Gnome', 'Jackalope', 'Fairy', 'Unicorn'].includes(c.name));
 
 /* ----- HOW THINGS LOOK: status bubbles, guest outfits, ground types ----- */
 
@@ -341,6 +348,7 @@ const DESTINATIONS = {
         variant: { wild: 'Dune', rare: 'Golden-Antler' },
         names: ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', 'Pebble', 'Sandy', 'Clover', 'Mirage', 'Tumble', 'Nugget', 'Cinnamon', 'Scout'],
         nerveStart: 15, humChance: 1,
+        hum: 'Its ears swivel toward your tune', flee: 'hops back into the burrow',
         words: {
             start: '🐾 Find the jackalope\'s tracks. Darker tracks are fresher. Spot it, then walk up next to it.',
             spot: '👀 There it is! Walk up next to the jackalope to say hello.',
@@ -368,6 +376,7 @@ const DESTINATIONS = {
         variant: { wild: 'Moss', rare: 'Moonlit' },
         names: ['Willow', 'Bramble', 'Twinkle', 'Dewdrop', 'Thistle', 'Lumen', 'Briar', 'Sorrel', 'Glimmer', 'Acorn', 'Petal', 'Wisp'],
         nerveStart: 30, humChance: 1.15,         // fairies start more nervous, but love music
+        hum: 'It twirls along to your tune', flee: 'zips behind a mushroom',
         words: {
             start: '✨ Look for glowing lights between the trees. Brighter lights mean the fairy passed by recently.',
             spot: '👀 A tiny glow between the trees... the fairy! Walk up next to it.',
@@ -503,6 +512,68 @@ const HARMONY = { gap: 1 };
 /* ----- THE FIELD JOURNAL: wild places, bait names and the Loop page ----- */
 
 // Where creatures live in the wild (a creature's "biome" field points here)
+/* ----- Who else lives in each Wildlands zone -----
+   Every trip meets ONE creature. The zone's own species (DESTINATIONS.species)
+   is the most common; these can turn up instead once your Explorer rank is
+   high enough. weight = how often (the zone's own species counts 3).
+   Anything left out is borrowed from the zone (lure, map, the rest of the words). */
+const WILD_SPECIES = {
+    'Glassback Skink': {
+        dest: 'dunes', rank: 2, weight: 2,
+        names: ['Prism', 'Shard', 'Glint', 'Sunny', 'Quartz', 'Ember', 'Pane', 'Opal', 'Sliver', 'Topaz'],
+        variant: { wild: 'Sunstone', rare: 'Prism' },
+        nerveStart: 20, humChance: 0.85,
+        hum: 'It bobs its little head to your tune', flee: 'skitters under a rock',
+        words: {
+            start: '🐾 Look for thin, wiggly tail marks between the paw prints. A skink is basking somewhere.',
+            spot: '👀 A flash of colored glass on a warm rock... a Glassback Skink! Walk up next to it.',
+            asleep: '💤 It\'s dozing in the sun. Its crystal back is glowing softly.',
+            appear: 'A little lizard lifts its head. Sunlight shines right through the crystals on its back...'
+        },
+        moods: {
+            curious:  { icon: '👀', text: '<b>Head tilted.</b> It\'s curious about you.' },
+            sniffing: { icon: '👅', text: '<b>Tongue flicking.</b> It can taste your carrots in the air!' },
+            nervous:  { icon: '💢', text: '<b>Tail twitching.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Mushling': {
+        dest: 'woods', rank: 2, weight: 2,
+        names: ['Button', 'Morel', 'Truffle', 'Puffball', 'Chanterelle', 'Spore', 'Toadie', 'Shiitake', 'Bean', 'Crumble'],
+        variant: { wild: 'Forest', rare: 'Glowcap' },
+        nerveStart: 18, humChance: 1,
+        hum: 'Its cap wobbles happily to your tune', flee: 'pops down into the moss',
+        words: {
+            start: '✨ Little round prints lead between the trees. Something small and bouncy came this way.',
+            spot: '👀 That mushroom just waved at you... a Mushling! Walk up next to it.',
+            asleep: '💤 It\'s napping in a mushroom ring, pretending to be a normal mushroom.',
+            appear: 'A little red cap pops up out of the moss and blinks at you...'
+        },
+        moods: {
+            curious:  { icon: '❓', text: '<b>Cap tilted.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Sniff sniff.</b> It can smell your honey!' },
+            nervous:  { icon: '💢', text: '<b>Shivering.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Wisp': {
+        dest: 'woods', rank: 3, weight: 2,
+        names: ['Flicker', 'Glow', 'Lumi', 'Candle', 'Ember', 'Shimmer', 'Halo', 'Twinkle', 'Beacon', 'Spark'],
+        variant: { wild: 'Will-o\'', rare: 'Starlit' },
+        nerveStart: 35, humChance: 1.25,
+        hum: 'It flickers brighter with your tune', flee: 'blinks out and reappears behind a tree',
+        words: {
+            start: '✨ Follow the floating lights. Wisps drift out at dusk.',
+            spot: '👀 A soft teal light bobbing between the trees... a Wisp! Walk up next to it.',
+            asleep: '💤 It\'s glowing very dimly. A sleepy wisp is a calm wisp.',
+            appear: 'A little flame drifts toward you, flickering shyly...'
+        },
+        moods: {
+            curious:  { icon: '💡', text: '<b>Glowing brightly.</b> It\'s curious about you.' },
+            sniffing: { icon: '🍯', text: '<b>Drifting closer.</b> It wants your honey!' },
+            nervous:  { icon: '💢', text: '<b>Flickering fast.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    }
+};
+
 const BIOMES = {
     meadow:    { name: 'Greenhollow Meadow', icon: '🌾' },
     dunes:     { name: 'Whispering Dunes',   icon: '🏜️' },
