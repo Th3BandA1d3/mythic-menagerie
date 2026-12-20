@@ -2416,3 +2416,11 @@ button.exp-dest.meadow b { color: #24461a; }
 .star-btn { margin-top: 6px; }
 .star-btn.on { background: #ffd34d; border-color: #e0a020; }
 .journal-entry.gold { border-color: #e0a82e; background: linear-gradient(135deg, #fffbe8, #fff3c4); box-shadow: 0 0 0 2px #f6d77a inset; }
+
+/* ----- 🏅 Mastery (js/mastery.js) ----- */
+.journal-tabs { grid-template-columns: 1fr 1fr 1fr; }
+.mastery-tag { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; color: #a07a20; letter-spacing: 1px; vertical-align: middle; }
+.mastery-tag.top { color: #e0a020; }
+.mastery-dots { font-size: 11px; color: #e0a020; letter-spacing: 1px; margin-left: 4px; }
+.mastery-row .loop-check { font-weight: 800; color: #a07a20; }
+.mastery-prize { color: #7a5a10 !important; font-weight: 700; }

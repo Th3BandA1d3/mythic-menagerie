@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.22.1">
+    <link rel="stylesheet" href="css/style.css?v=2.22.2">
 </head>
 <body>
 
@@ -409,6 +409,18 @@
     <path d="M18 40 C22 36 30 34 36 36" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"/>
 </symbol>
 
+<!-- Greenhouse: a little glass house with a green frame and plants inside -->
+<symbol id="art-greenhouse" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="60" rx="26" ry="3.5" fill="#000" opacity=".15"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M6 58 V30 L32 8 L58 30 V58 Z" fill="#c9f0ee" fill-opacity=".85"/>
+        <path d="M6 30 H58 M19 19 V58 M32 8 V58 M45 19 V58" fill="none" stroke="#3f8f5a"/>
+        <path d="M27 58 V44 H37 V58" fill="#e8fbf7"/>
+    </g>
+    <path d="M10 56 C10 50 14 48 15 52 C16 46 20 48 17 56 Z M48 56 C48 50 52 48 53 52 C54 46 58 48 55 56 Z" fill="#3fbf6b" stroke="#2b2140" stroke-width="1.5"/>
+    <circle cx="24" cy="50" r="2.5" fill="#ff7ac8" stroke="#2b2140" stroke-width="1.2"/><circle cx="41" cy="52" r="2.5" fill="#ffd34d" stroke="#2b2140" stroke-width="1.2"/>
+    <path d="M12 34 L18 28 M36 14 L42 20" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+</symbol>
 <!-- Statue of Fern: a golden statue of Fern in her ranger hat, on a stone plinth -->
 <symbol id="art-fernstatue" viewBox="0 0 64 64">
     <ellipse cx="32" cy="60" rx="22" ry="4" fill="#000" opacity=".18"/>
@@ -1560,6 +1572,7 @@
                 <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
                 <li><span class="e">🐾</span><div>The <b>🐾 button</b> at the top lists all your animals with their comfort and appeal. Tap one to open its card, and use the <b>‹ ›</b> arrows to flip through them.</div></li>
                 <li><span class="e">💞</span><div><b>Bond levels:</b> each creature's friendship with you grows from 1 to 5 with happy days in a good pen, the Keeper standing close, and trips as a companion. Every level adds appeal and makes its companion skill stronger. At bond 5 its babies can hatch golden, and you can make it your park's 🌟 Star Attraction (on its card).</div></li>
+                <li><span class="e">🏅</span><div><b>Mastery</b> (📖 journal, 🏅 page): every Wildlands zone, park area and the farm levels up from 1 to 5. Zones grow with trips, treasure, exploring and befriending; areas with happy creatures and tips; the farm with farm rank. Level 5 always brings a reward, like a zone shortcut, better tickets, or the Greenhouse.</div></li>
                 <li><span class="e">📜</span><div><b>📜 Fern's lessons</b> (the scroll button on the map): your old teacher sends you one lesson at a time. Finish its tasks for a reward and a letter with a little more of her story.</div></li>
                 <li><span class="e">📖</span><div>The <b>📖 Field journal</b> (in the 🐾 menu) keeps a page for every creature you've seen or befriended, with what it needs and Fern's notes. Its <b>🔗 Loop</b> page lights up each way your park, farm and exploring help each other.</div></li>
                 <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there, or tap <b>🚚 Move</b> and pick a square in another pen: the Keeper carries it over (the pen needs a 🚪 Gate). Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
@@ -1723,6 +1736,7 @@
             <button onclick="devLegend('Kraken')">🐙 Kraken ready</button>
             <button onclick="devStoryNext(); showThanks()">🎬 Thank-you scene</button>
             <button onclick="devBondAll()">💞 Bond 5 all</button>
+            <button onclick="devMasteryAll()">🏅 Mastery</button>
         </div>
 
         <h3>🐾 Creatures</h3>
@@ -1879,6 +1893,7 @@
         <div class="journal-tabs">
             <button id="jtab-creatures" onclick="journalTab('creatures')">🐾 Creatures</button>
             <button id="jtab-loop" onclick="journalTab('loop')">🔗 The Loop</button>
+            <button id="jtab-mastery" onclick="journalTab('mastery')">🏅 Mastery</button>
         </div>
         <div id="journal-body"></div>
         <button class="big-btn secondary" onclick="closeJournal()">Done</button>
@@ -1904,24 +1919,25 @@
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
-<script src="js/data.js?v=2.22.1"></script>
+<script src="js/data.js?v=2.22.2"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.22.1"></script>
-<script src="js/draw.js?v=2.22.1"></script>
-<script src="js/park.js?v=2.22.1"></script>
-<script src="js/events.js?v=2.22.1"></script>
-<script src="js/areas.js?v=2.22.1"></script>
-<script src="js/expeditions.js?v=2.22.1"></script>
-<script src="js/wildlands.js?v=2.22.1"></script>
-<script src="js/homestead.js?v=2.22.1"></script>
-<script src="js/journal.js?v=2.22.1"></script>
-<script src="js/finds.js?v=2.22.1"></script>
-<script src="js/story.js?v=2.22.1"></script>
-<script src="js/legends.js?v=2.22.1"></script>
-<script src="js/bond.js?v=2.22.1"></script>
-<script src="js/ui.js?v=2.22.1"></script>
+<script src="js/core.js?v=2.22.2"></script>
+<script src="js/draw.js?v=2.22.2"></script>
+<script src="js/park.js?v=2.22.2"></script>
+<script src="js/events.js?v=2.22.2"></script>
+<script src="js/areas.js?v=2.22.2"></script>
+<script src="js/expeditions.js?v=2.22.2"></script>
+<script src="js/wildlands.js?v=2.22.2"></script>
+<script src="js/homestead.js?v=2.22.2"></script>
+<script src="js/journal.js?v=2.22.2"></script>
+<script src="js/finds.js?v=2.22.2"></script>
+<script src="js/story.js?v=2.22.2"></script>
+<script src="js/legends.js?v=2.22.2"></script>
+<script src="js/bond.js?v=2.22.2"></script>
+<script src="js/mastery.js?v=2.22.2"></script>
+<script src="js/ui.js?v=2.22.2"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

@@ -263,7 +263,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.22.1';
+const GAME_VERSION = 'v2.22.2';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -641,7 +641,9 @@ const CRAFTS = {
     starbloom: { name: 'Starbloom',      icon: '🌟', art: 'starbloom', cost: { stardust: 50 },
                  tip: 'A night flower that glows. Crops within 3 squares grow 20% faster.' },
     pond:      { name: 'Pond',           icon: '💧', art: null,        cost: { stone: 4 },
-                 tip: 'Fields planted within 2 squares of any pond get watered for you.' }
+                 tip: 'Fields planted within 2 squares of any pond get watered for you.' },
+    greenhouse: { name: 'Greenhouse',    icon: '🏡', art: 'greenhouse', cost: { wood: 12, stone: 10, fiber: 8 },
+                 tip: 'Plant any seed in any season. Fields within 3 squares skip the winter slowdown. Unlocks at farm mastery 5.' }
 };
 const FARM_BUILD = {
     scarecrowRange: 3, scarecrowBoost: 1.15,
@@ -703,6 +705,30 @@ const BOND = {
     goldenEgg: 0.25,        // a pen with a bond-5 parent: 1 in 4 eggs hatch golden
     goldenBred: 0.25,       // a golden park-born baby: +25% more appeal
     starAppeal: 0.25        // the 🌟 Star Attraction: +25% appeal
+};
+
+/* ----- Mastery 🏅 (js/mastery.js) -----
+   Zones, park areas and the farm each go from 1 to 5, with a reward at 5. */
+const MASTERY = {
+    zone: {
+        levels: [0, 12, 30, 50, 70],    // points for mastery 1..5 (most a zone can give is 80)
+        perTrip: 2, tripsMax: 10,       // up to 20 points from trips
+        perTreasure: 2, treasureMax: 10, // up to 20 from treasure
+        species: 25,                    // up to 25 for befriending every species there
+        explore: 15,                    // up to 15 for seeing a whole map in one trip
+        rareMult: 2,                    // mastery 5: rare variants twice as likely
+        prize: 5000                     // ...and a one-time prize
+    },
+    area: {
+        levels: [0, 150, 500, 1200, 2500],
+        perCreature: 0.02,              // points a second for each happy creature living there
+        perTip: 0.25,                   // points each time a guest tips one of them
+        ticketBonus: 0.05               // each level-5 area: tickets +5%
+    },
+    farm: {
+        ranks: [1, 3, 5, 7, 9],         // farm rank for mastery 1..5
+        greenhouseRange: 3              // fields this close to the Greenhouse skip the winter slowdown
+    }
 };
 
 /* ----- THE FIELD JOURNAL: wild places, bait names and the Loop page ----- */

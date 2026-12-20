@@ -1430,7 +1430,7 @@ function maybeSpawnGuest() {
     const spawnChance = ECONOMY.spawnBase + state.rating * ECONOMY.spawnPerStar;
     if (Math.random() < (buzzMultiplier() > 1 ? spawnChance * buzzMultiplier() : spawnChance)) {
         state.totalGuests++;
-        const ticketPrice = Math.round(ECONOMY.ticketBase + state.rating * ECONOMY.ticketPerStar);
+        const ticketPrice = Math.round((ECONOMY.ticketBase + state.rating * ECONOMY.ticketPerStar) * ticketMastery());   // 🏅 level-5 areas
         earnMoney(ticketPrice);
         playSound('coin');
         spawnFloatingText(ENTRANCE_POS.x, ENTRANCE_POS.y, `🎟️ +$${ticketPrice}`, '#10b981');
@@ -1866,6 +1866,7 @@ function lookAtCreatures(guest) {
             const workerMultiplier = 1 + (state.workers.length * 0.25);
             const tip = Math.max(ECONOMY.tipMin, Math.round(creatureAppeal(c) * ECONOMY.tipRate * workerMultiplier * moodMultiplier * tipPerks()));
             earnMoney(tip);
+            noteAreaTip(c);          // 🏅 park area mastery
             spawnFloatingText(guest.x, guest.y, `😍 +$${tip}`, '#eab308');
             if (grantWish(guest, c, tip)) {
                 // the wish already wrote its own message

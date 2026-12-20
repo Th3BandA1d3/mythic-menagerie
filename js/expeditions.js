@@ -160,7 +160,7 @@ function renderPacking() {
                 const chosen = packing.dest === key;
                 return `<button class="exp-dest ${dd.theme || ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseDest('${key}')">
                     <div class="pic">${art(dd.art)}</div>
-                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}${locked ? '' : rosterLine(key) + legendNote(key)}</div>
+                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${locked ? '' : zoneMasteryTag(key)}${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}${locked ? '' : rosterLine(key) + legendNote(key)}</div>
                 </button>`;
             }).join('')}
             ${waiting}
@@ -300,6 +300,7 @@ function setOff() {
     exp.enc = null;
     exp.hint = exp.D.words.start;
     revealAround();
+    zoneShortcut(exp);       // 🏅 a mastered zone: you know where to look
     renderExplore();
     startWild();
     playSound('unlock');
@@ -453,7 +454,7 @@ function encAct(action) {
 function befriended() {
     const d = exp;
     d.phase = 'naming';
-    d.golden = Math.random() < EXPEDITION.goldenChance;
+    d.golden = Math.random() < rareChance(d.destKey);       // 🏅 twice as likely in a mastered zone
     const name = d.D.names[rnd(d.D.names.length)];
     playSound('unlock');
     $('exp-body').innerHTML = `
@@ -509,6 +510,7 @@ function finishTrip(how) {
         updateCreatureButtons();      // shows the new 🧭 2/3 progress
     }
     bringHomeBones(d.found.bone || 0);    // bones always make it home, even on a rescue
+    noteZoneTrip(d);         // 🏅 zone mastery (after the catch is counted)
     d.phase = 'result';
     saveGame(false);
 

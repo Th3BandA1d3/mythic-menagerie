@@ -133,7 +133,7 @@ function seedNames(keys) { return keys.map(k => `${CROPS[k].icon} ${CROPS[k].nam
 function seasonOf(day = state.day) { return SEASONS[Math.floor((day - 1) / SEASON_DAYS) % SEASONS.length]; }
 function seasonDay(day = state.day) { return ((day - 1) % SEASON_DAYS) + 1; }
 function seasonNames(keys) { return keys.map(k => SEASONS.find(s => s.key === k).name).join(' & '); }
-function inSeason(key) { const c = CROPS[key]; return !c.seasons || c.seasons.includes(seasonOf().key); }
+function inSeason(key) { const c = CROPS[key]; return !c.seasons || c.seasons.includes(seasonOf().key) || hasGreenhouse(); }   // 🏡 a greenhouse: any season
 // How much a watered crop grows each game second (1 = normal)
 function growRate(crop) {
     const s = seasonOf();
@@ -789,6 +789,11 @@ function chooseCraft(key) {
 }
 function buildHere(x, y) {
     const f = state.farm, key = f.craft, c = CRAFTS[key];
+    if (key === 'greenhouse' && (greenhouseBlocked() || hasGreenhouse())) {
+        playSound('error');
+        farmToast(greenhouseBlocked() || '🏡 One greenhouse is all a homestead needs!');
+        return;
+    }
     if (!canAfford(c.cost)) {
         playSound('error');
         farmToast(`🪓 Not enough yet: a ${c.name.toLowerCase()} needs ${costText(c.cost)}. Clear more weeds, rocks and wood!`);
@@ -851,7 +856,8 @@ function nearWater(x, y) {
 function scarecrowBoost(b) {
     if (!state.farm.built || typeof b.x !== 'number') return 1;
     return (nearBuilt(b.x, b.y, 'scarecrow', FARM_BUILD.scarecrowRange) ? FARM_BUILD.scarecrowBoost : 1)
-        * (nearBuilt(b.x, b.y, 'starbloom', FINDS.starbloomRange) ? FINDS.starbloomBoost : 1);      // 🌟 a Starbloom helps too
+        * (nearBuilt(b.x, b.y, 'starbloom', FINDS.starbloomRange) ? FINDS.starbloomBoost : 1)       // 🌟 a Starbloom helps too
+        * greenhouseBoost(b);                                                                       // 🏡 no winter slowdown
 }
 
 function tapHome(x, y) {
@@ -1054,7 +1060,7 @@ function farmToolsHtml() {
         </div>
         ${f.mode === 'build' ? `<div class="craft-row">${Object.entries(CRAFTS).map(([k, c]) => `
             <button class="craft-btn ${f.craft === k ? 'on' : ''} ${canAfford(c.cost) ? '' : 'poor'}" onclick="chooseCraft('${k}')">
-                <span class="craft-icon">${c.icon}</span><b>${c.name}</b><small>${costText(c.cost)}</small>
+                <span class="craft-icon">${k === 'greenhouse' && greenhouseBlocked() ? '🔒' : c.icon}</span><b>${c.name}</b><small>${k === 'greenhouse' && greenhouseBlocked() ? 'Farm mastery 5' : costText(c.cost)}</small>
             </button>`).join('')}</div>` : ''}
         </div>`;
 }
