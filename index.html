@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.18.3">
+    <link rel="stylesheet" href="css/style.css?v=2.19.0">
 </head>
 <body>
 
@@ -1596,6 +1596,7 @@
             <button onclick="devSkipDay()">🌅 Next morning</button>
             <button onclick="devNextSeason()">🍂 Next season</button>
             <button onclick="devNight()">🌙 Jump to night</button>
+            <button onclick="devCritic()">📰 Critic now</button>
         </div>
 
         <h3>🐾 Creatures</h3>
@@ -1704,6 +1705,14 @@
     </div>
 </div>
 
+<!-- ===== The critic's review (filled in by showReview in js/events.js) ===== -->
+<div id="review-modal" onclick="if (event.target === this) closeReview()">
+    <div class="card review-card">
+        <div id="review-body"></div>
+        <button class="big-btn" id="review-ok" onclick="closeReview()">Great!</button>
+    </div>
+</div>
+
 <!-- ===== Park area card: buy a deed, clear the brush (filled in by openAreaCard in js/areas.js) ===== -->
 <div id="land-modal" onclick="if (event.target === this) closeAreaCard()">
     <div class="card" id="area-card" style="text-align:center"></div>
@@ -1752,19 +1761,20 @@
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
-<script src="js/data.js?v=2.18.3"></script>
+<script src="js/data.js?v=2.19.0"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.18.3"></script>
-<script src="js/draw.js?v=2.18.3"></script>
-<script src="js/park.js?v=2.18.3"></script>
-<script src="js/areas.js?v=2.18.3"></script>
-<script src="js/expeditions.js?v=2.18.3"></script>
-<script src="js/wildlands.js?v=2.18.3"></script>
-<script src="js/homestead.js?v=2.18.3"></script>
-<script src="js/journal.js?v=2.18.3"></script>
-<script src="js/ui.js?v=2.18.3"></script>
+<script src="js/core.js?v=2.19.0"></script>
+<script src="js/draw.js?v=2.19.0"></script>
+<script src="js/park.js?v=2.19.0"></script>
+<script src="js/events.js?v=2.19.0"></script>
+<script src="js/areas.js?v=2.19.0"></script>
+<script src="js/expeditions.js?v=2.19.0"></script>
+<script src="js/wildlands.js?v=2.19.0"></script>
+<script src="js/homestead.js?v=2.19.0"></script>
+<script src="js/journal.js?v=2.19.0"></script>
+<script src="js/ui.js?v=2.19.0"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

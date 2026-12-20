@@ -151,6 +151,17 @@ const WISHES = {
     hintEveryMs: 60000     // at most one "a guest hoped to see..." hint a minute
 };
 
+// Park events 📰 (see js/events.js). The visiting critic:
+const EVENTS = {
+    firstCriticIn: 2,          // days after the park opens
+    criticEvery: 7,            // days between visits
+    criticArrives: 0.25,       // how far through the day they walk in (0.25 = mid-morning)
+    criticSteps: 45,           // how long they stay (a normal guest: 18-32)
+    varietyFor: 5,             // happy species for full marks on variety
+    criticPrize: [0, 0, 0, 800, 2500, 6000],   // prize money by stars (index = stars)
+    buzzAt: 4, buzzDays: 3, buzzSpawn: 1.3     // 4+ stars: 30% more guests for 3 days
+};
+
 const GUEST_RULES = {
     startMood: 60,          // 0 = furious, 100 = delighted
     needRestroomAt: 60,     // bladder level when a guest starts looking for a restroom
@@ -239,7 +250,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.18.3';
+const GAME_VERSION = 'v2.19.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
