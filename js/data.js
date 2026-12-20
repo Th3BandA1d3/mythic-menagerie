@@ -177,7 +177,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.15.0';
+const GAME_VERSION = 'v2.16.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -507,25 +507,46 @@ const FARM = {
     prizeSell: 4                       // a Prize crop sells for 4x
 };
 
-/* The Homestead map: a little walkable farmyard, 9 squares wide and 7 tall.
-   The Keeper walks to whatever you tap, then uses it. Beds fill the bed
-   spots in order (6 on row 3, then 6 on row 5); rows 2, 4 and 6 are paths. */
+/* The Homestead map: a walkable farmyard, 16 squares wide and 12 tall.
+   The Keeper walks to whatever you tap, then uses it (see js/homestead.js). */
 const HOMESTEAD = {
-    w: 9, h: 7,
-    cottage: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }],
-    door: { x: 2, y: 1 },                // where the Keeper starts
-    chest: { x: 3, y: 0 },               // the bait bag lives in this chest
-    pot: { x: 5, y: 0 },
-    hive: { x: 8, y: 0 },
-    pond: [{ x: 8, y: 4 }, { x: 8, y: 5 }],
-    beds: [1, 2, 3, 4, 5, 6].map(x => ({ x, y: 3 })).concat([1, 2, 3, 4, 5, 6].map(x => ({ x, y: 5 }))),
+    w: 16, h: 12,                        // v2.16.0: a bigger farmyard (it scrolls sideways on a phone)
+    cottage: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }, { x: 2, y: 2 }],
+    door: { x: 2, y: 3 },                // where the Keeper starts
+    chest: { x: 4, y: 2 },               // the bait bag lives in this chest
+    pot: { x: 6, y: 2 },
+    hive: { x: 9, y: 2 },
+    pond: [{ x: 13, y: 1 }, { x: 14, y: 1 }, { x: 12, y: 2 }, { x: 13, y: 2 }, { x: 14, y: 2 }],
+    path: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(x => ({ x, y: 3 })),
+    // Where the first field squares go (and where an older farm's beds move to)
+    oldBeds: [4, 5, 6, 7, 8, 9].map(x => ({ x, y: 5 })).concat([4, 5, 6, 7, 8, 9].map(x => ({ x, y: 7 }))),
+    cellPx: 38,                          // size of one farmyard square, in pixels
     stepMs: 170
+};
+
+/* Digging fields and clearing the farmyard (v2.16.0)
+   cover = how much of a new farmyard starts covered by each kind of debris */
+const FIELD = {
+    startSoil: 12, soilPerRank: 4, maxSoil: 40,   // field squares you can dig: 12, +4 per farm rank, up to 40
+    weedsPerDay: 3,                               // weeds that sprout on open grass each morning
+    cover: { weed: 0.26, rock: 0.08, stump: 0.05, log: 0.04 }
+};
+const DEBRIS = {
+    weed:  { name: 'weeds', art: 'weed',  tool: '🌾', verb: 'You scythe', gives: 'fiber', amount: 1 },
+    rock:  { name: 'rock',  art: 'stone', tool: '⛏️', verb: 'You break',  gives: 'stone', amount: 2 },
+    stump: { name: 'stump', art: 'stump', tool: '🪓', verb: 'You chop',   gives: 'wood',  amount: 3 },
+    log:   { name: 'log',   art: 'log',   tool: '🪓', verb: 'You chop',   gives: 'wood',  amount: 2 }
+};
+const RESOURCES = {
+    wood:  { icon: '🪵', name: 'Wood' },
+    stone: { icon: '🪨', name: 'Stone' },
+    fiber: { icon: '🌿', name: 'Fiber' }
 };
 
 // The travel map's three stops
 const TRAVEL_STOPS = [
     { key: 'park',      icon: '🏞️', name: 'Your Park',            note: 'Pens, guests and robots' },
-    { key: 'homestead', icon: '🏡', name: 'The Homestead',         note: 'Beds, pantry, hive and pot' },
+    { key: 'homestead', icon: '🏡', name: 'The Homestead',         note: 'Fields, pantry, hive and pot' },
     { key: 'wildlands', icon: '🧭', name: 'The Wildlands',         note: 'Trailhead to the zones' }
 ];
 

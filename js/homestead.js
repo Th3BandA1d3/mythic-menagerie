@@ -28,7 +28,10 @@ let pipTimer = 0;
 
 function newFarm() {
     return {
-        beds: Array.from({ length: FARM.startBeds }, () => ({ crop: null, watered: false, grown: 0 })),
+        beds: HOMESTEAD.oldBeds.slice(0, FARM.startBeds).map(p => ({ x: p.x, y: p.y, crop: null, watered: false, grown: 0 })),
+        yard: newYard(HOMESTEAD.oldBeds.slice(0, FARM.startBeds)),   // what covers each farmyard square (see THE HOMESTEAD MAP)
+        res: { wood: 0, stone: 0, fiber: 0 },   // gathered by clearing the farmyard
+        mode: 'tend',                           // 'tend' or 'dig'
         pantry: { carrot: 0, berry: 0, melon: 0, honey: 0, soy: 0, savoryBites: 0, oats: 0, frostroot: 0 },
         seed: 'carrot',
         pip: false,
@@ -164,6 +167,8 @@ function cropLockReason(key) {
     return '';
 }
 // Ripe = ready to pick. Flowers are never picked: they bloom instead.
+// A field square with nothing growing (it keeps its place on the map)
+function emptyBed(b) { return { x: b.x, y: b.y, crop: null, watered: false, grown: 0 }; }
 function bedRipe(b) { return b.crop && !CROPS[b.crop].bloom && b.grown >= CROPS[b.crop].grow; }
 function bedBlooming(b) { return b.crop && CROPS[b.crop].bloom && b.grown >= CROPS[b.crop].grow; }
 function farmHasRipe() { return !!(state.farm && state.farm.beds.some(bedRipe)); }
@@ -191,7 +196,7 @@ function tickFarm() {
             if (bedStage(b) !== before) changed = true;
         }
         if (c.bloom && b.grown >= end) {         // the bloom is over: the flower wilts
-            f.beds[i] = { crop: null, watered: false, grown: 0 };
+            f.beds[i] = emptyBed(b);
             if (f.pip && state.money >= c.seed) { plantBed(i, b.crop, true); f.beds[i].watered = true; }
             changed = true;
         }
@@ -331,7 +336,7 @@ function plantBed(i, crop, quiet) {
     const c = CROPS[crop];
     if (state.money < c.seed) { if (!quiet) { farmToast(`💸 Need $${c.seed} for ${c.name.toLowerCase()} seeds`); playSound('error'); } return false; }
     state.money -= c.seed;
-    state.farm.beds[i] = { crop, watered: false, grown: 0 };
+    state.farm.beds[i] = { ...emptyBed(state.farm.beds[i]), crop };
     if (!quiet) { playSound('build'); farmToast(`🌱 Planted ${c.name.toLowerCase()} (-$${c.seed}). Tap again to water!`); }
     return true;
 }
@@ -353,7 +358,7 @@ function harvestBed(i, byPip) {
     const Q = farmQuality();
     if (fine) Q.fine[b.crop] = (Q.fine[b.crop] || 0) + fine;
     if (prize) Q.prize[b.crop] = (Q.prize[b.crop] || 0) + prize;
-    f.beds[i] = { crop: null, watered: false, grown: 0 };
+    f.beds[i] = emptyBed(b);
     addFarmXp(c.yield + fine + prize * 3);
     const extra = [fine ? `${fine} Fine ✨` : '', prize ? `${prize} Prize 🏆` : ''].filter(Boolean).join(', ');
     if (!byPip) { playSound('coin'); farmToast(`🧺 +${c.yield} ${c.icon} ${c.name} in the pantry${extra ? ` (${extra})` : ''}`); }
@@ -566,8 +571,9 @@ function renderFarm() {
             ${levelBadge()}
             ${seasonLine()}
             ${farmRankLine()}
-            <div class="farm-intro">Pick a seed, then tap an empty bed to plant, tap again to water, and pick it when it's ripe. Homegrown food refills troughs for free.</div>
-            <div class="farm-label">🗺️ Your farmyard <small class="farm-hint">Tap something and the Keeper walks over to use it</small></div>
+            <div class="farm-intro">Clear the overgrown farmyard, dig fields with ⛏️, then pick a seed and tap a field square to plant, tap again to water, and pick it when it's ripe. Homegrown food refills troughs for free.</div>
+            <div class="farm-label">🗺️ Your farmyard <small class="farm-hint">Tap something and the Keeper walks over to use it · swipe to see more</small></div>
+            ${farmToolsHtml()}
             ${homeMapHtml()}
             <div class="farm-label">Seeds</div>
             <div class="seed-row">${seeds}</div>
@@ -584,6 +590,8 @@ function renderFarm() {
             <button class="big-btn" onclick="closeFarm()">Back to the park</button>
         </div>
         <div id="farm-toast"></div>`;
+    const box = $('home-scroll');
+    if (box && homeKeeper) box.scrollLeft = Math.max(0, homeKeeper.x * (HOMESTEAD.cellPx + 3) - box.clientWidth / 2);
 }
 
 // The beehive row on the farm screen
@@ -610,15 +618,72 @@ function hiveCard() {
 }
 
 /* =========================================================================
-   THE HOMESTEAD MAP 🗺️
-   The top of the Cottage screen is a little farmyard you can walk around.
-   Tap a bed, the chest, the pot or the hive: the Keeper walks next to it
-   (shortest route around things, like the park Keeper) and then uses it.
-   Pip stands by the last bed Pip worked on.
+   THE HOMESTEAD MAP 🗺️ (v2.16.0: a cozy farmyard)
+   A 16 x 12 farmyard you can walk around. It starts overgrown with weeds,
+   rocks, stumps and fallen logs. Tap one and the Keeper walks over and
+   clears it with the right tool, which gives 🌿 fiber, 🪨 stone or 🪵 wood.
+   In ⛏️ Dig mode, tapping open grass digs a new field square (tap an empty
+   field square again to fill it back in). Plant, water and harvest each
+   field square by tapping it. Some weeds grow back every morning.
+
+   farm.yard[y][x] holds what covers each square: 'grass', 'weed', 'rock',
+   'stump' or 'log'. Field squares are the farm.beds list: { x, y, crop, ... }.
    ========================================================================= */
 let homeKeeper = null;        // { x, y } where the Keeper stands on the Homestead map
 let homeWalkTimer = null;
 let pipSpot = null;           // the bed index Pip last worked on
+
+function isHomePath(x, y) { return HOMESTEAD.path.some(p => p.x === x && p.y === y); }
+function bedAt(x, y) { return state.farm.beds.findIndex(b => b.x === x && b.y === y); }
+// The squares that are always kept clear (buildings, the pond, the path, the doorstep)
+function homeReserved(x, y) {
+    const H = HOMESTEAD;
+    const at = list => list.some(p => p.x === x && p.y === y);
+    return at(H.cottage) || at(H.pond) || at(H.path) || at([H.door, H.chest, H.pot, H.hive]);
+}
+
+// A fresh, overgrown farmyard. Squares in keepClear stay grass (for the starting fields).
+// A tiny seeded dice roller just for the farmyard, so making a yard never
+// changes the park's own random rolls (and the same seed gives the same yard)
+function yardDice(seed) {
+    let t = (seed >>> 0) || 1;
+    return () => {
+        t = (t + 0x6D2B79F5) >>> 0;
+        let r = Math.imul(t ^ (t >>> 15), 1 | t);
+        r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function newYard(keepClear = []) {
+    const H = HOMESTEAD, yard = [], dice = yardDice(Date.now());
+    for (let y = 0; y < H.h; y++) {
+        yard[y] = [];
+        for (let x = 0; x < H.w; x++) {
+            const r = dice();
+            const clear = homeReserved(x, y) || keepClear.some(p => Math.abs(p.x - x) + Math.abs(p.y - y) <= 0)
+                || (Math.abs(x - H.door.x) <= 1 && Math.abs(y - H.door.y) <= 1);
+            yard[y][x] = clear ? 'grass' : r < FIELD.cover.weed ? 'weed' : r < FIELD.cover.weed + FIELD.cover.rock ? 'rock'
+                : r < FIELD.cover.weed + FIELD.cover.rock + FIELD.cover.stump ? 'stump'
+                : r < FIELD.cover.weed + FIELD.cover.rock + FIELD.cover.stump + FIELD.cover.log ? 'log' : 'grass';
+        }
+    }
+    return yard;
+}
+
+// Older farms had beds with no place on the map: give each one a spot, and clear the yard under them
+function ensureYard(f) {
+    f.beds.forEach((b, i) => {
+        if (typeof b.x !== 'number') { const p = HOMESTEAD.oldBeds[i] || HOMESTEAD.oldBeds[0]; b.x = p.x; b.y = p.y; }
+    });
+    if (!Array.isArray(f.yard) || f.yard.length !== HOMESTEAD.h) f.yard = newYard(f.beds);
+    f.beds.forEach(b => { f.yard[b.y][b.x] = 'grass'; });
+    f.res = { wood: 0, stone: 0, fiber: 0, ...(f.res || {}) };
+    if (f.mode !== 'dig') f.mode = 'tend';
+}
+
+// How many field squares you may dig: more as your farm rank grows
+function maxFields() { return Math.min(FIELD.maxSoil, FIELD.startSoil + FIELD.soilPerRank * (farmRank() - 1)); }
 
 function homeThing(x, y) {
     const H = HOMESTEAD;
@@ -627,18 +692,22 @@ function homeThing(x, y) {
     if (H.pot.x === x && H.pot.y === y) return { kind: 'pot' };
     if (H.hive.x === x && H.hive.y === y) return { kind: 'hive' };
     if (H.pond.some(p => p.x === x && p.y === y)) return { kind: 'pond' };
-    const i = H.beds.findIndex(p => p.x === x && p.y === y);
-    if (i !== -1) return { kind: i < state.farm.beds.length ? 'bed' : i === state.farm.beds.length && i < FARM.maxBeds ? 'buybed' : 'grass', i };
+    const i = bedAt(x, y);
+    if (i !== -1) return { kind: 'bed', i };
+    if (isHomePath(x, y)) return { kind: 'path' };
+    const cover = state.farm.yard[y][x];
+    if (DEBRIS[cover]) return { kind: 'debris', cover };
     return { kind: 'grass' };
 }
 function homeWalkable(x, y) {
     if (x < 0 || y < 0 || x >= HOMESTEAD.w || y >= HOMESTEAD.h) return false;
-    return homeThing(x, y).kind === 'grass';
+    const k = homeThing(x, y).kind;
+    return k === 'grass' || k === 'path' || k === 'bed';      // you can walk on field squares, like a real farm
 }
-// Shortest walk (breadth-first search) to any square next to the target
-function homeRoute(from, target) {
-    const goal = (x, y) => Math.abs(x - target.x) + Math.abs(y - target.y) === 1 && homeWalkable(x, y)
-        || (x === target.x && y === target.y && homeWalkable(x, y));
+// Shortest walk (breadth-first search) to the target, or to a square next to it
+function homeRoute(from, target, onto = false) {
+    const goal = (x, y) => onto ? x === target.x && y === target.y
+        : (Math.abs(x - target.x) + Math.abs(y - target.y) === 1 && homeWalkable(x, y));
     if (goal(from.x, from.y)) return [];
     const prev = {}, key = (x, y) => `${x},${y}`;
     const queue = [from];
@@ -661,6 +730,13 @@ function homeRoute(from, target) {
     return null;
 }
 
+function setFarmMode(mode) {
+    state.farm.mode = mode;
+    playSound('click');
+    renderFarm();
+    farmToast(mode === 'dig' ? `⛏️ Dig mode: tap open grass to dig a field square (${state.farm.beds.length}/${maxFields()}). Tap an empty one to fill it in.` : '🧺 Tend mode: tap fields to plant, water and pick. Tap weeds, rocks and wood to clear them.');
+}
+
 function tapHome(x, y) {
     if (!homeKeeper) homeKeeper = { ...HOMESTEAD.door };
     const thing = homeThing(x, y);
@@ -668,10 +744,23 @@ function tapHome(x, y) {
         farmToast(thing.kind === 'pond' ? '🐸 A frog hops into the pond. Ribbit!' : '🏡 Home sweet home. Fern\'s old academy books line the shelves.');
         return;
     }
-    const route = homeRoute(homeKeeper, { x, y });
-    if (!route) { playSound('error'); return; }
+    const dig = state.farm.mode === 'dig';
+    if (dig && thing.kind === 'grass' && state.farm.beds.length >= maxFields()) {
+        farmToast(`🌱 That's all the fields you can look after for now (${maxFields()}). A higher farm rank lets you dig more.`);
+        playSound('error');
+        return;
+    }
+    // Walking onto open ground just moves you there; everything else, you walk up next to it
+    const onto = (thing.kind === 'grass' || thing.kind === 'path') && !dig;
+    const route = homeRoute(homeKeeper, { x, y }, onto);
+    if (!route) { playSound('error'); farmToast('🚧 You can\'t get there yet. Clear a way through!'); return; }
     clearInterval(homeWalkTimer);
-    const arrive = () => { clearInterval(homeWalkTimer); homeWalkTimer = null; setHomeWalking(false); useHomeThing(thing, x, y); };
+    const arrive = () => {
+        clearInterval(homeWalkTimer); homeWalkTimer = null; setHomeWalking(false);
+        if (x !== homeKeeper.x) homeKeeper.facing = x < homeKeeper.x ? 'left' : 'right';
+        placeHomeKeeper();
+        useHomeThing(thing, x, y);
+    };
     if (!route.length) { arrive(); return; }
     setHomeWalking(true);
     homeWalkTimer = setInterval(() => {
@@ -686,11 +775,49 @@ function tapHome(x, y) {
 }
 function setHomeWalking(on) { const k = $('hkeeper'); if (k) k.classList.toggle('walking', on); }
 
+// Clear one weed, rock, stump or log: the Keeper swings the right tool and collects what it gives
+function clearDebris(x, y) {
+    const f = state.farm, cover = f.yard[y][x], d = DEBRIS[cover];
+    if (!d) return;
+    f.yard[y][x] = 'grass';
+    f.res[d.gives] = (f.res[d.gives] || 0) + d.amount;
+    const k = $('hkeeper');
+    if (k) { k.classList.remove('swing'); void k.offsetWidth; k.classList.add('swing'); }
+    playSound('clear');
+    farmToast(`${d.tool} ${d.verb} the ${d.name}: +${d.amount} ${RESOURCES[d.gives].icon} ${RESOURCES[d.gives].name.toLowerCase()}`);
+    addFarmXp(1);
+    renderFarm();
+}
+
+function digField(x, y) {
+    const f = state.farm;
+    if (f.beds.length >= maxFields()) { farmToast(`🌱 You can look after ${maxFields()} field squares for now.`); playSound('error'); return; }
+    f.beds.push({ x, y, crop: null, watered: false, grown: 0 });
+    playSound('build');
+    farmToast(`⛏️ Dug a field square (${f.beds.length}/${maxFields()}). Switch to 🧺 Tend to plant it.`);
+    renderFarm();
+}
+function fillField(i) {
+    const f = state.farm;
+    f.beds.splice(i, 1);
+    pipSpot = null;
+    playSound('clear');
+    farmToast('🟩 Filled that square back in with grass.');
+    renderFarm();
+}
+
 // What the Keeper does on arriving
 function useHomeThing(thing, x, y) {
-    if (thing.kind === 'grass') return;
-    if (thing.kind === 'bed') { tapBed(thing.i); return; }
-    if (thing.kind === 'buybed') { buyBed(); return; }
+    const dig = state.farm.mode === 'dig';
+    if (thing.kind === 'grass' && dig) { digField(x, y); return; }
+    if (thing.kind === 'grass' || thing.kind === 'path') return;
+    if (thing.kind === 'debris') { clearDebris(x, y); return; }
+    if (thing.kind === 'bed') {
+        const i = bedAt(x, y);
+        if (dig && i !== -1 && !state.farm.beds[i].crop) { fillField(i); return; }
+        if (i !== -1) tapBed(i);
+        return;
+    }
     if (thing.kind === 'chest') { if (bagCount() < BAIT_BAG.size) fillBag(); else farmToast(`🎒 The bait bag is full: ${bagSummary()}`); return; }
     if (thing.kind === 'pot') {
         const f = state.farm;
@@ -705,12 +832,35 @@ function useHomeThing(thing, x, y) {
     }
 }
 
+// Every morning a few weeds sprout on open grass (never on fields or right by the door)
+function farmNewDay() {
+    const f = state.farm;
+    if (!f || !f.yard) return;
+    const open = [];
+    for (let y = 0; y < HOMESTEAD.h; y++) for (let x = 0; x < HOMESTEAD.w; x++) {
+        if (f.yard[y][x] === 'grass' && !homeReserved(x, y) && bedAt(x, y) === -1
+            && !(Math.abs(x - HOMESTEAD.door.x) <= 1 && Math.abs(y - HOMESTEAD.door.y) <= 1)) open.push({ x, y });
+    }
+    const dice = yardDice((state.day || 1) * 7919 + open.length);
+    for (let n = 0; n < FIELD.weedsPerDay && open.length; n++) {
+        const p = open.splice(Math.floor(dice() * open.length), 1)[0];
+        f.yard[p.y][p.x] = 'weed';
+    }
+}
+
 function placeHomeKeeper() {
     const k = $('hkeeper');
     if (!k || !homeKeeper) return;
     k.style.setProperty('--x', homeKeeper.x);
     k.style.setProperty('--y', homeKeeper.y);
     k.classList.toggle('flip', homeKeeper.facing === 'left');
+    // Keep the Keeper on screen when the farmyard is wider than the phone
+    const box = $('home-scroll');
+    if (box) {
+        const cell = HOMESTEAD.cellPx + 3;
+        const want = homeKeeper.x * cell + cell / 2 - box.clientWidth / 2;
+        if (Math.abs(box.scrollLeft - want) > box.clientWidth * 0.3) box.scrollTo({ left: want, behavior: 'smooth' });
+    }
 }
 
 function homeMapHtml() {
@@ -720,15 +870,16 @@ function homeMapHtml() {
     for (let y = 0; y < H.h; y++) for (let x = 0; x < H.w; x++) {
         const t = homeThing(x, y);
         let cls = 'hcell', inner = '';
-        if (t.kind === 'cottage') { cls += ' h-cottage'; if (x === 0 && y === 0) inner = `<span class="h-big">${art('cottage')}</span>`; }
+        if (t.kind === 'cottage') { cls += ' h-cottage'; if (x === H.cottage[0].x && y === H.cottage[0].y) inner = `<span class="h-big">${art('cottage')}</span>`; }
         else if (t.kind === 'chest') { cls += ' h-thing'; inner = '<span class="h-emoji">🎒</span>' + (bagCount() ? `<span class="bed-badge">${bagCount()}</span>` : ''); }
         else if (t.kind === 'pot') { cls += ' h-thing' + (f.pot ? '' : ' ghost'); inner = art('cookpot') + (f.cooking ? '<span class="bed-badge">🔥</span>' : ''); }
         else if (t.kind === 'hive') { cls += ' h-thing' + (f.hive ? '' : ' ghost'); inner = art('beehive'); }
         else if (t.kind === 'pond') cls += ' h-pond';
-        else if (t.kind === 'buybed') { cls += ' h-buy'; inner = `＋<small>$${FARM.bedPrice(f.beds.length)}</small>`; }
+        else if (t.kind === 'path') cls += ' h-path';
+        else if (t.kind === 'debris') { cls += ` h-debris`; inner = art(DEBRIS[t.cover].art); }
         else if (t.kind === 'bed') {
             const b = f.beds[t.i], st = bedStage(b), c = b.crop && CROPS[b.crop];
-            cls += ' bed h-bed' + (b.crop && !b.watered ? ' dry' : '') + (st === 4 && !c.bloom ? ' ripe' : '');
+            cls += ' bed h-bed' + (b.crop && !b.watered ? ' dry' : '') + (b.crop && b.watered ? ' wet' : '') + (st === 4 && !c.bloom ? ' ripe' : '');
             if (st === 1) inner = '<i class="seeds"></i>';
             if (st === 2) inner = `<span class="plant small">${art('sprout')}</span>`;
             if (st === 3) inner = `<span class="plant">${art('sprout')}</span>`;
@@ -737,14 +888,28 @@ function homeMapHtml() {
             else if (st === 4) inner += `<span class="bed-badge">${c.bloom ? '🐝' : '🧺'}</span>`;
             const pct = c ? Math.min(100, Math.round(100 * b.grown / c.grow)) : 0;
             if (c && b.watered && st < 4) inner += `<span class="bed-bar"><i style="width:${pct}%"></i></span>`;
-        } else if (y === 2 || y === 4 || y === 6) cls += ' h-path';
-        cells += `<button class="${cls}" onclick="tapHome(${x},${y})" aria-label="${t.kind === 'bed' ? 'Garden bed ' + (t.i + 1) : t.kind}">${inner}</button>`;
+        } else if (f.mode === 'dig' && f.beds.length < maxFields()) cls += ' h-diggable';
+        const label = t.kind === 'bed' ? 'Field square' : t.kind === 'debris' ? DEBRIS[t.cover].name : t.kind;
+        cells += `<button class="${cls}" onclick="tapHome(${x},${y})" aria-label="${label}">${inner}</button>`;
     }
-    const pipAt = f.pip && pipSpot !== null && H.beds[pipSpot] ? { x: H.beds[pipSpot].x, y: H.beds[pipSpot].y + 1 } : (f.pip ? { x: 7, y: 2 } : null);
-    return `<div class="home-map" style="--w:${H.w};--h:${H.h}">${cells}
+    const pb = f.pip && pipSpot !== null && f.beds[pipSpot];
+    const pipAt = pb ? { x: pb.x, y: Math.min(H.h - 1, pb.y + 1) } : (f.pip ? { x: H.door.x + 2, y: H.door.y } : null);
+    return `<div class="home-scroll" id="home-scroll"><div class="home-map" style="--w:${H.w};--h:${H.h};--cell:${H.cellPx}px">${cells}
         <div class="hsprite" id="hkeeper" style="--x:${homeKeeper.x};--y:${homeKeeper.y}">${art('keeper')}</div>
         ${pipAt ? `<div class="hsprite pip" style="--x:${pipAt.x};--y:${pipAt.y}">${art('pip')}</div>` : ''}
-    </div>`;
+    </div></div>`;
+}
+
+// The wood / stone / fiber you've gathered, and the Tend / Dig switch
+function farmToolsHtml() {
+    const f = state.farm;
+    const res = Object.entries(RESOURCES).map(([k, r]) => `<span class="res-chip" title="${r.name}">${r.icon} <b>${f.res[k] || 0}</b> ${r.name}</span>`).join('');
+    return `<div class="farm-tools">
+        <div class="res-row">${res}</div>
+        <div class="mode-row">
+            <button class="mode-btn ${f.mode !== 'dig' ? 'on' : ''}" onclick="setFarmMode('tend')">🧺 Tend</button>
+            <button class="mode-btn ${f.mode === 'dig' ? 'on' : ''}" onclick="setFarmMode('dig')">⛏️ Dig fields <small>${f.beds.length}/${maxFields()}</small></button>
+        </div></div>`;
 }
 
 /* =========================================================================

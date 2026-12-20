@@ -1966,7 +1966,8 @@ body.dev-on .exp-dev { display: flex; }
     background: radial-gradient(ellipse at 15% 110%, #7fb069 0 32%, transparent 33%), radial-gradient(ellipse at 90% 112%, #6a9c57 0 36%, transparent 37%), linear-gradient(180deg, #9fd3e8 0%, #cfe8c4 42%, #a8cf8e 100%);
 }
 #farm.show { display: flex; }
-.farm-card { animation: none; }
+#farm-body { width: 100%; max-width: 430px; min-width: 0; }
+.farm-card { animation: none; width: 100%; min-width: 0; box-sizing: border-box; }
 .farm-card h2 { margin: 0 0 2px; }
 .farm-close { position: absolute; right: 12px; top: 12px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--parchment-edge); background: #fff; font-size: 16px; cursor: pointer; }
 .farm-intro { font-size: 13px; color: var(--muted); }
@@ -2005,8 +2006,9 @@ body.dev-on .exp-dev { display: flex; }
 .mini-btn:disabled { opacity: 0.4; cursor: default; }
 /* ----- The Homestead map ----- */
 .farm-hint { font-weight: 600; color: var(--muted); font-size: 11px; margin-left: 4px; }
+.home-scroll { overflow-x: auto; overflow-y: hidden; border-radius: 16px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .home-map {
-    position: relative; display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); gap: 3px; padding: 6px; border-radius: 16px; container-type: inline-size;
+    position: relative; display: grid; grid-template-columns: repeat(var(--w), var(--cell)); gap: 3px; padding: 6px; border-radius: 16px; width: max-content;
     background: radial-gradient(circle at 20% 30%, #9ccf78, #7fb85e 70%); border: 3px solid #5f8f45; box-shadow: inset 0 2px 8px rgba(0,0,0,0.15);
 }
 .hcell { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; font: inherit; color: var(--ink); }
@@ -2031,7 +2033,6 @@ body.dev-on .exp-dev { display: flex; }
 .hcell > .bed-badge { position: absolute; right: 1px; top: 1px; font-size: 10px; background: #fff; border-radius: 8px; padding: 0 3px; font-weight: 800; }
 .hsprite {
     /* 100cqw = the farmyard's inner width (it's a size container), so one square = that minus the gaps, / 9 */
-    --cell: calc((100cqw - (var(--w) - 1) * 3px) / var(--w));
     position: absolute; z-index: 3; pointer-events: none;
     width: var(--cell); aspect-ratio: 1;
     left: calc(6px + var(--x) * (var(--cell) + 3px));
@@ -2247,3 +2248,22 @@ button.exp-dest.meadow b { color: #24461a; }
 .desert.meadow .dcell.d-oasis { background: radial-gradient(circle at 50% 60%, #a8e0ef, #8fcf7a 75%); }
 .desert.meadow .dcell.fog.fog { background: radial-gradient(circle at 50% 45%, #5f8a52, #4a7240); }
 .enc-scene.meadow { background: radial-gradient(ellipse at 50% 118%, #7cc46a 0 45%, transparent 46%), linear-gradient(180deg, #bfe6f5, #9fd6a0); }
+
+/* ----- The cozy farmyard (v2.16.0) ----- */
+.hcell.h-debris .art { width: 86%; height: 86%; filter: drop-shadow(1px 2px 1px rgba(0,0,0,0.25)); }
+.hcell.h-path { background: linear-gradient(180deg, rgba(233,205,150,0.85), rgba(214,182,124,0.85)); border-radius: 6px; }
+.hcell.h-bed { background: repeating-linear-gradient(180deg, #a87a4c 0 6px, #96693e 6px 8px); }
+.hcell.h-bed.dry { background: repeating-linear-gradient(180deg, #b58a5e 0 6px, #a67b50 6px 8px); }
+.hcell.h-bed.wet { background: repeating-linear-gradient(180deg, #6e4423 0 6px, #5e381b 6px 8px); }
+.hcell.h-diggable { box-shadow: inset 0 0 0 2px rgba(255,255,255,0.55); border-radius: 6px; }
+.hcell.h-diggable:active { background: rgba(150, 105, 62, 0.4); }
+.farm-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 8px; }
+.res-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.res-chip { background: #fff; border: 2px solid var(--parchment-edge); border-radius: 999px; padding: 3px 9px; font-size: 12px; color: var(--muted); }
+.res-chip b { color: var(--ink); font-size: 13px; }
+.mode-row { display: flex; gap: 6px; }
+.mode-btn { border: 2px solid var(--parchment-edge); background: #fff; border-radius: 12px; padding: 6px 10px; font: 700 13px/1.1 system-ui, sans-serif; color: var(--ink); cursor: pointer; }
+.mode-btn small { font-weight: 600; color: var(--muted); }
+.mode-btn.on { background: #ffe9a8; border-color: #e0a73a; box-shadow: 0 2px 0 #c98a1e; }
+.hsprite.swing .art { animation: swingTool .35s ease-in-out; }
+@keyframes swingTool { 0% { rotate: 0deg; } 40% { rotate: -18deg; } 70% { rotate: 12deg; } 100% { rotate: 0deg; } }

@@ -471,6 +471,7 @@ function advanceDay() {
     playSound('coin');
     logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep.toLocaleString()}.`);
     checkSeasonChange();
+    farmNewDay();          // a few weeds sprout on the farmyard
     tryBreeding();
     updateUI();
     saveGame(false);
@@ -1090,6 +1091,8 @@ function loadGame() {
     state.caughtSpecies = new Set(data.caughtSpecies || []);
     // Older saves didn't count catches: every species you'd caught counts as 1
     state.farm = data.farm ? { ...newFarm(), ...data.farm } : newFarm();
+    if (data.farm && !data.farm.yard) state.farm.yard = null;     // an older farm: lay out a fresh farmyard around its beds
+    ensureYard(state.farm);
     state.farm.pantry = { ...newFarm().pantry, ...state.farm.pantry };   // any crop added later starts at 0
     state.farm.xp = state.farm.xp || 0;                                    // farm rank arrived in v2.9.3
     state.farm.quality = state.farm.quality || { fine: {}, prize: {} };
