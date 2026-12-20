@@ -176,8 +176,19 @@ const FX = {
 
 /* Draws ONE frame of one creature as SVG markup (in the 64 x 64 grid,
    with room around it for jumps and effects). */
-function drawFrame(key, poseName, frameIndex) {
-    const rig = RIGS[key];
+// The 4 directions, in the order they sit on the sheet. "right" is the side view mirrored.
+const DIRS = [
+    { name: 'Down',  view: 'front' },
+    { name: 'Left',  view: 'side' },
+    { name: 'Right', view: 'side', mirror: true },
+    { name: 'Up',    view: 'back' },
+];
+
+function drawFrame(key, poseName, frameIndex, dirName = 'Left') {
+    const dir = DIRS.find(d => d.name === dirName);
+    const base = RIGS[key];
+    // pick the drawing for this direction (creatures without extra views just use their one drawing)
+    const rig = { ...base, ...((base.views && base.views[dir.view]) || {}) };
     const f = rig.poses[poseName][frameIndex];
     const parts = f.parts || {};
     const body = f.body || {};
@@ -211,7 +222,8 @@ function drawFrame(key, poseName, frameIndex) {
     const inner = rig.parts.filter(p => !p.parent).map(drawPart).join('');
     out += `<g transform="${toTransform(body, rig.feet)}">${inner}</g>`;
     out += fxFront.join('');
-    return out;
+    // facing right = flip the whole picture like a mirror around the middle (x = 32)
+    return dir.mirror ? `<g transform="translate(64 0) scale(-1 1)">${out}</g>` : out;
 }
 
 // Extra colors the realistic sprites use (soft light-on-top shading), added to the page once.
@@ -235,4 +247,4 @@ const ROWS = (key) => ['Idle', 'Walk', 'Run', RIGS[key].special];
 // How fast each row plays (frames per second) when used in the game.
 const ROW_FPS = { Idle: 4, Walk: 8, Run: 12, Special: 8 };
 
-if (typeof module !== 'undefined') module.exports = { RIGS, RIG_DEFS, drawFrame, ROWS, ROW_FPS };
+if (typeof module !== 'undefined') module.exports = { RIGS, RIG_DEFS, DIRS, drawFrame, ROWS, ROW_FPS };

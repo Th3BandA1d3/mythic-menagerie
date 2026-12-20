@@ -1,9 +1,9 @@
 /* Turns the sprite rigs into picture files.
    Run from the repo folder:   node sprites/export-sprites.js gnome,jackalope [outDir]
    Makes, for each creature:
-     sprites/sheets/<key>.png         clean 512 x 512 sheet for the game (4 x 4 frames, 128 px each)
+     sprites/sheets/<key>.png         clean sheet for the game: 512 x 2048, 4 frames across x 16 rows (4 moves x 4 directions), 128 px each
      <outDir>/<key>-poster.png        a labeled poster like Trevor's reference
-   and <outDir>/preview.gif           a short animation of all the creatures you listed.
+   and <outDir>/preview.gif (or the name you give 3rd)          a short animation of all the creatures you listed.
    Needs: Playwright (already on this computer) and ffmpeg (for the GIF). */
 const { chromium } = require('playwright');
 const http = require('http');
@@ -36,14 +36,14 @@ const server = http.createServer((req, res) => {
     for (const key of keys) {
         await page.locator('#poster-' + key).screenshot({ path: path.join(outDir, `${key}-poster.png`) });
         // the game sheet is taken at normal size (1x) on its own page, so it comes out exactly 512 x 512
-        const p1 = await browser.newPage({ viewport: { width: 512, height: 512 }, deviceScaleFactor: 1 });
+        const p1 = await browser.newPage({ viewport: { width: 512, height: 2048 }, deviceScaleFactor: 1 });
         await p1.goto(base);
         await p1.waitForFunction(() => window.ready);
         await p1.evaluate((k) => {
             document.body.style.background = 'transparent';
-            document.getElementById('posters').remove();
+            document.querySelectorAll('#posters, h1, p.note').forEach(el => el.remove());
             const d = document.createElement('div');
-            d.id = 'sheet'; d.style.cssText = 'position:fixed;left:0;top:0;width:512px;height:512px';
+            d.id = 'sheet'; d.style.cssText = 'position:fixed;left:0;top:0;width:512px;height:2048px';
             d.innerHTML = window.sheetSVG(k);
             document.body.appendChild(d);
         }, key);
@@ -52,7 +52,7 @@ const server = http.createServer((req, res) => {
     }
 
     // 2) GIF: record 2 seconds at 24 frames per second, then let ffmpeg glue the pictures together
-    const g = await browser.newPage({ viewport: { width: 1200, height: 600 }, deviceScaleFactor: 1 });
+    const g = await browser.newPage({ viewport: { width: 1400, height: 800 }, deviceScaleFactor: 1 });
     await g.goto(base + '&gif');
     await g.waitForFunction(() => window.ready);
     await g.evaluate(() => document.fonts.ready);
@@ -67,6 +67,6 @@ const server = http.createServer((req, res) => {
     server.close();
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '24', '-i', path.join(tmp, 'f%03d.png'),
         '-vf', 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none', '-loop', '0',
-        path.join(outDir, 'preview.gif')]);
+        path.join(outDir, process.argv[4] || 'preview.gif')]);
     console.log('done ->', outDir);
 })();
