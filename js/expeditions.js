@@ -155,7 +155,7 @@ function renderPacking() {
                 ${nextRankPrize()}</div>
             <div class="exp-time">${WILD_TIMES[wildTime()].icon} <b>${WILD_TIMES[wildTime()].name}</b> in the Wildlands. ${WILD_TIMES[wildTime()].note}</div>
             <h3>Where to?</h3>
-            ${Object.entries(DESTINATIONS).map(([key, dd]) => {
+            ${Object.entries(DESTINATIONS).sort((a, b) => a[1].rank - b[1].rank).map(([key, dd]) => {
                 const locked = explorerRank() < dd.rank;
                 const chosen = packing.dest === key;
                 return `<button class="exp-dest ${dd.theme || ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseDest('${key}')">
@@ -201,7 +201,7 @@ function companionPicker() {
     const list = companionChoices();
     if (!list.length) {
         return `<div class="pack-row team"><span class="pic">🐾</span>
-            <div><b>Companion</b><small>One of your creatures can come along and help calm wild ones. Gnomes, Jackalopes, Fairies, Unicorns, Yetis, Frostlings, Cinder Beetles and Shellsprites can. Fierce creatures need one. For now, it's just you.</small></div><span></span></div>`;
+            <div><b>Companion</b><small>One of your creatures can come along and help calm wild ones. Gnomes, Jackalopes, Fairies, Unicorns, Yetis, Frostlings, Cinder Beetles, Shellsprites and Hobs can. Fierce creatures need one. For now, it's just you.</small></div><span></span></div>`;
     }
     if (packing.companion && !list.some(c => c.id === packing.companion)) packing.companion = null;
     const rows = list.slice(0, 8).map(c => {
