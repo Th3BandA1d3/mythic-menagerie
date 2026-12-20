@@ -130,6 +130,7 @@ let state = {
     areas: { greenhollow: 'cleared' },   // park areas you own (see js/areas.js)
     stardust: 0,                    // ✨ found while clearing land
     events: { criticDay: null, reviews: [], buzzUntil: 0 },   // 📰 park events (see js/events.js)
+    finds: { bones: 0, skeleton: false, starbloom: false, orb: 0, title: 0 },   // ✨ hidden finds (see js/finds.js)
     tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
     unlockLog: {},     // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
     journal: { seen: {}, friends: {}, loop: {}, study: {} },  // the field journal (see js/journal.js)
@@ -244,6 +245,7 @@ function init() {
 
     // Try to load a saved park. If there isn't one, set up a fresh starter park.
     const loaded = loadGame();
+    refreshFindTools();          // the Thunderjaw button unlocks once all 6 bones are home
     if (!loaded) {
         // Starter gate & a short path so the player sees how guests enter
         state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x].type = 'entrance';
@@ -366,8 +368,10 @@ function buildToolbar() {
     addSeparator();
     [...SHOP_TYPES, ...DECOR_TYPES, ...DRESSING_TYPES].forEach(id => {        // shops, decorations, then pen props
         const t = TOOLS[id];
-        addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
+        const btn = addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost.toLocaleString()}`, cost: t.cost });
+        if (id === 'thunderjaw') btn.insertAdjacentHTML('beforeend', `<span class="lock-tag">${art('lock')}</span>`);
     });
+    refreshFindTools();
     addSeparator();
     addButton({ id: 'clear', icon: art('clear'), name: 'Clear', price: 'Refund', cost: 0, extra: 'danger' });
     addSeparator();
@@ -990,6 +994,7 @@ function saveGame(manual = false) {
         areas: state.areas,
         stardust: state.stardust,
         events: state.events,
+        finds: state.finds,
         parkOpen: state.parkOpen,
         keeper: keeperSaveData(),
         caughtSpecies: [...state.caughtSpecies],
@@ -1221,6 +1226,7 @@ function loadGame() {
     updateJournal(j ? state.day : 0, true);
     state.baitBag = { carrot: 0, honey: 0, ...(data.baitBag || {}) };
     state.events = data.events && typeof data.events === 'object' ? { ...newEvents(), ...data.events } : newEvents();
+    state.finds = data.finds && typeof data.finds === 'object' ? { ...newFinds(), ...data.finds } : newFinds();
 
     // Make sure new things never reuse an old id
     const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));

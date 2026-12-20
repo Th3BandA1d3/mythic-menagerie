@@ -19,6 +19,11 @@ function setTool(tool) {
         playSound('error');
         return;
     }
+    if (tool === 'thunderjaw' && finds().bones < FINDS.bonesNeeded) {
+        logMessage(thunderjawBlocked());
+        playSound('error');
+        return;
+    }
     if (tool === 'worker') checkWorkerUnlock();     // in case the rule is already met (see init)
     if (tool === 'worker' && !state.workerUnlocked) {
         logMessage(`🔒 Robots: ${robotGoalsMissing(true).join(' & ')}`);
@@ -296,6 +301,10 @@ function handleTileInteract(x, y, opts = {}) {
             return;
         }
 
+        if (tool === 'thunderjaw' && thunderjawBlocked()) {
+            if (!dragging) { logMessage(thunderjawBlocked()); playSound('error'); }
+            return;
+        }
         if (state.money < cost) {
             logMessage(`💸 Need $${cost} to build ${TOOLS[tool].name}!`);
             spawnFloatingText(x, y, `Need $${cost}`, '#ef4444');
@@ -329,6 +338,7 @@ function handleTileInteract(x, y, opts = {}) {
             : '🥚 Incubator built! When a pen lays a rare captive-bred egg, the Keeper brings it here to keep warm.');
         if (tool === 'pengate') logMessage('🚪 Gate built! Robots can now walk in and out of this pen. Creatures stay inside.');
         if (DRESSING_TYPES.includes(tool) && !dragging) logMessage(dressingMessage(tool, x, y));
+        if (tool === 'thunderjaw') builtThunderjaw();
         if (SHOPS[tool] && !dragging) {
             const nextToPath = getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'path');
             logMessage(!nextToPath ? `${TOOLS[tool].icon} Built! Guests only shop at a ${TOOLS[tool].name.toLowerCase()} right next to a path.`
@@ -1737,6 +1747,7 @@ function pickUpLitter(x, y, who) {
     tile.litter = 0;
     renderTile(x, y);
     spawnFloatingText(x, y, who === 'robot' ? '🤖🗑️ Tidied!' : '🗑️ Tidied!', '#0ea5e9');
+    litterStardust(x, y);         // ✨ about 1 pile in 50 sparkles
     if (who === 'player') playSound('build');
 }
 

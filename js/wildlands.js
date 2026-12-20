@@ -420,7 +420,8 @@ function stepEvents(c) {
     }
     if (c.treasure) {
         d.found[c.treasure]++;
-        setHint(c.treasure === 'fossil' ? d.D.words.fossil : d.D.words.treasure);
+        setHint(c.treasure === 'bone' ? '🦴 An ancient bone, as big as your arm! Something enormous lived here long ago.'
+            : c.treasure === 'fossil' ? d.D.words.fossil : d.D.words.treasure);
         c.treasure = null;
         playSound('coin');
         return true;

@@ -31,7 +31,9 @@ function newFarm() {
         beds: HOMESTEAD.oldBeds.slice(0, FARM.startBeds).map(p => ({ x: p.x, y: p.y, crop: null, watered: false, grown: 0 })),
         yard: newYard(HOMESTEAD.oldBeds.slice(0, FARM.startBeds)),   // what covers each farmyard square (see THE HOMESTEAD MAP)
         res: { wood: 0, stone: 0, fiber: 0 },   // gathered by clearing the farmyard
-        mode: 'tend',                           // 'tend' or 'dig'
+        mode: 'tend',                           // 'tend', 'dig' or 'build'
+        built: {},                              // things built in the farmyard, keyed "x,y" (🔨 Build mode)
+        craft: 'stonepath',                     // what Build mode places
         pantry: { carrot: 0, berry: 0, melon: 0, honey: 0, soy: 0, savoryBites: 0, oats: 0, frostroot: 0 },
         seed: 'carrot',
         pip: false,
@@ -558,6 +560,7 @@ function farmToast(text) {
 function openFarm() {
     if (menuOpen || expeditionOpen) return;
     farmOpen = true;
+    ensureYard(state.farm);       // fill in anything a brand-new or older farm is missing
     renderFarm();
     $('farm').classList.add('show');
     playSound('build');
@@ -603,6 +606,7 @@ function renderFarm() {
             ${bagCard()}
             ${hiveCard()}
             ${potCard()}
+            ${shelfHtml()}
             <div class="pip-card ${f.pip ? 'hired' : ''}">
                 <span class="pic">${art('pip')}</span>
                 <div><b>Pip the farmhand</b><small>${f.pip ? `Hired · waters, harvests and replants · $${FARM.pipWage}/day` : `Waters, harvests and replants for you · $${FARM.pipHireCost} to hire, then $${FARM.pipWage}/day`}</small></div>
@@ -770,8 +774,11 @@ function setFarmMode(mode) {
 
 /* ----- Building in the farmyard -----
    Everything is paid for with what you cleared: wood, stone and fiber. */
-function costText(cost) { return Object.entries(cost).map(([k, n]) => `${n} ${RESOURCES[k].icon}`).join(' '); }
-function canAfford(cost) { return Object.entries(cost).every(([k, n]) => (state.farm.res[k] || 0) >= n); }
+// Costs are paid in wood, stone and fiber, or ✨ stardust (kept with the park, in state.stardust)
+function haveRes(k) { return k === 'stardust' ? (state.stardust || 0) : (state.farm.res[k] || 0); }
+function addRes(k, n) { if (k === 'stardust') state.stardust = (state.stardust || 0) + n; else state.farm.res[k] = (state.farm.res[k] || 0) + n; }
+function costText(cost) { return Object.entries(cost).map(([k, n]) => `${n} ${k === 'stardust' ? '✨' : RESOURCES[k].icon}`).join(' '); }
+function canAfford(cost) { return Object.entries(cost).every(([k, n]) => haveRes(k) >= n); }
 function chooseCraft(key) {
     state.farm.craft = key;
     playSound('click');
@@ -786,7 +793,8 @@ function buildHere(x, y) {
         farmToast(`🪓 Not enough yet: a ${c.name.toLowerCase()} needs ${costText(c.cost)}. Clear more weeds, rocks and wood!`);
         return;
     }
-    Object.entries(c.cost).forEach(([k, n]) => { f.res[k] -= n; });
+    Object.entries(c.cost).forEach(([k, n]) => addRes(k, -n));
+    if (key === 'starbloom' && !finds().starbloom) { finds().starbloom = true; checkFindsTitle(); }
     f.built[`${x},${y}`] = key === 'tree' ? { k: key, age: 0, fruit: 0 } : { k: key };
     const k = $('hkeeper');
     if (k) { k.classList.remove('swing'); void k.offsetWidth; k.classList.add('swing'); }
@@ -800,7 +808,7 @@ function pickUpBuilt(x, y) {
     if (!b) return;
     const c = CRAFTS[b.k];
     delete f.built[`${x},${y}`];
-    Object.entries(c.cost).forEach(([k, n]) => { f.res[k] = (f.res[k] || 0) + n; });
+    Object.entries(c.cost).forEach(([k, n]) => addRes(k, n));
     playSound('clear');
     farmToast(`↩️ Picked up the ${c.name.toLowerCase()}: ${costText(c.cost)} back.`);
     renderFarm();
@@ -822,6 +830,7 @@ function useBuilt(b, x, y) {
         return;
     }
     if (b.k === 'scarecrow') { farmToast(`🧑‍🌾 The scarecrow keeps watch. ${c.tip}`); return; }
+    if (b.k === 'starbloom') { farmToast(`🌟 The Starbloom hums with soft light. ${c.tip}`); return; }
     if (b.k === 'fence') { farmToast('🪵 A sturdy fence. Switch to 🔨 Build to move it.'); return; }
 }
 // Is this field square near a scarecrow / near water?
@@ -839,7 +848,9 @@ function nearWater(x, y) {
     return HOMESTEAD.pond.some(p => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= r) || nearBuilt(x, y, 'pond', r);
 }
 function scarecrowBoost(b) {
-    return state.farm.built && typeof b.x === 'number' && nearBuilt(b.x, b.y, 'scarecrow', FARM_BUILD.scarecrowRange) ? FARM_BUILD.scarecrowBoost : 1;
+    if (!state.farm.built || typeof b.x !== 'number') return 1;
+    return (nearBuilt(b.x, b.y, 'scarecrow', FARM_BUILD.scarecrowRange) ? FARM_BUILD.scarecrowBoost : 1)
+        * (nearBuilt(b.x, b.y, 'starbloom', FINDS.starbloomRange) ? FINDS.starbloomBoost : 1);      // 🌟 a Starbloom helps too
 }
 
 function tapHome(x, y) {
@@ -891,6 +902,7 @@ function clearDebris(x, y) {
     if (k) { k.classList.remove('swing'); void k.offsetWidth; k.classList.add('swing'); }
     playSound('clear');
     farmToast(`${d.tool} ${d.verb} the ${d.name}: +${d.amount} ${RESOURCES[d.gives].icon} ${RESOURCES[d.gives].name.toLowerCase()}`);
+    maybeFindOrb();          // 🔮 something old might be buried here...
     addFarmXp(1);
     renderFarm();
 }
