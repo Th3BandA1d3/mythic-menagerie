@@ -177,7 +177,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.12.0';
+const GAME_VERSION = 'v2.12.1';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -218,6 +218,11 @@ const CREATURES = [
       biome: 'woods', tier: 'early', favoriteBait: 'honey', activeAt: 'any', companionSkill: null, lore: 'Fern says: if you trip over a mushroom that says "oof", say sorry.' },
     { name: 'Wisp', cost: 1300, emoji: '✨', art: 'wisp', egg: ['#d9fff6', '#3fbfb0'], appeal: 26, upkeep: 350, minPen: 6, habitat: 'forest', unlock: { caught: 'Wisp', count: CATCHES_TO_BUY }, hatch: 14, strong: false,
       biome: 'woods', tier: 'early', favoriteBait: 'honey', activeAt: 'dusk', companionSkill: null, lore: 'Fern says: wisps only come out at dusk. Follow the light, but never too fast.' },
+    // Mid creatures (v2.12.1): Explorer rank 4, and rarer than the zone's own species
+    { name: 'Mirage Fox', cost: 2600, emoji: '🦊', art: 'miragefox', egg: ['#f8d9a8', '#c9b3ff'], appeal: 45, upkeep: 600, minPen: 8, habitat: 'sand', unlock: { caught: 'Mirage Fox', count: CATCHES_TO_BUY }, hatch: 20, strong: false, diet: 'meat',
+      biome: 'dunes', tier: 'mid', favoriteBait: 'savoryBites', activeAt: 'dusk', companionSkill: null, lore: 'Fern says: if you see two foxes, look again. One of them is its tail.' },
+    { name: 'Dryad', cost: 3200, emoji: '🌳', art: 'dryad', egg: ['#e4f0c0', '#5fb84a'], appeal: 55, upkeep: 700, minPen: 10, habitat: 'forest', unlock: { caught: 'Dryad', count: CATCHES_TO_BUY }, hatch: 22, strong: false,
+      biome: 'woods', tier: 'mid', favoriteBait: 'honey', activeAt: 'day', companionSkill: null, lore: 'Fern says: a dryad remembers every tree you ever planted. Plant a few.' },
     { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 845, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true,
       biome: 'meadow', tier: 'mid', favoriteBait: 'oats', activeAt: 'day', companionSkill: 'soothingGlow', lore: 'Fern says: proud as a queen. Give it room, or it will make its own.' },
     // New-land creatures
@@ -552,6 +557,42 @@ const WILD_SPECIES = {
             curious:  { icon: '❓', text: '<b>Cap tilted.</b> It\'s curious about you.' },
             sniffing: { icon: '👃', text: '<b>Sniff sniff.</b> It can smell your honey!' },
             nervous:  { icon: '💢', text: '<b>Shivering.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Mirage Fox': {
+        dest: 'dunes', rank: 4, weight: 1,
+        names: ['Haze', 'Shimmer', 'Dune', 'Saffron', 'Ghost', 'Ochre', 'Flicker', 'Sirocco', 'Amber', 'Riddle'],
+        variant: { wild: 'Desert', rare: 'Twilight' },
+        nerveStart: 40, humChance: 0.8,
+        hum: 'Its big ears turn to catch every note', flee: 'shimmers and vanishes, then reappears farther off',
+        words: {
+            start: '🐾 Small, neat paw prints... and sometimes two sets that don\'t quite match. A Mirage Fox is about.',
+            spot: '👀 Is that a fox, or the heat haze? It\'s a Mirage Fox! Walk up next to it.',
+            asleep: '💤 It\'s curled up with its shimmering tail over its nose.',
+            appear: 'A sandy fox watches you with clever golden eyes. Its tail tip wavers like a mirage...'
+        },
+        moods: {
+            curious:  { icon: '👂', text: '<b>Ears forward.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Nose up.</b> It smells your carrots, and it\'s thinking about it.' },
+            nervous:  { icon: '💢', text: '<b>Tail flicking.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Dryad': {
+        dest: 'woods', rank: 4, weight: 1,
+        names: ['Hazel', 'Rowan', 'Aspen', 'Laurel', 'Myrtle', 'Ivy', 'Linden', 'Fern', 'Alder', 'Birch'],
+        variant: { wild: 'Grove', rare: 'Blossom' },
+        nerveStart: 30, humChance: 1.1,
+        hum: 'Its leaves rustle along with your tune', flee: 'steps back into a tree trunk',
+        words: {
+            start: '✨ Flowers are blooming in a line between the trees, as if someone walked by. Follow them.',
+            spot: '👀 One of those trees just smiled... a Dryad! Walk up next to it.',
+            asleep: '💤 It\'s standing very still, pretending to be a sapling.',
+            appear: 'A small figure with leafy hair steps out from behind an oak and tilts its head...'
+        },
+        moods: {
+            curious:  { icon: '🌿', text: '<b>Leaves perked up.</b> It\'s curious about you.' },
+            sniffing: { icon: '🍯', text: '<b>Leaning closer.</b> It would like your honey.' },
+            nervous:  { icon: '🍂', text: '<b>Dropping leaves.</b> It\'s nervous. Don\'t rush it.' }
         }
     },
     'Wisp': {
