@@ -125,6 +125,17 @@ const SHOPS = {
     farmstand: { chance: 0.40, markup: 1.5, note: '🧺', sells: ['berry', 'carrot', 'melon', 'oats', 'honey', 'frostroot', 'soy'] }
 };
 const SHOP_TYPES = ['snackcart', 'souvenir', 'farmstand'];
+// 🧰 Build menu groups. Each one gets an icon on the left side of the map;
+// tapping it shows only that group's tools in the bottom bar (tap it again to tuck the bar away).
+// tools: 'creatures' means "every creature in CREATURES". Clear isn't in a group: it has its own side button.
+const TOOL_GROUPS = [
+    { id: 'pens',      name: 'Paths & pens', art: 'fence',     tools: ['path', 'fence', 'pengate', 'pond', 'food', 'meat'] },
+    { id: 'creatures', name: 'Creatures',    art: 'jackalope', tools: 'creatures' },
+    { id: 'guests',    name: 'Guest stops',  art: 'snackcart', tools: ['restroom', ...SHOP_TYPES] },
+    { id: 'decor',     name: 'Decorations',  art: 'flowerbed', tools: DECOR_TYPES },
+    { id: 'props',     name: 'Pen props',    art: 'log',       tools: DRESSING_TYPES },
+    { id: 'care',      name: 'Care',         art: 'incubator', tools: ['incubator', 'worker'] }
+];
 // Compost: every few trough refills (pen chores) make 1 compost. Planting uses 1 automatically: that crop grows faster.
 const COMPOST = { refillsPer: 3, growBoost: 1.25 };
 // Anything that sits on a square and blocks walking: shops, decorations and pen props
@@ -266,7 +277,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.25.0';
+const GAME_VERSION = 'v2.26.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
