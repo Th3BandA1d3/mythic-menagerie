@@ -222,7 +222,13 @@ function drawFrame(key, poseName, frameIndex, dirName = 'Left') {
         return `<g transform="${toTransform(t, p.pivot)}"${fade}>${g}</g>`;
     };
     const inner = rig.parts.filter(p => !p.parent).map(drawPart).join('');
-    out += `<g transform="${toTransform(body, rig.feet)}"${body.o !== undefined ? ` opacity="${body.o}"` : ''}>${inner}</g>`;
+    // a view can be drawn bigger or smaller (scale) around its feet, e.g. low lizards
+    // and moved down (drop) so its feet sit on the ground line
+    const sized = (rig.scale || rig.drop) ? `<g transform="${toTransform({ dy: rig.drop || 0, sx: rig.scale || 1, sy: rig.scale || 1 }, rig.feet)}">${inner}</g>` : inner;
+    const creature = `<g transform="${toTransform(body, rig.feet)}"${body.o !== undefined ? ` opacity="${body.o}"` : ''}>${sized}</g>`;
+    out += creature;
+    // echo = see-through copies of the creature beside it (afterimages), e.g. the Mirage Fox
+    (f.echo || []).forEach(e => { out += `<g transform="translate(${e.dx || 0} ${e.dy || 0})" opacity="${e.o ?? 0.35}">${creature}</g>`; });
     out += fxFront.join('');
     // facing right = flip the whole picture like a mirror around the middle (x = 32)
     return dir.mirror ? `<g transform="translate(64 0) scale(-1 1)">${out}</g>` : out;
