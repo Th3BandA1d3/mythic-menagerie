@@ -262,8 +262,8 @@ function renderExplore() {
 function refreshExplore() {
     const d = exp;
     if (!d || d.phase !== 'explore' || !$('desert')) return;
-    $('exp-water').querySelector('b').textContent = d.water;
-    $('exp-water').classList.toggle('low', d.water <= 3);
+    $('exp-water').querySelector('b').textContent = d.freeWater ? '∞' : d.water;
+    $('exp-water').classList.toggle('low', !d.freeWater && d.water <= 3);
     $('exp-carrots').querySelector('b').textContent = d.carrots;
     $('exp-loot').querySelector('b').textContent = d.found.glass + d.found.fossil;
     $('exp-home').classList.toggle('pulse', !!d.caught);
@@ -344,7 +344,7 @@ function stepTo(next) {
     }
     const cr = d.creature;
     if (cr && !cr.gone && cr.x === next.x && cr.y === next.y) return false;   // don't walk into it
-    const cost = stepCost(c);
+    const cost = d.freeWater ? 0 : stepCost(c);      // 🏅 a Keeper of Wonders needs no water
     if (d.water < cost) { stopWalking(); finishTrip('rescue'); return false; }
     d.water -= cost;
     makeNoise(c);
@@ -426,14 +426,15 @@ function stepEvents(c) {
         playSound('coin');
         return true;
     }
-    if (c.type === 'oasis' && !c.used) {
+    if (c.type === 'oasis' && !c.used && !d.freeWater) {
         c.used = true;
         d.water += EXPEDITION.oasisWater;
         setHint(`${d.D.words.water} (+${EXPEDITION.oasisWater}).`);
         playSound('unlock');
         return true;
     }
-    if (d.water === 0) setHint('⚠️ Out of water! One more step and you\'ll need rescuing.');
+    if (d.freeWater) { /* no water to worry about */ }
+    else if (d.water === 0) setHint('⚠️ Out of water! One more step and you\'ll need rescuing.');
     else if (d.water <= 3) setHint(`💧 Only ${d.water} water left. ${d.D.words.lowWater}`);
     else if (c.track && !(d.creature && d.creature.spotted && !d.creature.gone)) setHint(c.track.fresh > 0.7 ? d.D.words.trackFresh : d.D.words.track);
     return false;

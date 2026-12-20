@@ -44,6 +44,10 @@ function expansionOf(x, y) {
 // Expansions of this area (none for an expansion itself)
 function expansionsOf(key) { return Object.keys(AREAS).filter(k => AREAS[k].parent === key); }
 
+// An area's ground: the one it came with, unless you paid to change it (🎨)
+function areaTerrain(key) { return (state.biomes && state.biomes[key]) || AREAS[key].terrain; }
+function areaGood(key) { return state.biomes && state.biomes[key] ? BIOME_CHANGE.good[state.biomes[key]] : AREAS[key].good; }
+
 function newAreas() { return { greenhollow: 'cleared' }; }
 function areaOwned(key) { return !!state.areas[key]; }
 function areaOwnedAt(x, y) { return areaOwned(areaOf(x, y)); }
@@ -162,6 +166,7 @@ function lookAtArea(key) {
 /* ----- The area card (a pop-up you get by tapping an area or the goal pill) ----- */
 let areaCardKey = null;
 function openAreaCard(key) {
+    if (areaCardKey !== key) biomePick = null;     // a different area: forget the ground you picked
     areaCardKey = key;
     const a = AREAS[key];
     const state_ = state.areas[key];
@@ -179,14 +184,15 @@ function openAreaCard(key) {
                 or drag across it with 🧹 Clear.</p>
             <button class="big-btn" onclick="clearAllBrush('${key}')">🧹 Clear all ($${(left * per).toLocaleString()})</button>`;
     } else {
-        body = `<p>All clear! Connect a path, add a restroom, and build pens for ${a.good}.</p>`;
+        body = `<p>All clear! Connect a path, add a restroom, and build pens for ${areaGood(key)}.</p>`;
     }
     $('area-card').innerHTML = `
-        <div class="area-hero t-${a.terrain}">${a.icon}</div>
+        <div class="area-hero t-${areaTerrain(key)}">${a.icon}</div>
         <h2>${a.name}</h2>
         ${a.parent ? `<div class="area-parent">An expansion of <a onclick="openAreaCard('${a.parent}')">${AREAS[a.parent].icon} ${AREAS[a.parent].name}</a></div>` : ''}
-        <div class="area-good">${GROUND_NAMES[a.terrain] || ''} ground · Good for ${a.good}</div>
+        <div class="area-good">${GROUND_NAMES[areaTerrain(key)] || ''} ground · Good for ${areaGood(key)}</div>
         ${body}
+        ${biomeSection(key)}
         ${expansionList(key)}
         ${state.stardust ? `<div class="area-dust">✨ Stardust found: ${state.stardust}</div>` : ''}
         <button class="area-close" onclick="closeAreaCard()">Close</button>`;
@@ -204,7 +210,7 @@ function expansionList(key) {
     }).join('');
     return `<div class="area-exps"><div class="area-exps-title">📐 Expansions</div>${rows}</div>`;
 }
-function closeAreaCard() { $('land-modal').classList.remove('show'); areaCardKey = null; }
+function closeAreaCard() { $('land-modal').classList.remove('show'); areaCardKey = null; biomePick = null; }
 function refreshAreaCard() { if (areaCardKey && $('land-modal').classList.contains('show')) openAreaCard(areaCardKey); }
 
 // Turn an old save's map into the new layout. Squares the park doesn't own become brush.
@@ -222,6 +228,70 @@ function areaSign(x, y) {
     if (a.sign.x !== x || a.sign.y !== y || state.areas[key] === 'cleared') return '';
     const what = areaOwned(key) ? `🧹 ${brushLeft(key)} to clear` : `⭐ ${a.stars.toFixed(1)} · $${(a.deed / 1000)}k`;
     return `<span class="area-sign"><b>${a.icon} ${a.name}</b>${what}</span>`;
+}
+
+/* =========================================================================
+   🎨 CHANGE AN AREA'S GROUND (v2.28.0)
+   Any area you own can be turned into a different ground (biome) for a fee:
+   meadow, sand, forest, snow, embers or shore. Every square in the area
+   changes, even squares under paths and pens. Creatures in pens there may
+   then be on the wrong ground, so the card warns you before you pay.
+   ========================================================================= */
+let biomePick = null;      // the ground picked on the area card, waiting for "Change" to be tapped
+
+function biomeCost(key) { return Math.max(BIOME_CHANGE.min, areaSquares(key).length * BIOME_CHANGE.perSquare); }
+
+// Creatures in pens inside this area that would be on the wrong ground after the change
+function biomeUnhappy(key, ground) {
+    return state.creatures.filter(c => {
+        const def = CREATURES.find(d => d.name === c.name);
+        if (!def || def.habitat === 'any' || def.habitat === 'water' || def.habitat === ground) return false;
+        return c.isEnclosed && c.enclosureTiles.some(p => areaOf(p.x, p.y) === key);
+    });
+}
+
+// The 🎨 part of the area card
+function biomeSection(key) {
+    if (!areaOwned(key)) return '';
+    const now = areaTerrain(key);
+    const buttons = BIOME_CHANGE.grounds.filter(g => g !== now).map(g =>
+        `<button class="biome-btn t-${g} ${biomePick === g ? 'picked' : ''}" onclick="pickBiome('${key}', '${g}')">${GROUND_NAMES[g]}</button>`).join('');
+    let confirm = '';
+    if (biomePick && biomePick !== now) {
+        const cost = biomeCost(key);
+        const sad = biomeUnhappy(key, biomePick);
+        const names = [...new Set(sad.map(c => c.name))];
+        confirm = `${sad.length ? `<p class="biome-warn">⚠️ ${sad.length} creature${sad.length > 1 ? 's' : ''} (${names.join(', ')}) would be on the wrong ground and get unhappy.</p>` : ''}
+            <button class="big-btn" ${state.money < cost ? 'disabled' : ''} onclick="changeBiome('${key}', '${biomePick}')">
+                ${state.money < cost ? `Needs $${cost.toLocaleString()}` : `🎨 Change to ${GROUND_NAMES[biomePick]} ($${cost.toLocaleString()})`}</button>`;
+    }
+    return `<div class="area-biome"><div class="area-exps-title">🎨 Change the ground</div>
+        <div class="biome-row">${buttons}</div>${confirm}</div>`;
+}
+
+function pickBiome(key, ground) {
+    biomePick = biomePick === ground ? null : ground;     // tap again to un-pick
+    openAreaCard(key);
+}
+
+function changeBiome(key, ground) {
+    const cost = biomeCost(key);
+    if (!areaOwned(key) || !BIOME_CHANGE.grounds.includes(ground) || ground === areaTerrain(key)) return;
+    if (state.money < cost) { playSound('error'); return; }
+    state.money -= cost;
+    // Back to how it started? Then forget the change; otherwise remember the new ground
+    const changed = { ...state.biomes };
+    if (ground === AREAS[key].terrain) state.biomes = Object.fromEntries(Object.entries(changed).filter(([k]) => k !== key));
+    else state.biomes = { ...changed, [key]: ground };
+    areaSquares(key).forEach(p => { state.grid[p.y][p.x].terrain = ground; });
+    biomePick = null;
+    playSound('unlock');
+    logMessage(`🎨 ${AREAS[key].icon} ${AREAS[key].name} is now ${GROUND_NAMES[ground]} ground (-$${cost.toLocaleString()}).`);
+    renderGrid();
+    recheckAllEnclosures();
+    updateUI();
+    openAreaCard(key);
+    saveGame(false);
 }
 
 /* ----- Dev tool: own and clear every area ----- */

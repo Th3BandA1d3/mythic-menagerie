@@ -75,7 +75,14 @@ const AREAS = {
 };
 const AREA_ORDER = ['sandy', 'grove', 'wildmeadow', 'frostpeak', 'cinder', 'saltglass',              // cheapest first
                     'hollowwest', 'hollownorth', 'sandywest', 'meadowsouth', 'deepwood', 'frostridge', 'caldera', 'saltreach'];
-const AREA_CLEARING = { stardustChance: 0.08 };    // about 1 cleared square in 12 turns up stardust
+const AREA_CLEARING = { stardustChance: 0.08 };
+// 🎨 Change an area's ground for a fee (v2.28.0): perSquare x the area's squares, never less than min
+const BIOME_CHANGE = {
+    perSquare: 20, min: 1000,
+    grounds: ['meadow', 'sand', 'forest', 'snow', 'ember', 'shore'],
+    good: { meadow: 'meadow creatures', sand: 'Dunes creatures', forest: 'Woods creatures',
+            snow: 'snow creatures', ember: 'fire creatures', shore: 'sea creatures' }
+};    // about 1 cleared square in 12 turns up stardust
 // Robots unlock when all 4 starter species are fenced in AND you've earned this much
 // in total (every dollar ever earned counts, even if you've spent it since).
 const ROBOT_UNLOCK_EARNINGS = 30000;

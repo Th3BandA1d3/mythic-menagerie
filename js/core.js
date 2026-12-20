@@ -130,6 +130,7 @@ let state = {
     parkOpen: false,                // guests only come once they can see a creature
     totalGuests: 0,    // every guest who ever bought a ticket
     areas: { greenhollow: 'cleared' },   // park areas you own (see js/areas.js)
+    biomes: {},                     // 🎨 areas whose ground you changed: { areaKey: 'snow' }
     stardust: 0,                    // ✨ found while clearing land
     events: { criticDay: null, reviews: [], buzzUntil: 0 },   // 📰 park events (see js/events.js)
     finds: { bones: 0, skeleton: false, starbloom: false, orb: 0, title: 0 },   // ✨ hidden finds (see js/finds.js)
@@ -349,7 +350,7 @@ function buildGrid(size) {
 /* What kind of ground a square has: each park area has its own
    (meadow, sand, forest, snow, embers or shore). See AREAS in js/data.js. */
 function terrainFor(x, y) {
-    return AREAS[areaOf(x, y)].terrain;
+    return areaTerrain(areaOf(x, y));
 }
 
 /* Builds every button in the bottom dock from the TOOLS and CREATURES lists,
@@ -1152,6 +1153,7 @@ function saveGame(manual = false) {
         unlockedCreatures: [...state.unlockedCreatures],
         totalGuests: state.totalGuests,
         areas: state.areas,
+        biomes: state.biomes,
         stardust: state.stardust,
         events: state.events,
         finds: state.finds,
@@ -1314,6 +1316,7 @@ function loadGame() {
     }
     // Park areas first, so the fresh map knows which land is yours (older, smaller maps fit in its top-left)
     state.areas = { ...newAreas(), ...(data.areas || {}) };
+    state.biomes = data.biomes && typeof data.biomes === 'object' ? data.biomes : {};   // new in v2.28.0
     state.stardust = data.stardust || 0;
     state.grid = [];
     buildGrid(FULL_MAP);
