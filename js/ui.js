@@ -842,7 +842,10 @@ function fernReplay() {
 function fernTargetEl(step) {
     const t = typeof step.target === 'function' ? step.target() : step.target;
     if (!t) return null;
-    return typeof t === 'string' ? document.querySelector(t) : t;
+    const el = typeof t === 'string' ? document.querySelector(t) : t;
+    // A tool from a group that isn't open: point at that group's side icon instead
+    if (el && el.closest && el.closest('#toolbar') && (el.hidden || toolsTucked)) return $(`group-${el.dataset.group}`) || el;
+    return el;
 }
 
 function fernPlace() {

@@ -38,8 +38,12 @@ function setTool(tool) {
 
     state.selectedTool = tool;
     document.querySelectorAll('.tool').forEach(btn => btn.classList.remove('active'));
+    // Open the group this tool lives in (so Fern, or a shortcut, can pick any tool)
+    const group = toolGroupOf(tool);
+    if (group && (group !== openToolGroup || toolsTucked)) showToolGroup(group);
+    updateToolRail();
     const activeBtn = $(`tool-${tool}`);
-    if (activeBtn) {
+    if (activeBtn && activeBtn.classList.contains('tool')) {
         activeBtn.classList.add('active');
         scrollToolbarTo(activeBtn, false);
     }
@@ -545,6 +549,7 @@ function checkCreatureUnlocks() {
         playSound('unlock');
         logMessage(`🔓 New creature unlocked: ${def.emoji} ${def.name}! It needs a pen of ${def.minPen}+ squares.`);
         updateCreatureButtons();
+        markToolGroupNew('creatures');
     });
 }
 

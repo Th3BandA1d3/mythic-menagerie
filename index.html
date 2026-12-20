@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.25.0">
+    <link rel="stylesheet" href="css/style.css?v=2.26.0">
 </head>
 <body>
 
@@ -1519,6 +1519,9 @@
             <button id="mode-work" onclick="setInputMode('work')" title="Work: walk the Keeper and do chores"><span class="emo">🧹</span><span class="lbl">Work</span></button>
         </div>
 
+        <!-- Build menu groups: tap an icon to show that group's tools in the bottom bar (built by buildToolbar) -->
+        <div class="map-ui tool-rail" id="tool-rail" role="group" aria-label="Build menu"></div>
+
         <div class="map-ui zoom-controls">
             <button class="round-btn" onclick="zoomBy(1.25)" title="Zoom in">＋</button>
             <button class="round-btn" onclick="zoomBy(0.8)" title="Zoom out">－</button>
@@ -1602,6 +1605,7 @@
 
         <div class="help-page" id="help-build">
             <ul>
+                <li><span class="e">🧰</span><div>The <b>icons on the left</b> sort your build menu into groups: paths &amp; pens, creatures, guest stops, decorations, pen props and care. Tap one to show its tools at the bottom. Tap it again to tuck the bar away. The 🧹 shovel at the bottom is <b>Clear</b>.</div></li>
                 <li><span class="e">🛤️</span><div><b>Path ($5)</b> from the ⛩️ gate lets guests walk in. Paths stay straight, with corners and crossings.</div></li>
                 <li><span class="e">🧱</span><div><b>Fence ($10)</b> must fully surround a creature. A closed pen turns dark green.</div></li>
                 <li><span class="e">🚪</span><div><b>Gate ($40)</b> goes into a fence. Your Keeper and robots need one to get into a pen. Creatures can't use gates.</div></li>
@@ -1609,7 +1613,7 @@
                 <li><span class="e">🍖</span><div><b>Meat ($40)</b> is for the fierce ones: Yeti, Imps and Dragons won't touch fruit.</div></li>
                 <li><span class="e">🚻</span><div><b>Restroom ($150)</b> next to a path keeps guests comfy. Guests make it dirty. <b>Tap it</b> and your Keeper walks over to clean it.</div></li>
                 <li><span class="e">🗑️</span><div>Guests sometimes drop <b>litter</b> on paths (grumpy ones more often). It upsets other guests and lowers your rating. <b>Tap it</b> to pick it up.</div></li>
-                <li><span class="e">🧹</span><div><b>Clear</b> removes things for free.</div></li>
+                <li><span class="e">🧹</span><div><b>Clear</b> (bottom-left icon) removes things and gives back half their price.</div></li>
             </ul>
         </div>
 
@@ -1923,52 +1927,52 @@
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
 <!-- Animated sprites: the drawing engine + every creature and person (see sprites/README.md) -->
-<script src="sprites/rigs.js?v=2.25.0"></script>
-<script src="sprites/rigs-real.js?v=2.25.0"></script>
-<script src="sprites/rigs-views.js?v=2.25.0"></script>
-<script src="sprites/creatures/fairy.js?v=2.25.0"></script>
-<script src="sprites/creatures/dryad.js?v=2.25.0"></script>
-<script src="sprites/creatures/frostling.js?v=2.25.0"></script>
-<script src="sprites/creatures/cinderbeetle.js?v=2.25.0"></script>
-<script src="sprites/creatures/mushling.js?v=2.25.0"></script>
-<script src="sprites/creatures/wisp.js?v=2.25.0"></script>
-<script src="sprites/creatures/skink.js?v=2.25.0"></script>
-<script src="sprites/creatures/miragefox.js?v=2.25.0"></script>
-<script src="sprites/creatures/shellsprite.js?v=2.25.0"></script>
-<script src="sprites/creatures/selkie.js?v=2.25.0"></script>
-<script src="sprites/creatures/hob.js?v=2.25.0"></script>
-<script src="sprites/creatures/puca.js?v=2.25.0"></script>
-<script src="sprites/creatures/unicorn.js?v=2.25.0"></script>
-<script src="sprites/creatures/imp.js?v=2.25.0"></script>
-<script src="sprites/creatures/yeti.js?v=2.25.0"></script>
-<script src="sprites/creatures/centaur.js?v=2.25.0"></script>
-<script src="sprites/creatures/dragon.js?v=2.25.0"></script>
-<script src="sprites/creatures/kraken.js?v=2.25.0"></script>
-<script src="sprites/people/person.js?v=2.25.0"></script>
-<script src="sprites/people/keeper.js?v=2.25.0"></script>
-<script src="sprites/people/fern.js?v=2.25.0"></script>
-<script src="sprites/people/guests.js?v=2.25.0"></script>
-<script src="js/rig-sprites.js?v=2.25.0"></script>
-<script src="js/data.js?v=2.25.0"></script>
+<script src="sprites/rigs.js?v=2.26.0"></script>
+<script src="sprites/rigs-real.js?v=2.26.0"></script>
+<script src="sprites/rigs-views.js?v=2.26.0"></script>
+<script src="sprites/creatures/fairy.js?v=2.26.0"></script>
+<script src="sprites/creatures/dryad.js?v=2.26.0"></script>
+<script src="sprites/creatures/frostling.js?v=2.26.0"></script>
+<script src="sprites/creatures/cinderbeetle.js?v=2.26.0"></script>
+<script src="sprites/creatures/mushling.js?v=2.26.0"></script>
+<script src="sprites/creatures/wisp.js?v=2.26.0"></script>
+<script src="sprites/creatures/skink.js?v=2.26.0"></script>
+<script src="sprites/creatures/miragefox.js?v=2.26.0"></script>
+<script src="sprites/creatures/shellsprite.js?v=2.26.0"></script>
+<script src="sprites/creatures/selkie.js?v=2.26.0"></script>
+<script src="sprites/creatures/hob.js?v=2.26.0"></script>
+<script src="sprites/creatures/puca.js?v=2.26.0"></script>
+<script src="sprites/creatures/unicorn.js?v=2.26.0"></script>
+<script src="sprites/creatures/imp.js?v=2.26.0"></script>
+<script src="sprites/creatures/yeti.js?v=2.26.0"></script>
+<script src="sprites/creatures/centaur.js?v=2.26.0"></script>
+<script src="sprites/creatures/dragon.js?v=2.26.0"></script>
+<script src="sprites/creatures/kraken.js?v=2.26.0"></script>
+<script src="sprites/people/person.js?v=2.26.0"></script>
+<script src="sprites/people/keeper.js?v=2.26.0"></script>
+<script src="sprites/people/fern.js?v=2.26.0"></script>
+<script src="sprites/people/guests.js?v=2.26.0"></script>
+<script src="js/rig-sprites.js?v=2.26.0"></script>
+<script src="js/data.js?v=2.26.0"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.25.0"></script>
-<script src="js/draw.js?v=2.25.0"></script>
-<script src="js/park.js?v=2.25.0"></script>
-<script src="js/events.js?v=2.25.0"></script>
-<script src="js/areas.js?v=2.25.0"></script>
-<script src="js/expeditions.js?v=2.25.0"></script>
-<script src="js/wildlands.js?v=2.25.0"></script>
-<script src="js/homestead.js?v=2.25.0"></script>
-<script src="js/journal.js?v=2.25.0"></script>
-<script src="js/finds.js?v=2.25.0"></script>
-<script src="js/story.js?v=2.25.0"></script>
-<script src="js/legends.js?v=2.25.0"></script>
-<script src="js/bond.js?v=2.25.0"></script>
-<script src="js/mastery.js?v=2.25.0"></script>
-<script src="js/pacing.js?v=2.25.0"></script>
-<script src="js/ui.js?v=2.25.0"></script>
+<script src="js/core.js?v=2.26.0"></script>
+<script src="js/draw.js?v=2.26.0"></script>
+<script src="js/park.js?v=2.26.0"></script>
+<script src="js/events.js?v=2.26.0"></script>
+<script src="js/areas.js?v=2.26.0"></script>
+<script src="js/expeditions.js?v=2.26.0"></script>
+<script src="js/wildlands.js?v=2.26.0"></script>
+<script src="js/homestead.js?v=2.26.0"></script>
+<script src="js/journal.js?v=2.26.0"></script>
+<script src="js/finds.js?v=2.26.0"></script>
+<script src="js/story.js?v=2.26.0"></script>
+<script src="js/legends.js?v=2.26.0"></script>
+<script src="js/bond.js?v=2.26.0"></script>
+<script src="js/mastery.js?v=2.26.0"></script>
+<script src="js/pacing.js?v=2.26.0"></script>
+<script src="js/ui.js?v=2.26.0"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

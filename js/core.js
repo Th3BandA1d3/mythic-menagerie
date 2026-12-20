@@ -350,18 +350,33 @@ function terrainFor(x, y) {
     return AREAS[areaOf(x, y)].terrain;
 }
 
-/* Builds every button in the bottom dock from the TOOLS and CREATURES lists.
-   Adding a creature to CREATURES automatically gives it a button. */
+/* Builds every button in the bottom dock from the TOOLS and CREATURES lists,
+   plus the side icons (TOOL_GROUPS in js/data.js) that pick which group shows.
+   Adding a creature to CREATURES automatically gives it a button.
+
+   How the grouped menu works: ALL the tool buttons are made once, and each
+   one remembers its group in data-group. Opening a group just hides the
+   buttons from the other groups (see showToolGroup below). */
+let openToolGroup = 'pens';      // which group the bottom bar shows right now
+let toolsTucked = false;         // true = the bottom bar is tucked away for more map
+
+function toolGroupOf(tool) {
+    if (CREATURES.some(c => c.name === tool)) return 'creatures';
+    const g = TOOL_GROUPS.find(g => Array.isArray(g.tools) && g.tools.includes(tool));
+    return g ? g.id : null;      // Clear has no group
+}
+
 function buildToolbar() {
     const bar = $('toolbar');
     bar.innerHTML = '';
 
-    const addButton = ({ id, icon, name, price, cost, extra = '' }) => {
+    const addButton = ({ id, icon, name, price, cost, group, extra = '' }) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.id = `tool-${id}`;
         btn.className = `tool ${extra}`;
         btn.dataset.cost = cost;
+        btn.dataset.group = group;
         btn.innerHTML = `
             <span class="ico">${icon}</span>
             <span class="name">${name}</span>
@@ -370,33 +385,76 @@ function buildToolbar() {
         bar.appendChild(btn);
         return btn;
     };
-    const addSeparator = () => {
-        const s = document.createElement('div');
-        s.className = 'sep';
-        bar.appendChild(s);
-    };
 
-    ['fence', 'pengate', 'path', 'food', 'meat', 'pond', 'restroom', 'incubator'].forEach(id => {
-        const t = TOOLS[id];
-        addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
-    });
-    addSeparator();
-    [...SHOP_TYPES, ...DECOR_TYPES, ...DRESSING_TYPES].forEach(id => {        // shops, decorations, then pen props
-        const t = TOOLS[id];
-        const btn = addButton({ id, icon: art(t.art), name: t.name, price: t.cost ? `$${t.cost.toLocaleString()}` : '🎁 Gift', cost: t.cost });
-        if (id === 'thunderjaw' || id === 'fernstatue') btn.insertAdjacentHTML('beforeend', `<span class="lock-tag">${art('lock')}</span>`);
+    TOOL_GROUPS.forEach(g => {
+        // A little name tag at the start of each group, so you know where you are
+        bar.insertAdjacentHTML('beforeend', `<div class="tool-group-label" data-group="${g.id}"><span>${g.name}</span></div>`);
+        if (g.tools === 'creatures') {
+            CREATURES.forEach(c => {
+                const btn = addButton({ id: c.name, icon: art(c.art), name: c.name, price: `$${c.cost.toLocaleString()}`, cost: c.cost, group: g.id });
+                btn.insertAdjacentHTML('beforeend', `<span class="lock-tag">${art('lock')}</span>`);
+            });
+            return;
+        }
+        g.tools.forEach(id => {
+            const t = TOOLS[id];
+            if (id === 'worker') {
+                const robot = addButton({ id, icon: art('robot'), name: 'Robot', price: '$10k', cost: t.cost, group: g.id, extra: 'magic locked' });
+                robot.insertAdjacentHTML('beforeend', `<span class="lock" id="worker-lock">${art('lock')}</span><span class="badge" id="worker-count">0</span>`);
+                return;
+            }
+            const btn = addButton({ id, icon: art(t.art), name: t.name, price: t.cost ? `$${t.cost.toLocaleString()}` : '🎁 Gift', cost: t.cost, group: g.id });
+            if (id === 'thunderjaw' || id === 'fernstatue') btn.insertAdjacentHTML('beforeend', `<span class="lock-tag">${art('lock')}</span>`);
+        });
     });
     refreshFindTools();
-    addSeparator();
-    addButton({ id: 'clear', icon: art('clear'), name: 'Clear', price: 'Refund', cost: 0, extra: 'danger' });
-    addSeparator();
-    CREATURES.forEach(c => {
-        const btn = addButton({ id: c.name, icon: art(c.art), name: c.name, price: `$${c.cost.toLocaleString()}`, cost: c.cost });
-        btn.insertAdjacentHTML('beforeend', `<span class="lock-tag">${art('lock')}</span>`);
+
+    // The side icons: one per group, then Clear at the bottom
+    const rail = $('tool-rail');
+    rail.innerHTML = TOOL_GROUPS.map(g => `
+        <button type="button" class="rail-btn" id="group-${g.id}" data-group="${g.id}" title="${g.name}" aria-label="${g.name}">
+            ${art(g.art)}<span class="new-dot"></span>
+        </button>`).join('') + `
+        <button type="button" class="rail-btn rail-clear" id="tool-clear" title="Clear: remove things (50% refund)" aria-label="Clear">${art('clear')}</button>`;
+    rail.querySelectorAll('[data-group]').forEach(btn => btn.addEventListener('click', () => tapToolGroup(btn.dataset.group)));
+    $('tool-clear').addEventListener('click', () => setTool('clear'));
+    showToolGroup(openToolGroup);
+}
+
+/* Tapping a side icon: open that group, or tuck the bar away if it's already open */
+function tapToolGroup(id) {
+    if (id === openToolGroup && !toolsTucked) {
+        toolsTucked = true;
+        updateToolRail();
+        return;
+    }
+    showToolGroup(id);
+    const bar = $('toolbar');
+    const active = bar.querySelector('.tool.active:not([hidden])');
+    if (active) scrollToolbarTo(active, true); else bar.scrollLeft = 0;
+}
+
+function showToolGroup(id) {
+    openToolGroup = id;
+    toolsTucked = false;
+    $('toolbar').querySelectorAll('[data-group]').forEach(el => el.hidden = el.dataset.group !== id);
+    $(`group-${id}`)?.classList.remove('has-new');      // you've seen what's new in here
+    updateToolRail();
+}
+
+function updateToolRail() {
+    $('dock').classList.toggle('tucked', toolsTucked);
+    document.querySelectorAll('#tool-rail [data-group]').forEach(btn => {
+        btn.classList.toggle('open', btn.dataset.group === openToolGroup && !toolsTucked);
+        btn.classList.toggle('holds-tool', btn.dataset.group === toolGroupOf(state.selectedTool));
     });
-    addSeparator();
-    const robot = addButton({ id: 'worker', icon: art('robot'), name: 'Robot', price: '$10k', cost: TOOLS.worker.cost, extra: 'magic locked' });
-    robot.insertAdjacentHTML('beforeend', `<span class="lock" id="worker-lock">${art('lock')}</span><span class="badge" id="worker-count">0</span>`);
+    $('tool-clear')?.classList.toggle('active', state.selectedTool === 'clear');
+}
+
+// Put a little dot on a side icon when something new appears in that group
+function markToolGroupNew(id) {
+    if (id === openToolGroup && !toolsTucked) return;
+    $(`group-${id}`)?.classList.add('has-new');
 }
 
 /* =========================================================================
