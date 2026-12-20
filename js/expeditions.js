@@ -35,7 +35,7 @@ function variantName(species, golden) {
 function rosterOf(key) {
     const D = DESTINATIONS[key];
     return [{ species: D.species, rank: D.rank, weight: 3 },
-        ...Object.entries(WILD_SPECIES).filter(([, w]) => w.dest === key).map(([species, w]) => ({ species, rank: w.rank, weight: w.weight }))];
+        ...Object.entries(WILD_SPECIES).filter(([, w]) => w.dest === key && !w.legend).map(([species, w]) => ({ species, rank: w.rank, weight: w.weight }))];
 }
 function pickWildSpecies(key) {
     const list = rosterOf(key).filter(r => explorerRank() >= r.rank)
@@ -160,7 +160,7 @@ function renderPacking() {
                 const chosen = packing.dest === key;
                 return `<button class="exp-dest ${dd.theme || ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseDest('${key}')">
                     <div class="pic">${art(dd.art)}</div>
-                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}${locked ? '' : rosterLine(key)}</div>
+                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}${locked ? '' : rosterLine(key) + legendNote(key)}</div>
                 </button>`;
             }).join('')}
             ${waiting}
@@ -282,10 +282,11 @@ function setOff() {
     if (fromFarm > 0) state.farm.pantry[lureCrop] -= fromFarm;
     if (fromBag + fromFarm > 0) noteLink('farmWild');
     saveGame(false);
-    const D = wildDest(packing.dest, pickWildSpecies(packing.dest));
+    const D = wildDest(packing.dest, legendSpecies(packing.dest, pickWildSpecies(packing.dest)));   // 🐉 a legend, if one is waiting
     exp = makeZone(D);
     exp.destKey = packing.dest;
     exp.D = D;
+    packFeast(exp);
     $('expedition').classList.remove('woods', 'snow', 'ember', 'coast');
     if (exp.D.theme) $('expedition').classList.add(exp.D.theme);
     exp.companion = companionFor(packing.companion);       // one of your creatures, coming along
@@ -351,7 +352,7 @@ function renderEncounter(anim = null) {      // null = first look (card slides i
     $('exp-body').innerHTML = `
         <div class="exp-card ${anim === null ? '' : 'still'}">
             <h2>${d.D.icon} A wild ${d.D.species.toLowerCase()}!</h2>
-            ${d.creature && TRAITS[d.creature.trait] ? `<div class="enc-trait">${TRAITS[d.creature.trait].icon} ${TRAITS[d.creature.trait].name}</div>` : ''}${e.fierce ? `<div class="enc-trait fierce">🔥 Fierce · ${d.companion ? 'ask your companion for help' : 'needs a companion to calm it'}</div>` : ''}
+            ${d.creature && TRAITS[d.creature.trait] ? `<div class="enc-trait">${TRAITS[d.creature.trait].icon} ${TRAITS[d.creature.trait].name}</div>` : ''}${e.fierce ? `<div class="enc-trait fierce">🔥 ${d.feastKey ? 'Wary legend · offer the feast' : `Fierce · ${d.companion ? 'ask your companion for help' : 'needs a companion to calm it'}`}</div>` : ''}
             <div class="enc-scene ${d.D.theme || ''} ${anim || ''}">
                 <div class="enc-burrow">${art(d.D.tiles.burrow)}</div>
                 <div class="enc-jack mood-${e.mood}" id="enc-jack">${art(d.D.art)}<span class="enc-bubble">${m.icon}</span></div>
@@ -366,6 +367,7 @@ function renderEncounter(anim = null) {      // null = first look (card slides i
                 <button onclick="encAct('sit')">🤫 Sit still<small>Safe · calms it down</small></button>
                 <button onclick="encAct('hum')">🎵 Hum a tune<small>A gamble</small></button>
                 <button class="finish" onclick="encAct('reach')">🤲 Reach out<small>Catch it! Needs high trust</small></button>
+                ${feastButton()}
                 ${companionButton()}
                 <button onclick="leaveEncounter()">↩️ Back away<small>Return to the map</small></button>
             </div>
@@ -415,6 +417,8 @@ function encAct(action) {
         e.msg = `${sk.icon} <b>${c.name}</b> ${sk.text}.` + (sk.trust ? ` <b>+${sk.trust} trust</b>` : '') + (sk.nerve ? ` <b>${sk.nerve} nerve</b>` : '');
         if (e.fierce) { e.fierce = false; e.msg += ` The ${d.D.species.toLowerCase()} stops hissing. It's calm now!`; }
         playSound('unlock');
+    } else if (action === 'feast') {
+        if (!offerFeast(e)) return;
     } else if (action === 'reach' && e.fierce) {
         e.nerve += 25;
         e.msg = `🔥 It hisses and swipes at the air! A fierce creature won't let you close until a companion calms it. <b>+25 nerve</b>`;
@@ -426,7 +430,7 @@ function encAct(action) {
         e.msg = `🤲 Too soon! It ${d.D.flee}. <b>+35 nerve</b>`;
         playSound('error'); anim = 'shake';
     }
-    if (action !== 'sit' && action !== 'buddy') e.nerve += 6;          // it gets antsy the longer this takes
+    if (action !== 'sit' && action !== 'buddy' && action !== 'feast') e.nerve += 6;          // it gets antsy the longer this takes
     if (e.trust > trustBefore && inHarmony()) {          // 🤝 harmony: a little extra trust every time
         e.trust += HARMONY.trustBonus;
         e.msg += ` <i>🤝 +${HARMONY.trustBonus} harmony</i>`;
@@ -486,6 +490,7 @@ function finishTrip(how) {
     const lureCrop = d.D.lure.pantry;
     const leftover = lureCrop ? d.carrots + (d.baits ? d.baits.length : 0) : 0;
     if (leftover > 0) addToBag(lureCrop, leftover);
+    unpackFeast(d);          // 🍖 a feast you never offered comes home
 
     let firstCatch = false, newSpecies = false, shopUnlocked = false;
     if (d.caught) {
@@ -517,7 +522,9 @@ function finishTrip(how) {
         : d.caught ? 'What a trip! Build it a cozy pen (6+ squares) and guests will come running.'
         : `No ${d.D.species.toLowerCase()} this time, but the ${d.D.theme === 'woods' ? 'woods' : 'dunes'} will still be there tomorrow.`;
     let unlockNote = '';
-    if (d.caught) {
+    if (d.caught && LEGENDS[d.caught.species]) {
+        unlockNote = `<div class="exp-warn">${CREATURES.find(c => c.name === d.caught.species).emoji} <b>The ${d.caught.species} trusts you!</b> Place her in your roost, then look for Fern's letter in the park.</div>`;
+    } else if (d.caught) {
         const def = CREATURES.find(c => c.name === d.caught.species);
         const need = (def.unlock && def.unlock.count) || 1;
         const have = catchesOf(d.caught.species);
