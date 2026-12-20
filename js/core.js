@@ -129,6 +129,7 @@ let state = {
     totalGuests: 0,    // every guest who ever bought a ticket
     areas: { greenhollow: 'cleared' },   // park areas you own (see js/areas.js)
     stardust: 0,                    // ✨ found while clearing land
+    events: { criticDay: null, reviews: [], buzzUntil: 0 },   // 📰 park events (see js/events.js)
     tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
     unlockLog: {},     // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
     journal: { seen: {}, friends: {}, loop: {} },  // the field journal (see js/journal.js)
@@ -434,6 +435,7 @@ function simulationStep() {
     updateGuests();
     markMoving();
     maybeSpawnGuest();
+    tickEvents();
     updateRobotStatuses();
     checkCreatureUnlocks();
     checkLandGoal();
@@ -494,6 +496,7 @@ function advanceDay() {
     logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep.toLocaleString()}.`);
     checkSeasonChange();
     farmNewDay();          // a few weeds sprout on the farmyard
+    eventsNewDay();        // a heads-up when the critic is coming
     tryBreeding();
     updateUI();
     saveGame(false);
@@ -985,6 +988,7 @@ function saveGame(manual = false) {
         totalGuests: state.totalGuests,
         areas: state.areas,
         stardust: state.stardust,
+        events: state.events,
         parkOpen: state.parkOpen,
         keeper: keeperSaveData(),
         caughtSpecies: [...state.caughtSpecies],
@@ -1215,6 +1219,7 @@ function loadGame() {
         : { seen: {}, friends: {}, loop: {} };
     updateJournal(j ? state.day : 0, true);
     state.baitBag = { carrot: 0, honey: 0, ...(data.baitBag || {}) };
+    state.events = data.events && typeof data.events === 'object' ? { ...newEvents(), ...data.events } : newEvents();
 
     // Make sure new things never reuse an old id
     const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));

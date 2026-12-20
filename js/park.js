@@ -1403,13 +1403,19 @@ function maybeSpawnGuest() {
     const startPath = getNeighbors(ENTRANCE_POS.x, ENTRANCE_POS.y).find(p => state.grid[p.y][p.x].type === 'path');
     if (!startPath) return;
 
-    if (Math.random() < ECONOMY.spawnBase + state.rating * ECONOMY.spawnPerStar) {
+    const spawnChance = ECONOMY.spawnBase + state.rating * ECONOMY.spawnPerStar;
+    if (Math.random() < (buzzMultiplier() > 1 ? spawnChance * buzzMultiplier() : spawnChance)) {
         state.totalGuests++;
         const ticketPrice = Math.round(ECONOMY.ticketBase + state.rating * ECONOMY.ticketPerStar);
         earnMoney(ticketPrice);
         playSound('coin');
         spawnFloatingText(ENTRANCE_POS.x, ENTRANCE_POS.y, `🎟️ +$${ticketPrice}`, '#10b981');
+        makeGuest(startPath);
+    }
+}
 
+// A new guest walking in from the gate onto startPath (also used for the critic in js/events.js)
+function makeGuest(startPath) {
         const guest = {
             id: nextEntityId++,
             look: randomGuestLook(),          // body shape + skin/hair/shirt colors
@@ -1436,7 +1442,7 @@ function maybeSpawnGuest() {
 
         state.guests.push(guest);
         createGuestDOM(guest);
-    }
+        return guest;
 }
 
 /* ----- Guest wishes 💭 -----
@@ -1899,6 +1905,7 @@ function stepToward(start, isGoal) {
 
 // A guest goes home. Their mood is remembered for the park rating.
 function finishVisit(guest, index) {
+    if (guest.critic) reviewPark(guest);
     wishHint(guest);
     state.recentMoods.push(Math.round(guest.mood));
     if (state.recentMoods.length > 30) state.recentMoods.shift();

@@ -930,7 +930,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 #help-modal.show { display: flex; }
 /* The Park menu (save / new park) uses the same window style as Help */
-#park-modal, #robot-modal, #land-modal, #rating-modal, #creature-modal, #animals-modal {
+#park-modal, #robot-modal, #land-modal, #rating-modal, #creature-modal, #animals-modal, #review-modal {
     position: fixed; inset: 0;
     z-index: 100;
     display: none;
@@ -939,7 +939,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
     background: rgba(10, 20, 14, 0.6);
     backdrop-filter: blur(3px);
 }
-#park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show, #creature-modal.show, #animals-modal.show { display: flex; }
+#park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show, #creature-modal.show, #animals-modal.show, #review-modal.show { display: flex; }
+/* 📰 The critic's review: a little newspaper clipping */
+.review-card { text-align: center; background: #fbf7ec; }
+.rv-paper { font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 700; letter-spacing: 0.5px; border-bottom: 3px double #2b2140; padding-bottom: 4px; }
+.rv-date { font-size: 12px; color: var(--muted); margin: 4px 0 6px; text-transform: uppercase; letter-spacing: 1px; }
+.rv-stars { font-size: 34px; color: #e0a020; letter-spacing: 2px; line-height: 1.1; }
+.rv-stars span { color: #d8d0bd; }
+.review-card blockquote { font-family: Georgia, serif; font-style: italic; font-size: 15px; margin: 8px 4px 12px; color: var(--ink); }
+.rv-row { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; font-size: 12px; text-align: left; margin: 4px 0; }
+.rv-row i { display: block; height: 8px; border-radius: 4px; background: #e9e1cc; overflow: hidden; }
+.rv-row b { display: block; height: 100%; background: #e0a020; border-radius: 4px; }
+.rv-prize { margin: 10px 0 4px; padding: 8px; border-radius: 12px; background: #fff4d6; font-size: 14px; }
+.rv-tip { margin: 8px 0; font-size: 13px; color: var(--muted); text-align: left; }
+.rv-next { font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+/* The critic walks around with a gold ring */
+.guest.critic .shadow { background: rgba(224, 160, 32, 0.55); box-shadow: 0 0 0 2px #e0a020; }
+.guest.critic::after { content: '📝'; position: absolute; left: -4px; top: 6px; font-size: 11px; pointer-events: none; }
 
 /* ----- The field journal (js/journal.js) ----- */
 #journal-modal {
