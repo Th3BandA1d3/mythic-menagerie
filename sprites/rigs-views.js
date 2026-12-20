@@ -251,6 +251,14 @@ jc.views = {
 };
 
 /* ================= JACKALOPE (realistic) ================= */
+// Same moves as the cute one, but when it pushes off, the back legs stretch long
+// (seen from the front or back, a kicked-out leg looks taller and thinner).
+const JR_FACING_POSES = JSON.parse(JSON.stringify(JACK_FACING_POSES));
+const kick = { dy: 4, sy: 1.35, sx: 0.85 };
+[JR_FACING_POSES.Run[1], JR_FACING_POSES.Jump[1], JR_FACING_POSES.Jump[2]].forEach(f => {
+    f.parts.haunchL = { ...kick, r: 8 };
+    f.parts.haunchR = { ...kick, r: -8 };
+});
 const JR_ANTLERS = `
     <path d="M27 23 C24.5 17 22.5 12 19.5 7 M22.2 13.6 L16 11.6 M20.8 9.4 L22 3.4 M37 23 C39.5 17 41.5 12 44.5 7 M41.8 13.6 L48 11.6 M43.2 9.4 L42 3.4"
           stroke="${RL}" stroke-width="4.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
@@ -296,7 +304,7 @@ jr.views = {
                 <path d="M38 23 C41 15 41.4 6 38.4 1.6 C34.6 3 33.4 13 34 22.4 Z" fill="url(#r-fur)"/>
                 <path d="M37.2 19.6 C38.8 13.6 38.8 7.6 37.6 4.6 C35.6 6.4 35.2 13.4 35.4 19.6 Z" fill="url(#r-ear)" stroke="none"/>` },
         ],
-        poses: JACK_FACING_POSES,
+        poses: JR_FACING_POSES,
     },
     back: {
         feet: [32, 61],
@@ -321,6 +329,6 @@ jr.views = {
             { id: 'earR', parent: 'head', pivot: [36, 22], svg: `
                 <path d="M38 23 C41 15 41.4 6 38.4 1.6 C34.6 3 33.4 13 34 22.4 Z" fill="url(#r-furfar)"/>` },
         ],
-        poses: JACK_FACING_POSES,
+        poses: JR_FACING_POSES,
     },
 };

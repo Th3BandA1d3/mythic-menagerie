@@ -29,11 +29,17 @@ RIGS['jackalope-real'] = {
           over: `<g stroke="#7d5233" stroke-width="1" fill="none" stroke-linecap="round" opacity=".75">
                     <path d="M35 35.5 q2.5 -1.2 5 0.2 M43 36.5 q2.5 -0.8 4.5 1.2 M49.5 40 q1.8 0.4 3 2.4 M33 39 q2 -0.8 3.6 0.2"/></g>
                  <path d="M27 35 C33 32.5 42 32.5 49 35" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" fill="none" stroke-linecap="round"/>` },
-        // big back leg: thigh plus the long hare foot
+        // big back leg: the thigh...
         { id: 'haunch', pivot: [49, 50], svg: `
-            <path d="M37 60 C36.5 57 40 56 46 56.4 L55 56.8 C57.5 57.2 57.5 60.6 55 61 L38.5 61.4 C37.5 61.4 37 61 37 60 Z" fill="url(#r-cream)"/>
             <path d="M39 53 C38 45 43.5 40.5 50 41 C56.5 41.5 59.5 48 57.5 54 C56.2 57.5 52.5 58.6 48 58.2 C43 57.8 39.4 56.4 39 53 Z" fill="url(#r-fur)"/>`,
           over: `<path d="M44 45 q3 -2.5 7 -1.2 M46 49 q2.5 -1.2 5 0" stroke="#7d5233" stroke-width="1" fill="none" stroke-linecap="round" opacity=".7"/>` },
+        // ...and the long hare foot, hinged at the heel (the "hock"), tucked behind the thigh.
+        // Sitting, it lies flat with toes pointing forward. Turning it around the heel swings
+        // the toes down and back, so the leg stretches out behind like a real rabbit's kick.
+        { id: 'hindFoot', parent: 'haunch', behind: true, pivot: [55, 58.5], svg: `
+            <path d="M37 60 C36.5 57 40 56 46 56.4 L55 56.8 C57.5 57.2 57.5 60.6 55 61 L38.5 61.4 C37.5 61.4 37 61 37 60 Z" fill="url(#r-cream)"/>
+            <path d="M44 56.6 L55.4 56.9 C57 57.2 57.6 58.4 57.2 59.4 L44 59 Z" fill="url(#r-fur)" stroke="none"/>`,
+          over: `<path d="M38.2 60.6 v-1.6 M40 61 v-1.8" stroke="${FUR_LINE}" stroke-width=".8" stroke-linecap="round"/>` },
         // the near front leg
         { id: 'legNear', pivot: [24, 46], svg: `
             <path d="M21.5 45 L26.5 45 L25.5 58.6 L21 58.6 Z" fill="url(#r-fur)"/>
@@ -80,23 +86,25 @@ RIGS['jackalope-real'] = {
         // Walk: front legs take turns reaching forward, the back leg pushes.
         Walk: [
             { body: { dy: 0 },          parts: { legNear: { r: 16 }, legFar: { r: -10 }, haunch: { dx: 1.5, r: 4 }, head: { r: -2 } } },
-            { body: { dy: -2.5, r: 3 }, parts: { legNear: { r: 4, dy: -1.5 }, legFar: { r: 4 }, haunch: { dx: 3, r: 12 }, head: { r: 1 }, earFront: { r: 4 } } },
+            { body: { dy: -2.5, r: 3 }, parts: { legNear: { r: 4, dy: -1.5 }, legFar: { r: 4 }, haunch: { dx: 2, r: -6 }, hindFoot: { r: -30 }, head: { r: 1 }, earFront: { r: 4 } } },
             { body: { dy: -0.5, r: -1 },parts: { legNear: { r: -10 }, legFar: { r: 16 }, haunch: { dx: -1, r: -3 } } },
             { body: { dy: 0, sy: 0.98 },parts: { legNear: { r: -4 }, legFar: { r: 6, dy: -1.5 }, haunch: { dx: -2.5, r: -7 }, head: { r: -1 } } },
         ],
-        // Run: gather (all feet bunched) then stretch out flat in the air, ears laid back.
+        // Run: gather (feet bunched up under the body), then the back legs kick out
+        // straight behind while the front legs reach forward, like a real hare's bound.
         Run: [
-            { body: { sx: 0.94, sy: 1.03 }, parts: { legNear: { r: -28, dx: 4 }, legFar: { r: -20, dx: 3 }, haunch: { dx: -6, r: -14 }, earFront: { r: 10 }, earBack: { r: 10 } }, fx: [['dust', 58, 60, 0.7]] },
-            { body: { dy: -6, sx: 1.12, sy: 0.92, r: -5 }, parts: { legNear: { r: 45, dx: -2 }, legFar: { r: 35, dx: -1 }, haunch: { dx: 6, r: 30 }, earFront: { r: 22 }, earBack: { r: 22 }, head: { r: -4 } }, fx: [['speed', 60, 40]] },
-            { body: { dy: -4, sx: 1.06, sy: 0.96, r: 3 }, parts: { legNear: { r: 20 }, legFar: { r: 14 }, haunch: { dx: 3, r: 14 }, earFront: { r: 16 }, earBack: { r: 16 } }, fx: [['speed', 60, 40]] },
-            { body: { sx: 0.96, sy: 1.02 }, parts: { legNear: { r: -12, dx: 2 }, legFar: { r: -6, dx: 1 }, haunch: { dx: -4, r: -8 }, earFront: { r: 8 }, earBack: { r: 8 } }, fx: [['dust', 58, 60, 1]] },
+            { body: { sx: 0.94, sy: 1.03 }, parts: { legNear: { r: -28, dx: 4 }, legFar: { r: -20, dx: 3 }, haunch: { dx: -6, r: 10 }, hindFoot: { r: 12 }, earFront: { r: 10 }, earBack: { r: 10 } }, fx: [['dust', 58, 60, 0.7]] },
+            { body: { dy: -6, sx: 1.1, sy: 0.93, r: -5 }, parts: { legNear: { r: 50, dx: -2 }, legFar: { r: 40, dx: -1 }, haunch: { dx: 5, r: -28 }, hindFoot: { r: -145 }, earFront: { r: 22 }, earBack: { r: 22 }, head: { r: -4 } }, fx: [['speed', 66, 28]] },
+            { body: { dy: -4, sx: 1.05, sy: 0.97, r: 3 }, parts: { legNear: { r: 20 }, legFar: { r: 14 }, haunch: { dx: 2, r: -16 }, hindFoot: { r: -115 }, earFront: { r: 16 }, earBack: { r: 16 } }, fx: [['speed', 66, 28]] },
+            { body: { sx: 0.96, sy: 1.02 }, parts: { legNear: { r: -12, dx: 2 }, legFar: { r: -6, dx: 1 }, haunch: { dx: -4, r: 6 }, hindFoot: { r: 6 }, earFront: { r: 8 }, earBack: { r: 8 } }, fx: [['dust', 58, 60, 1]] },
         ],
-        // Jump: crouch, launch, stretch at the top of the leap, land front feet first.
+        // Jump: crouch, then the back legs straighten and push off, fully stretched at the
+        // top of the leap, and swing forward again to land.
         Jump: [
-            { body: { sy: 0.88, sx: 1.05 }, parts: { haunch: { dx: -2, r: -8 }, head: { dy: 2, r: -4 }, earFront: { r: 8 } }, blink: true },
-            { body: { dy: -10, r: 18, sy: 1.08, sx: 0.95 }, parts: { haunch: { dx: 5, r: 34 }, legNear: { r: 30 }, legFar: { r: 22 }, earFront: { r: 18 }, earBack: { r: 18 } }, fx: [['dust', 42, 61, 1]] },
-            { body: { dy: -16, r: -4, sx: 1.1, sy: 0.94 }, parts: { haunch: { dx: 6, r: 32 }, legNear: { r: 40 }, legFar: { r: 32 }, tail: { dy: -2 }, earFront: { r: 24 }, earBack: { r: 24 } }, fx: [['sparkle', 4, 2, '#ffe66d'], ['sparkle', 54, 8, '#ffffff', 0.7]] },
-            { body: { dy: -3, r: -14 }, parts: { legNear: { r: -14 }, legFar: { r: -8 }, haunch: { dx: 1, r: 8 }, earFront: { r: 6 } }, fx: [['dust', 14, 62, 0.8]] },
+            { body: { sy: 0.88, sx: 1.05 }, parts: { haunch: { dx: -2, r: 6 }, hindFoot: { r: 6 }, head: { dy: 2, r: -4 }, earFront: { r: 8 } }, blink: true },
+            { body: { dy: -10, r: 18, sy: 1.06, sx: 0.96 }, parts: { haunch: { dx: 3, r: -22 }, hindFoot: { r: -120 }, legNear: { r: 30 }, legFar: { r: 22 }, earFront: { r: 18 }, earBack: { r: 18 } }, fx: [['dust', 50, 61, 1]] },
+            { body: { dy: -16, r: -4, sx: 1.08, sy: 0.95 }, parts: { haunch: { dx: 5, r: -30 }, hindFoot: { r: -140 }, legNear: { r: 45 }, legFar: { r: 36 }, tail: { dy: -2 }, earFront: { r: 24 }, earBack: { r: 24 } }, fx: [['sparkle', 4, 2, '#ffe66d'], ['sparkle', 52, 4, '#ffffff', 0.7]] },
+            { body: { dy: -3, r: -14 }, parts: { legNear: { r: -14 }, legFar: { r: -8 }, haunch: { dx: 1, r: 8 }, hindFoot: { r: -40 }, earFront: { r: 6 } }, fx: [['dust', 14, 62, 0.8]] },
         ],
     },
 };
