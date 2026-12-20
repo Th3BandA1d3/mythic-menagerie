@@ -250,7 +250,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.19.0';
+const GAME_VERSION = 'v2.19.1';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -646,7 +646,27 @@ const TRAVEL_STOPS = [
 
 // The three levels shown together: park, explorer, farm. They're "in harmony"
 // when none is more than HARMONY.gap ahead of the others.
-const HARMONY = { gap: 1 };
+const HARMONY = { gap: 1, tipMult: 1.10, trustBonus: 3 };   // in harmony: 10% more tips, +3 trust each time you earn trust
+
+// Keeper styles: when one part is `lead` levels ahead of the lowest, you're leaning into it and get its perk
+const STYLES = {
+    lead: 2,
+    host:   { pillar: 'park', icon: '🎪', name: 'Host',   perk: 'guests tip 10% more',          tipMult: 1.10 },
+    ranger: { pillar: 'wild', icon: '🧭', name: 'Ranger', perk: 'the noise meter fills 15% slower', noiseMult: 0.85 },
+    grower: { pillar: 'farm', icon: '🌾', name: 'Grower', perk: 'crops grow 10% faster',        growMult: 1.10 }
+};
+
+// Creature study 📖: happy creatures in your park slowly fill their species' journal page
+// (faster with the Keeper standing close by). A full page cuts that species' upkeep and adds
+// its souvenirs to gift stands.
+const STUDY = {
+    full: 100,              // points for a full page
+    passive: 1 / 60,        // points per second for each happy creature (1 a minute)
+    keeperNear: 0.25,       // extra points per second while the Keeper is within keeperRange (15 a minute)
+    keeperRange: 2,
+    upkeepCut: 0.20,        // a full page: 20% less upkeep for that species
+    giftBonus: 3            // ...and +$3 per full page on every gift stand sale
+};
 
 /* ----- THE FIELD JOURNAL: wild places, bait names and the Loop page ----- */
 

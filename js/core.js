@@ -132,7 +132,7 @@ let state = {
     events: { criticDay: null, reviews: [], buzzUntil: 0 },   // 📰 park events (see js/events.js)
     tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
     unlockLog: {},     // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
-    journal: { seen: {}, friends: {}, loop: {} },  // the field journal (see js/journal.js)
+    journal: { seen: {}, friends: {}, loop: {}, study: {} },  // the field journal (see js/journal.js)
     baitBag: { carrot: 0, honey: 0 }                // lures the Keeper carries (see BAIT BAG in js/homestead.js)
 };
 
@@ -436,6 +436,7 @@ function simulationStep() {
     markMoving();
     maybeSpawnGuest();
     tickEvents();
+    tickStudy();
     updateRobotStatuses();
     checkCreatureUnlocks();
     checkLandGoal();
@@ -486,7 +487,7 @@ function advanceDay() {
     state.dayTimer = 0;
     state.day++;
 
-    const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0) + (state.farm && state.farm.pip ? FARM.pipWage : 0);
+    const totalUpkeep = state.creatures.reduce((sum, c) => sum + upkeepOf(c), 0) + (state.farm && state.farm.pip ? FARM.pipWage : 0);
     if (totalUpkeep > 0) {
         state.money = Math.max(0, state.money - totalUpkeep);
         spawnFloatingText(ENTRANCE_POS.x + 1, ENTRANCE_POS.y, `-$${totalUpkeep.toLocaleString()} Upkeep`, '#f43f5e');
@@ -1215,8 +1216,8 @@ function loadGame() {
        they already have, as day 0, quietly (no pop-ups for old news). */
     const j = data.journal;
     state.journal = j && typeof j === 'object'
-        ? { seen: j.seen || {}, friends: j.friends || {}, loop: j.loop || {} }
-        : { seen: {}, friends: {}, loop: {} };
+        ? { seen: j.seen || {}, friends: j.friends || {}, loop: j.loop || {}, study: j.study || {} }
+        : { seen: {}, friends: {}, loop: {}, study: {} };
     updateJournal(j ? state.day : 0, true);
     state.baitBag = { carrot: 0, honey: 0, ...(data.baitBag || {}) };
     state.events = data.events && typeof data.events === 'object' ? { ...newEvents(), ...data.events } : newEvents();

@@ -448,6 +448,7 @@ function makeNoise(c) {
     const d = exp;
     let n = stepCost(c) > 1 ? EXPEDITION.noiseLoud : EXPEDITION.noiseStep;
     if (d.sneak) n *= EXPEDITION.sneakNoise;
+    n *= stylePerk('noiseMult');                  // a Ranger moves more quietly
     d.noise = clamp(d.noise + n, 0, 100);
 }
 

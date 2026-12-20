@@ -128,11 +128,13 @@ function journalEntry(def) {
                 <span>💝 Loves ${baitName(def.favoriteBait)}</span>
            </div>`
         : `<div class="j-hint">Befriend one to learn what it needs.</div>`;
+    const pts = Math.floor(studyPoints(def.name));
+    const study = pts ? `<div class="j-study ${studyDone(def.name) ? 'done' : ''}"><span>📖 ${studyDone(def.name) ? `Studied: upkeep -${Math.round(STUDY.upkeepCut * 100)}%` : `Study ${pts}/${STUDY.full}`}</span><i><b style="width:${Math.min(100, Math.round(100 * pts / STUDY.full))}%"></b></i></div>` : '';
     const when = st === 'friend' ? state.journal.friends[def.name] : state.journal.seen[def.name];
     const badge = st === 'friend' ? '💚 Befriended' : '👀 Seen';
     return `<div class="journal-entry ${st}">${pic}
         <div><b>${def.name}</b> <span class="j-badge">${badge}${when ? ` · day ${when}` : ''}</span>
-            <small class="j-lore">${def.lore || ''}</small>${needs}</div>
+            <small class="j-lore">${def.lore || ''}</small>${needs}${study}</div>
         <span class="j-tier">${TIER_NAMES[def.tier] || ''}</span></div>`;
 }
 

@@ -1104,7 +1104,7 @@ function renderAnimalsMenu() {
     const list = animalOrder().map(id => state.creatures.find(c => c.id === id));
     const hatched = list.filter(c => !(c.hatchIn > 0));
     const appeal = hatched.reduce((n, c) => n + creatureAppeal(c), 0);
-    const upkeep = list.reduce((n, c) => n + c.upkeep, 0);
+    const upkeep = list.reduce((n, c) => n + upkeepOf(c), 0);
     const needy = list.filter(c => animalAlert(c) && !(c.hatchIn > 0)).length;
     $('animals-summary').innerHTML = list.length
         ? `${list.length} animal${list.length === 1 ? '' : 's'} · ⭐ ${appeal} appeal · $${upkeep.toLocaleString()}/day upkeep${needy ? ` · <b style="color:#c2410c">${needy} need${needy === 1 ? 's' : ''} help</b>` : ''}`

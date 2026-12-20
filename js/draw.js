@@ -452,7 +452,7 @@ function updateUI() {
     const recentTotal = state.recentIncomeLog.reduce((sum, entry) => sum + entry.amount, 0);
     $('income-rate').textContent = `+$${Math.round(recentTotal / 10).toLocaleString()}/s`;
 
-    const totalUpkeep = state.creatures.reduce((sum, c) => sum + c.upkeep, 0) + (state.farm && state.farm.pip ? FARM.pipWage : 0);
+    const totalUpkeep = state.creatures.reduce((sum, c) => sum + upkeepOf(c), 0) + (state.farm && state.farm.pip ? FARM.pipWage : 0);
     $('daily-upkeep').textContent = totalUpkeep.toLocaleString();
 
     // Show red prices on tools you can't afford right now
