@@ -756,7 +756,21 @@ const FOLLOW = {
     ease: 5,           // how quickly the camera catches up (lower = lazier, but the Keeper drifts further out)
     maxSpeed: 600      // top speed in screen pixels per second
 };
-function startKeeperFollow() { keeperFollow = true; }
+// You can turn following off in the main menu (saved on this device only)
+let cameraFollowOn = true;
+try { cameraFollowOn = localStorage.getItem('mm-camera-follow') !== 'off'; } catch (e) {}
+function startKeeperFollow() { if (cameraFollowOn) keeperFollow = true; }
+function toggleCameraFollow() {
+    cameraFollowOn = !cameraFollowOn;
+    if (!cameraFollowOn) keeperFollow = false;
+    try { localStorage.setItem('mm-camera-follow', cameraFollowOn ? 'on' : 'off'); } catch (e) {}
+    playSound('build');
+    updateMenuFollow();
+}
+function updateMenuFollow() {
+    const b = document.getElementById('menu-follow');
+    if (b) b.textContent = cameraFollowOn ? '🎥 Follow Keeper: On' : '🎥 Follow Keeper: Off';
+}
 
 function updateKeeperFollow(dt) {
     if (!keeperFollow || !keeper || glide || dt <= 0) return;
