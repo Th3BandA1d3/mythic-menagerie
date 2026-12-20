@@ -523,7 +523,7 @@ function finishTrip(how) {
         : `No ${d.D.species.toLowerCase()} this time, but the ${d.D.theme === 'woods' ? 'woods' : 'dunes'} will still be there tomorrow.`;
     let unlockNote = '';
     if (d.caught && LEGENDS[d.caught.species]) {
-        unlockNote = `<div class="exp-warn">${CREATURES.find(c => c.name === d.caught.species).emoji} <b>The ${d.caught.species} trusts you!</b> Place her in your roost, then look for Fern's letter in the park.</div>`;
+        unlockNote = `<div class="exp-warn">${CREATURES.find(c => c.name === d.caught.species).emoji} <b>The ${d.caught.species} trusts you!</b> Place her in your ${LEGEND_HOMES[LEGENDS[d.caught.species].home].name}, then look for Fern's letter in the park.</div>`;
     } else if (d.caught) {
         const def = CREATURES.find(c => c.name === d.caught.species);
         const need = (def.unlock && def.unlock.count) || 1;
