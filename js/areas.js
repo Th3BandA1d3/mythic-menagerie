@@ -16,11 +16,19 @@
 
 // Which area a square belongs to (the layout is drawn in AREAS, js/data.js)
 function areaOf(x, y) {
+    if (isLaneSquare(x, y)) return 'lane';
     // The old map (before v2.28) sits inside the new ring, moved MAP_SHIFT squares
     const ox = x - MAP_SHIFT.x, oy = y - MAP_SHIFT.y;
     if (ox >= 0 && oy >= 0 && ox < OLD_FULL_MAP.w && oy < OLD_FULL_MAP.h) return oldAreaOf(ox, oy);
     return expansionOf(x, y);
 }
+// 🛤️ Is this square part of the Farm Lane?
+function isLaneSquare(x, y) {
+    return (x === LANE.x && y >= LANE.top && y <= LANE.row) || (y === LANE.row && x >= LANE.x && x <= LANE.end.x);
+}
+// Areas you always own, which don't count as "new land"
+const STARTING_AREAS = ['greenhollow', 'homestead', 'lane'];
+
 // The seven original areas, in the old map's squares
 function oldAreaOf(x, y) {
     if (x < SMALL_MAP.w) {
@@ -51,11 +59,11 @@ function expansionsOf(key) { return Object.keys(AREAS).filter(k => AREAS[k].pare
 function areaTerrain(key) { return (state.biomes && state.biomes[key]) || AREAS[key].terrain; }
 function areaGood(key) { return state.biomes && state.biomes[key] ? BIOME_CHANGE.good[state.biomes[key]] : AREAS[key].good; }
 
-function newAreas() { return { greenhollow: 'cleared', homestead: 'cleared' }; }   // the start, and your farm
+function newAreas() { return Object.fromEntries(STARTING_AREAS.map(k => [k, 'cleared'])); }   // the start, your farm and the lane to it
 function areaOwned(key) { return !!state.areas[key]; }
 function areaOwnedAt(x, y) { return areaOwned(areaOf(x, y)); }
 // Do you own any land past the starting meadow? (Meatmelons need it)
-function ownsNewLand() { return Object.keys(state.areas).some(k => k !== 'greenhollow' && k !== 'homestead'); }
+function ownsNewLand() { return Object.keys(state.areas).some(k => !STARTING_AREAS.includes(k)); }
 
 // Every square of an area, as {x, y}
 function areaSquares(key) {

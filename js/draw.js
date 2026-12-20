@@ -131,7 +131,11 @@ function renderTile(x, y) {
     // own piece of the picture so neighbours join up seamlessly.
     el.style.backgroundPosition = `${-(x % 4) * TILE}px ${-(y % 4) * TILE}px`;
 
-    if (tile.type === 'grass') {
+    if (tile.type === 'lane') {
+        // 🛤️ the Farm Lane: a worn dirt track with grass down the middle
+        const down = isLaneSquare(x, y - 1) || isLaneSquare(x, y + 1), across = isLaneSquare(x - 1, y) || isLaneSquare(x + 1, y);
+        cls += down && across ? ' lane-turn' : down ? ' lane-down' : ' lane-across';
+    } else if (tile.type === 'grass') {
         html = grassDecoration(h, wild ? 'wild' : terrain);
     } else if (tile.type === 'brush') {
         // Land waiting to be cleared (or bought): brush, rocks, stumps, ash...

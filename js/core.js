@@ -129,7 +129,7 @@ let state = {
     explorer: { xp: 0, trips: 0, lantern: false, tripCost: 0 },
     parkOpen: false,                // guests only come once they can see a creature
     totalGuests: 0,    // every guest who ever bought a ticket
-    areas: { greenhollow: 'cleared', homestead: 'cleared' },   // park areas you own (see js/areas.js)
+    areas: { greenhollow: 'cleared', homestead: 'cleared', lane: 'cleared' },   // park areas you own (see js/areas.js)
     biomes: {},                     // 🎨 areas whose ground you changed: { areaKey: 'snow' }
     stardust: 0,                    // ✨ found while clearing land
     events: { criticDay: null, reviews: [], buzzUntil: 0 },   // 📰 park events (see js/events.js)
@@ -340,7 +340,7 @@ function buildGrid(size) {
         for (let x = 0; x < size.w; x++) {
             const old = oldGrid[y] && oldGrid[y][x];
             // New squares are open grass in land you own, and brush everywhere else
-            state.grid[y][x] = old || { type: areaOwnedAt(x, y) && !isHomeSquare(x, y) ? 'grass' : 'brush', foodLevel: 0, dirt: 0, terrain: terrainFor(x, y) };
+            state.grid[y][x] = old || { type: isLaneSquare(x, y) ? 'lane' : areaOwnedAt(x, y) && !isHomeSquare(x, y) ? 'grass' : 'brush', foodLevel: 0, dirt: 0, terrain: terrainFor(x, y) };
             const tile = document.createElement('div');
             tile.className = 'tile';
             gridDiv.appendChild(tile);
@@ -1282,7 +1282,7 @@ function upgradeSave(data) {
 function currentUnlocks() {
     const keys = [...state.unlockedCreatures].map(n => `creature:${n}`);
     if (state.workerUnlocked) keys.push('robots');
-    Object.keys(state.areas).forEach(k => { if (k !== 'greenhollow' && k !== 'homestead') keys.push(`area:${k}`); });
+    Object.keys(state.areas).forEach(k => { if (!STARTING_AREAS.includes(k)) keys.push(`area:${k}`); });
     for (let r = 2; r <= explorerRank(); r++) keys.push(`explorerRank:${r}`);
     if (state.farm) for (let r = 2; r <= farmRank(); r++) keys.push(`farmRank:${r}`);          // ⏱️ more to measure (js/pacing.js)
     if (state.story) STORY.forEach((l, i) => { if (state.story.sent[i] !== undefined) keys.push(`lesson:${l.key}`); });
@@ -1366,6 +1366,7 @@ function loadGame() {
     }));
     coverUnownedLand();
     fenceOffHomestead();      // the farmyard's park squares are never park land
+    layFarmLane();            // ...and the Farm Lane is always there
 
     (data.creatures || []).forEach(saved => {
         const def = CREATURES.find(c => c.name === saved.name);

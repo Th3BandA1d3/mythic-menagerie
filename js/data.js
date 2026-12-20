@@ -25,6 +25,10 @@ const FULL_MAP = { w: 44, h: 52 };       // 5 new columns on the left, 7 on the 
 // v2.29: the Homestead farmyard sits on the park map. Its top-left square is here,
 // and it covers HOMESTEAD.w x HOMESTEAD.h squares (see js/homestead.js)
 const HOME_ORIGIN = { x: 14, y: 40 };
+// 🛤️ The Farm Lane (v2.29.0): a dirt track from the park down to the farmyard, always yours.
+// It runs down column x 4 (just left of the old map) from beside the gate, then right along
+// row y 43 into the farmyard's path. Only the Keeper (and robots) use it; guests stay on paths.
+const LANE = { x: 4, top: 13, row: 43, end: { x: 13, y: 43 } };
 let GRID_SIZE = { ...FULL_MAP };
 // A square on the pre-v2.28 map, moved to where it is now
 const shiftPos = p => ({ x: p.x + MAP_SHIFT.x, y: p.y + MAP_SHIFT.y });
@@ -78,6 +82,8 @@ const AREAS = {
     // The Homestead valley (v2.29): the farmyard itself is always yours; the land on each side can be bought
     homestead:   { name: 'The Homestead', icon: '🏡', terrain: 'meadow', stars: 0, deed: 0, clear: 0, next: [], sign: { x: -1, y: -1 },
                    cover: 'weeds', good: 'crops, fruit trees and your cottage' },
+    lane:        { name: 'Farm Lane', icon: '🛤️', terrain: 'meadow', stars: 0, deed: 0, clear: 0, next: [], sign: { x: -1, y: -1 },
+                   cover: 'weeds', good: 'walking between the park and the farm' },
     lanternfield: { name: 'Lanternfield Pasture', icon: '🏮', parent: 'homestead', terrain: 'meadow', stars: 2.0, deed: 4000, clear: 2500, next: ['homestead'], sign: { x: 7, y: 45 },
                    cover: 'long grass and old fence posts', good: 'pens beside your farm' },
     orchardhill: { name: 'Orchard Hill', icon: '🍎', parent: 'homestead', terrain: 'meadow', stars: 2.5, deed: 5000, clear: 3000, next: ['homestead'], sign: { x: 36, y: 45 },
@@ -593,6 +599,7 @@ const JACKALOPE_NAMES = ['Dusty', 'Sage', 'Biscuit', 'Mesa', 'Pip', 'Juniper', '
 const KEEPER_RULES = {
     pathSpeed: 4,          // squares per second on a path
     grassSpeed: 2.8,       // squares per second everywhere else
+    laneSpeed: 9,          // 🛤️ the Keeper jogs down the Farm Lane (it's a long way!)
     workSeconds: 0.7       // how long a chore takes
 };
 
@@ -766,7 +773,7 @@ const HOMESTEAD = {
     pot: { x: 6, y: 2 },
     hive: { x: 9, y: 2 },
     pond: [{ x: 13, y: 1 }, { x: 14, y: 1 }, { x: 12, y: 2 }, { x: 13, y: 2 }, { x: 14, y: 2 }],
-    path: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(x => ({ x, y: 3 })),
+    path: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(x => ({ x, y: 3 })),     // x 0-1 (v2.29) meet the Farm Lane
     // Where the first field squares go (and where an older farm's beds move to)
     oldBeds: [4, 5, 6, 7, 8, 9].map(x => ({ x, y: 5 })).concat([4, 5, 6, 7, 8, 9].map(x => ({ x, y: 7 }))),
     cellPx: 38,                          // size of one farmyard square, in pixels

@@ -1099,17 +1099,44 @@ function fenceOffHomestead() {
     }
 }
 
-// A tap on the farmyard, from the park map
-function tapHomeFromPark(x, y) {
-    if (!keeperAtHome) keeperToHome();
-    tapHome(x - HOME_ORIGIN.x, y - HOME_ORIGIN.y);
+// Lay the 🛤️ Farm Lane's squares (older saves had brush there)
+function layFarmLane() {
+    for (let y = 0; y < GRID_SIZE.h; y++) for (let x = 0; x < GRID_SIZE.w; x++) {
+        if (isLaneSquare(x, y)) { const t = state.grid[y][x]; t.type = 'lane'; t.foodLevel = 0; t.litter = 0; }
+    }
 }
 
-// The Keeper takes the lane down to the farm: their park figure hides, the farm one appears at the door
+// A tap on the farmyard, from the park map
+function tapHomeFromPark(x, y) {
+    const fx = x - HOME_ORIGIN.x, fy = y - HOME_ORIGIN.y;
+    if (keeperAtHome) { tapHome(fx, fy); return; }
+    walkDownLane({ x: fx, y: fy });       // walk down the Farm Lane first, then do it
+}
+
+// Send the park Keeper down the 🛤️ Farm Lane. "then" is a farmyard square to tap on arrival.
+function walkDownLane(then) {
+    if (keeper && sendKeeper({ kind: 'farm', x: LANE.end.x, y: LANE.end.y, then: then || null }, true)) {
+        keeperFollow = false;           // you're looking at the farm: let the camera stay there
+        if (keeper.route.length) logMessage('🛤️ The Keeper heads down the Farm Lane to the Homestead...');
+        return true;
+    }
+    keeperToHome();                          // no way down the lane (or no Keeper yet): hop straight there
+    if (then) tapHome(then.x, then.y);
+    return false;
+}
+// Called by the park Keeper when they reach the bottom of the lane
+function arriveAtFarm(task) {
+    keeperToHome();
+    if (task.then) tapHome(task.then.x, task.then.y);
+}
+
+// The Keeper steps off the lane into the farmyard: their park figure hides, the farm one appears
 function keeperToHome() {
     if (keeperAtHome) return;
     keeperAtHome = true;
-    homeKeeper = { ...HOMESTEAD.door, facing: 'right' };
+    const gateIn = { x: 0, y: LANE.row - HOME_ORIGIN.y };      // the farmyard square at the end of the lane
+    homeKeeper = homeWalkable(gateIn.x, gateIn.y) ? { ...gateIn, facing: 'right' } : { ...HOMESTEAD.door, facing: 'right' };
+    if (keeper) { keeper.x = LANE.end.x; keeper.y = LANE.end.y; keeper.t = 0; }   // back up from here later
     const el = $('keeper-el');
     if (el) el.classList.add('at-home');
     if (keeper) { keeper.route = []; keeper.task = null; if (typeof showKeeperTarget === 'function') showKeeperTarget(null); }
@@ -1130,11 +1157,11 @@ function lookAtKeeper() {
     glideView(r.width / 2 - (keeper.x + 0.5) * TILE * view.scale, r.height / 2 - (keeper.y + 0.5) * TILE * view.scale);
 }
 
-// Glide the camera down to the farm, and send the Keeper there
+// Glide the camera down to the farm, and send the Keeper there (down the lane)
 function goToHomestead() {
     if (farmOpen) closeFarm();
     ensureYard(state.farm);
-    keeperToHome();
+    if (!keeperAtHome) walkDownLane(null);
     const r = viewportRect();
     const cx = HOME_ORIGIN.x + HOMESTEAD.w / 2, cy = HOME_ORIGIN.y + HOMESTEAD.h / 2;
     glideView(r.width / 2 - cx * TILE * view.scale, r.height / 2 - cy * TILE * view.scale);
