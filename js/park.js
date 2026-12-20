@@ -578,6 +578,8 @@ function updateGoalPill() {
 // The Goals list in the Park menu
 function renderGoals() {
     const rows = [];
+    const lesson = storyGoalRow();      // 📜 Fern's current lesson comes first
+    if (lesson) rows.push(lesson);
     AREA_ORDER.forEach(key => {
         const a = AREAS[key];
         const st = state.areas[key];

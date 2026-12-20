@@ -131,6 +131,7 @@ let state = {
     stardust: 0,                    // ✨ found while clearing land
     events: { criticDay: null, reviews: [], buzzUntil: 0 },   // 📰 park events (see js/events.js)
     finds: { bones: 0, skeleton: false, starbloom: false, orb: 0, title: 0 },   // ✨ hidden finds (see js/finds.js)
+    story: { at: 0, done: {}, sent: [], unread: true },   // 📜 Fern's lessons (see js/story.js)
     tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
     unlockLog: {},     // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
     journal: { seen: {}, friends: {}, loop: {}, study: {} },  // the field journal (see js/journal.js)
@@ -246,6 +247,7 @@ function init() {
     // Try to load a saved park. If there isn't one, set up a fresh starter park.
     const loaded = loadGame();
     refreshFindTools();          // the Thunderjaw button unlocks once all 6 bones are home
+    updateStoryButton();         // 📜 Fern's lessons (hidden during the tour)
     if (!loaded) {
         // Starter gate & a short path so the player sees how guests enter
         state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x].type = 'entrance';
@@ -443,6 +445,7 @@ function simulationStep() {
     tickStudy();
     updateRobotStatuses();
     checkCreatureUnlocks();
+    tickStory();
     checkLandGoal();
     calculateParkRating();
     updateUI();
@@ -995,6 +998,7 @@ function saveGame(manual = false) {
         stardust: state.stardust,
         events: state.events,
         finds: state.finds,
+        story: state.story,
         parkOpen: state.parkOpen,
         keeper: keeperSaveData(),
         caughtSpecies: [...state.caughtSpecies],
@@ -1227,6 +1231,7 @@ function loadGame() {
     state.baitBag = { carrot: 0, honey: 0, ...(data.baitBag || {}) };
     state.events = data.events && typeof data.events === 'object' ? { ...newEvents(), ...data.events } : newEvents();
     state.finds = data.finds && typeof data.finds === 'object' ? { ...newFinds(), ...data.finds } : newFinds();
+    state.story = data.story && typeof data.story === 'object' ? { ...newStory(), ...data.story } : newStory();
 
     // Make sure new things never reuse an old id
     const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));

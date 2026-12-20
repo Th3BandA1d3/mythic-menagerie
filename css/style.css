@@ -2329,3 +2329,37 @@ button.exp-dest.meadow b { color: #24461a; }
 .mode-btn.on { background: #ffe9a8; border-color: #e0a73a; box-shadow: 0 2px 0 #c98a1e; }
 .hsprite.swing .art { animation: swingTool .35s ease-in-out; }
 @keyframes swingTool { 0% { rotate: 0deg; } 40% { rotate: -18deg; } 70% { rotate: 12deg; } 100% { rotate: 0deg; } }
+
+/* ----- 📜 Fern's lessons and letters (js/story.js) ----- */
+#story-modal, #letter-modal {
+    position: fixed; inset: 0; z-index: 250; display: none;
+    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(10, 20, 14, 0.6); backdrop-filter: blur(3px);
+}
+#story-modal.show, #letter-modal.show { display: flex; }
+#story-modal .card, #letter-modal .card { max-height: 88vh; display: flex; flex-direction: column; }
+#story-body, #letter-body { overflow-y: auto; margin: 6px -4px 0; padding: 0 4px; flex: 1; min-height: 0; }
+.letter-card { background: #fbf4e2; }
+.lt-head { display: flex; align-items: center; gap: 10px; text-align: left; }
+.lt-fern { flex: none; width: 52px; height: 52px; border-radius: 50%; background: #e4f2dc; display: grid; place-items: center; border: 2px solid #8fd4a2; }
+.lt-fern .art { width: 46px; height: 46px; }
+.lt-from { font-size: 12px; font-weight: 700; color: #6b8a5a; text-transform: uppercase; letter-spacing: 1px; }
+.lt-title { font-family: var(--font-fun); font-size: 20px; color: #1e6b3a; line-height: 1.15; }
+.lt-paper { margin: 10px 0 4px; padding: 10px 14px; border-radius: 12px; background: #fffdf6; border: 2px solid #e8dcc0; text-align: left;
+    font-family: Georgia, 'Times New Roman', serif; font-size: 15px; line-height: 1.45; color: #3b2f22; }
+.lt-paper p { margin: 0 0 8px; }
+.lt-sign { text-align: right; font-style: italic; margin: 0 !important; }
+.lt-hero { display: grid; place-items: center; margin: 8px 0 0; padding: 10px; border-radius: 14px; background: radial-gradient(circle at 50% 60%, #ffe9b0, #f6d6a0 55%, #e8c08a); }
+.lt-hero .art { width: 120px; height: 120px; animation: lt-float 2.4s ease-in-out infinite; }
+@keyframes lt-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.st-lesson { padding: 10px 12px; border-radius: 14px; background: #fff; border: 2px solid var(--parchment-edge); }
+.st-intro { margin: 8px 0; font-size: 14px; color: #5a4a30; font-style: italic; }
+.st-task { display: grid; grid-template-columns: 24px 1fr auto; gap: 6px; align-items: center; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: #f7f2e6; font-size: 14px; color: var(--ink); }
+.st-task.done { background: #e4f5e8; color: #2f6b45; }
+.st-task small { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.st-reward { margin-top: 10px; padding: 8px; border-radius: 10px; background: #fff4d6; font-size: 13px; font-weight: 700; color: #6e4a1a; }
+.st-old { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: center; width: 100%; margin-top: 6px; min-height: 44px; padding: 8px 10px;
+    border-radius: 12px; border: 2px solid var(--parchment-edge); background: #fffaf0; text-align: left; font: 600 14px/1.2 inherit; color: var(--ink); cursor: pointer; }
+.st-old small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+#btn-story { position: relative; }
+#btn-story.dot::after { content: ''; position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: #e5484d; border: 2px solid #fff; }
