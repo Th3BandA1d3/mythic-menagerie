@@ -26,23 +26,27 @@ const RANGER_HAT = (cx, g, view) => {
 };
 const FERN_OUTFIT = {
     hat: RANGER_HAT,
+    // facing the screen: long hair and braid hang down her back, behind her body
+    backFront: (g) => {
+        const { P, st, L } = g, cx = 32, H = P.H, R = P.R, S = P.S;
+        return `<path d="M${cx - R - 1} ${H + 2} C${cx - R - 2} ${S + 6} ${cx - R + 1} ${S + 9} ${cx - 4} ${S + 9} L${cx + 4} ${S + 9} C${cx + R - 1} ${S + 9} ${cx + R + 2} ${S + 6} ${cx + R + 1} ${H + 2} Z" fill="${st.hair}"/>
+            <path d="M${cx + R - 3} ${S + 4} C${cx + R + 1} ${S + 8} ${cx + R + 2} ${S + 12} ${cx + R + 1} ${S + 16}" stroke="${L}" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M${cx + R - 3} ${S + 4} C${cx + R + 1} ${S + 8} ${cx + R + 2} ${S + 12} ${cx + R + 1} ${S + 16}" stroke="${st.braid}" stroke-width="4.6" fill="none" stroke-linecap="round"/>
+            <circle cx="${cx + R + 1}" cy="${S + 16.4}" r="1.6" fill="${st.hatBand}" stroke-width="1"/>`;
+    },
     // long hair behind the head, plus the braid
     hairBehind: (cx, g, view) => {
         const { P, st } = g, H = P.H, R = P.R;
         if (view === 'side') return `<path d="M${cx - 2} ${H - R + 2} C${cx + R + 3} ${H - R} ${cx + R + 4} ${H + R} ${cx + R} ${H + R + 4} C${cx + 4} ${H + R + 2} ${cx + 2} ${H + 4} ${cx - 2} ${H - R + 2} Z" fill="${st.hair}"/>
             <path d="M${cx + R - 1} ${H + R} C${cx + R + 2} ${H + R + 6} ${cx + R} ${H + R + 12} ${cx + R + 3} ${H + R + 16}" stroke="${g.L}" stroke-width="7" fill="none" stroke-linecap="round"/>
             <path d="M${cx + R - 1} ${H + R} C${cx + R + 2} ${H + R + 6} ${cx + R} ${H + R + 12} ${cx + R + 3} ${H + R + 16}" stroke="${st.braid}" stroke-width="4.6" fill="none" stroke-linecap="round"/>`;
-        return `<path d="M${cx - R - 1} ${H} C${cx - R - 2} ${H + R + 2} ${cx - R + 2} ${H + R + 4} ${cx - R + 5} ${H + R + 4} L${cx - R + 6} ${H + R - 4} L${cx + R - 6} ${H + R - 4} L${cx + R - 5} ${H + R + 4} C${cx + R - 2} ${H + R + 4} ${cx + R + 2} ${H + R + 2} ${cx + R + 1} ${H} Z" fill="${st.hair}"/>`;
+        return `<path d="M${cx - R - 2.6} ${H - 2} C${cx - R - 3.4} ${H + R} ${cx - R + 1} ${H + R + 2} ${cx - R + 4} ${H + R} L${cx + R - 4} ${H + R} C${cx + R - 1} ${H + R + 2} ${cx + R + 3.4} ${H + R} ${cx + R + 2.6} ${H - 2} Z" fill="${st.hair}"/>`;
     },
     hairFront: (cx, g, view) => {
         const { P, st } = g, H = P.H, R = P.R;
         if (view === 'side') return `<path d="M${cx - R + 1} ${H - 2} C${cx - R + 2} ${H - R + 1} ${cx + 2} ${H - R - 1} ${cx + R - 1} ${H - 3} C${cx + 3} ${H - 5} ${cx - 3} ${H - 4} ${cx - R + 1} ${H - 2} Z" fill="${st.fringe}"/>`;
         // fringe, then the braid over her left shoulder
-        return `<path d="M${cx - R + 0.6} ${H - 1.4} C${cx - R + 1.6} ${H - R + 0.6} ${cx - 2} ${H - R - 1.4} ${cx + 1} ${H - R - 0.6} C${cx + 6} ${H - R - 0.6} ${cx + R} ${H - 6} ${cx + R} ${H - 1.4} C${cx + 6} ${H - 5.4} ${cx} ${H - 6} ${cx - 4} ${H - 3.6} C${cx - 6} ${H - 2.6} ${cx - 8} ${H - 1.6} ${cx - R + 0.6} ${H - 1.4} Z" fill="${st.fringe}"/>
-            <path d="M${cx + R - 2} ${H + 4} C${cx + R + 3} ${H + 8} ${cx + R + 2} ${H + 14} ${cx + R} ${H + 19}" stroke="${g.L}" stroke-width="7" fill="none" stroke-linecap="round"/>
-            <path d="M${cx + R - 2} ${H + 4} C${cx + R + 3} ${H + 8} ${cx + R + 2} ${H + 14} ${cx + R} ${H + 19}" stroke="${st.braid}" stroke-width="4.6" fill="none" stroke-linecap="round"/>
-            <path d="M${cx + R - 0.6} ${H + 8} l2 1 M${cx + R + 0.4} ${H + 12} l2 1" stroke="${g.L}" stroke-width=".9"/>
-            <circle cx="${cx + R}" cy="${H + 19.4}" r="1.6" fill="${st.hatBand}" stroke-width="1"/>`;
+        return `<path d="M${cx - R + 0.6} ${H - 1.4} C${cx - R + 1.6} ${H - R + 0.6} ${cx - 2} ${H - R - 1.4} ${cx + 1} ${H - R - 0.6} C${cx + 6} ${H - R - 0.6} ${cx + R} ${H - 6} ${cx + R} ${H - 1.4} C${cx + 6} ${H - 5.4} ${cx} ${H - 6} ${cx - 4} ${H - 3.6} C${cx - 6} ${H - 2.6} ${cx - 8} ${H - 1.6} ${cx - R + 0.6} ${H - 1.4} Z" fill="${st.fringe}"/>`;
     },
     hairBack: (cx, g) => {
         const { P, st } = g, H = P.H, R = P.R;
