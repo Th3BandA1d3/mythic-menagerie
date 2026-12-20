@@ -59,12 +59,27 @@ const TOOLS = {
     pond:   { name: 'Pond',         cost: 30,    icon: '💧', art: 'pond' },     // drinking water (paint several squares for a bigger pond)
     restroom: { name: 'Restroom',   cost: 150,   icon: '🚻', art: 'restroom' },
     incubator: { name: 'Incubator', cost: 400,   icon: '🥚', art: 'incubator' },   // keeps captive-bred eggs warm
+    flowers: { name: 'Flowers',     cost: 40,    icon: '🌷', art: 'flowerbed' },   // decorations: guests walking past cheer up (see DECOR)
+    bench:   { name: 'Bench',       cost: 70,    icon: '🪑', art: 'bench' },
+    lamppost: { name: 'Lamp',       cost: 90,    icon: '🏮', art: 'lamppost' },
+    statue:  { name: 'Statue',      cost: 450,   icon: '🗿', art: 'statue' },
     clear:  { name: 'Clear',        cost: 0,     icon: '🧹', art: 'clear' },
     worker: { name: 'Robot',        cost: 10000, icon: '🤖', art: 'robot' }
 };
 
 // Tools you can drag your finger to "paint" with. Everything else is tap-to-place.
-const PAINT_TOOLS = ['fence', 'path', 'pond', 'clear'];
+const PAINT_TOOLS = ['fence', 'path', 'pond', 'clear', 'flowers'];
+
+// Decorations: a guest on a path within `range` squares cheers up once per visit for each kind.
+// Lamps cheer guests up more at night. Decorations block walking (like a restroom).
+const DECOR = {
+    range: 2,
+    flowers:  { mood: 3, note: '🌷', say: 'Ooh, pretty flowers!' },
+    bench:    { mood: 5, note: '😌', say: 'A bench! My feet needed that.' },
+    lamppost: { mood: 3, night: 7, note: '✨', say: 'The lamps make it so cozy at night.' },
+    statue:   { mood: 9, note: '📸', say: 'Quick, take my picture with the statue!' }
+};
+const DECOR_TYPES = ['flowers', 'bench', 'lamppost', 'statue'];
 
 // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
 // ('brush' isn't a wall: a pen that reaches brush isn't closed, like the old map edge)
@@ -188,7 +203,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.18.0';
+const GAME_VERSION = 'v2.18.1';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
