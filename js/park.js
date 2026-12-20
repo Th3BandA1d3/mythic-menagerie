@@ -510,10 +510,18 @@ function requirementMet(rule) {
     return true;
 }
 
+// "Fairy" -> "Fairies", "Mirage Fox" -> "Mirage Foxes" (1 stays as it is)
+function plural(name, n) {
+    if (n === 1) return name;
+    if (/[^aeiou]y$/i.test(name)) return name.slice(0, -1) + 'ies';
+    if (/(x|s|ch|sh)$/i.test(name)) return name + 'es';
+    return name + 's';
+}
+
 // e.g. "⭐ 2.0 and 40 guests (now ⭐ 1.6, 22 guests)"
 function requirementText(def, withProgress = false) {
     const r = def.unlock || {};
-    if (r.caught) return `catching ${r.count || 1} wild ${r.caught}s (🧭 Wildlands Trailhead)` + (withProgress ? ` (${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1} so far)` : '');
+    if (r.caught) return `catching ${r.count || 1} wild ${plural(r.caught, r.count || 1)} (🧭 Wildlands Trailhead)` + (withProgress ? ` (${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1} so far)` : '');
     if (r.firstCatch) return 'your first creature from the Wildlands (🧭 Trailhead)';
     if (r.quest) { const L = STORY.find(l => l.key === r.quest); return `finishing Fern's lesson "${L ? L.title : r.quest}" (📜)`; }
     const parts = [];
@@ -525,7 +533,7 @@ function requirementText(def, withProgress = false) {
         const now = [];
         if (r.stars) now.push(`⭐ ${state.rating.toFixed(1)}`);
         if (r.guests) now.push(`${state.totalGuests} guests`);
-        text += ` (now ${now.join(', ')})`;
+        if (now.length) text += ` (now ${now.join(', ')})`;
     }
     return text;
 }
@@ -621,7 +629,7 @@ function renderGoals() {
    the edge of the map (or gets huge), the pen isn't closed.
    ========================================================================= */
 // Spill paint from one square: which squares does it reach, and is it a closed pen?
-function penFrom(x, y) {
+function penFrom(x, y, brokenIsWall) {
     const visited = new Set();
     const queue = [{ x, y }];
     const areaTiles = [];
@@ -647,6 +655,8 @@ function penFrom(x, y) {
 
         for (const n of getNeighbors(curr.x, curr.y)) {
             const nType = state.grid[n.y][n.x].type;
+            if (OPEN_WALLS.includes(nType)) touchesEdge = true;      // grass next to a path: guests could reach in
+            if (brokenIsWall && nType === 'broken') continue;         // "would it be closed once the fence is fixed?"
             if (!WALL_TYPES.includes(nType) && !visited.has(`${n.x},${n.y}`)) {
                 queue.push(n);
             }
@@ -738,7 +748,7 @@ function updateCreatures() {
             return;      // eggs don't move or get hungry
         }
 
-        creature.hunger = Math.min(100, creature.hunger + 3 * (TRAITS[creature.trait] ? TRAITS[creature.trait].hunger : 1));
+        creature.hunger = Math.min(100, creature.hunger + FEEDING.hungerPerSecond * (TRAITS[creature.trait] ? TRAITS[creature.trait].hunger : 1));
         if (creature.isEnclosed && CREATURES.find(d => d.name === creature.name)?.tidies && Math.random() < HOB_TIDY.chance) hobTidy(creature);
         creature.thirst = swims(creature) && state.grid[creature.y][creature.x].type === 'pond'
             ? 0                                                     // a swimmer in its pond is never thirsty
@@ -795,8 +805,8 @@ function updateCreatures() {
 
         const currentTile = state.grid[creature.y][creature.x];
         if (hasFoodFor(currentTile, diet) && creature.hunger > 20) {
-            creature.hunger = Math.max(0, creature.hunger - 45);
-            currentTile.foodLevel = Math.max(0, currentTile.foodLevel - 25);
+            creature.hunger = Math.max(0, creature.hunger - FEEDING.bite);
+            currentTile.foodLevel = Math.max(0, currentTile.foodLevel - FEEDING.biteFood);
             spawnFloatingText(creature.x, creature.y, diet === 'meat' ? '😋 Chomp!' : '😋 Nom!', '#16a34a');
             // The empty trough STAYS. It just needs refilling.
             if (currentTile.foodLevel === 0) {
@@ -876,7 +886,7 @@ function captureCreature(creature, who) {
         return;
     }
     state.money -= fee;
-    const home = creature.home || { x: creature.x, y: creature.y };
+    const home = recaptureSpot(creature);
     creature.x = creature.fromX = home.x;     // fromX too, so it appears there instead of gliding
     creature.y = creature.fromY = home.y;
     creature.sedatedFor = STRESS_RULES.sedateSeconds;
@@ -891,6 +901,63 @@ function captureCreature(creature, who) {
         ? `💤 ${creature.name} is back home, sleeping. Fix the broken fence before it wakes up, or tap it and pick 🚚 Move to give it another pen!`
         : `💤 ${creature.name} is safely back home.`);
     updateUI();
+}
+
+/* Where a recaptured creature goes: its old spot if that's inside a pen (a pen with a
+   broken fence counts, since you'll fix it), else a free square in a closed pen that
+   already holds its species, else any closed pen. If there's no pen at all, it stays
+   where it was saved (and the message says to build one). */
+function recaptureSpot(creature) {
+    const home = creature.home || { x: creature.x, y: creature.y };
+    const okSquare = (x, y) => {
+        const t = state.grid[y] && state.grid[y][x];
+        return t && !WALL_TYPES.includes(t.type) && t.type !== 'broken' && t.type !== 'brush' && !isProp(t.type) && t.type !== 'food' && t.type !== 'pond';
+    };
+    if (okSquare(home.x, home.y) && penFrom(home.x, home.y, true).closed) return home;
+    // Every closed pen that has creatures in it, best first: one with the same species,
+    // else the one with the most room to spare
+    const pens = new Map();
+    state.creatures.forEach(c => {
+        if (c === creature || !c.isEnclosed || c.escaped || c.hatchIn > 0) return;
+        const pen = penFrom(c.x, c.y);
+        if (!pen.closed) return;
+        const key = pen.tiles.map(t => t.x + ',' + t.y).sort()[0];
+        if (!pens.has(key)) pens.set(key, { pen, same: false, need: 0, at: new Set() });
+        const P = pens.get(key);
+        if (c.name === creature.name) P.same = true;
+        P.need += (CREATURES.find(d => d.name === c.name) || {}).minPen || 4;
+        P.at.add(c.x + ',' + c.y);
+    });
+    const ranked = [...pens.values()].sort((a, b) =>
+        (b.same - a.same) || ((b.pen.tiles.length - b.need) - (a.pen.tiles.length - a.need)));
+    for (const P of ranked) {
+        const spot = P.pen.tiles.find(t => okSquare(t.x, t.y) && !P.at.has(t.x + ',' + t.y));
+        if (spot) { creature.home = spot; return spot; }
+    }
+    return home;
+}
+
+/* Once, for parks saved before v2.24.0: grass boxed in by paths used to count as a pen.
+   Creatures "living" in a spot like that move into a real pen (one with their species
+   if possible), and the log says so. */
+function rehomeAfterPenRule() {
+    if (state.penRule >= 2) return;
+    state.penRule = 2;
+    const moved = [];
+    state.creatures.forEach(c => {
+        if (c.isEnclosed || c.escaped || c.hatchIn > 0) return;
+        c.home = null;
+        const spot = recaptureSpot(c);
+        if (spot.x === c.x && spot.y === c.y) return;
+        c.x = c.fromX = spot.x; c.y = c.fromY = spot.y;
+        c.home = null;
+        evaluateCreatureEnclosure(c);
+        moved.push(c.nickname || c.name);
+    });
+    if (moved.length) {
+        updateHabitats();
+        setTimeout(() => logMessage(`🚚 Only fences make pens now, not paths. ${moved.join(', ')} moved into a fenced pen. Check that pens aren't too crowded!`), 2500);
+    }
 }
 
 function countBrokenFences() {
@@ -1583,7 +1650,11 @@ function decorNearPath(x, y) {
 function studyPoints(name) { return (state.journal.study || {})[name] || 0; }
 function studyDone(name) { return studyPoints(name) >= STUDY.full; }
 function studiedCount() { return Object.keys(state.journal.study || {}).filter(studyDone).length; }
-function upkeepOf(c) { return studyDone(c.name) ? Math.round(c.upkeep * (1 - STUDY.upkeepCut)) : c.upkeep; }
+function upkeepOf(c) {
+    let cut = studyDone(c.name) ? STUDY.upkeepCut : 0;
+    if (typeof bondLevel === 'function' && bondLevel(c) >= 5) cut += SAFETY_NET.bondCut;   // max-bond creatures help out
+    return Math.round(c.upkeep * (1 - cut));
+}
 function tickStudy() {
     if (!state.journal.study) state.journal.study = {};
     const S = state.journal.study;
@@ -2474,7 +2545,7 @@ function useIncubator(x, y) {
     const tile = state.grid[y][x];
     const inc = tile.incubating;
     if (inc && inc.left <= 0) {
-        const nickname = BREEDING.names[rnd(BREEDING.names.length)];
+        const nickname = freshName(BREEDING.names);
         state.carrier.push({ species: inc.species, nickname, sex: inc.sex, bred: true, golden: !!inc.golden, trait: randomTrait() });
         if (inc.golden) logMessage(`✨ ${nickname} hatched GOLDEN! A gift from a parent with a bond-5 friendship.`);
         tile.incubating = null;

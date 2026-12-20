@@ -432,7 +432,9 @@ function farmRankLine() {
    Park level is your star rating (rounded down, at least 1). */
 function parkLevel() { return Math.max(1, Math.floor(state.rating)); }
 function inHarmony() {
-    const lv = [parkLevel(), explorerRank(), farmRank()];
+    // Park level tops out at 5 (5 stars), so explorer and farm count as 5 once past it.
+    // Before v2.24.0 harmony became impossible once those ranks raced ahead.
+    const lv = [parkLevel(), explorerRank(), farmRank()].map(n => Math.min(5, n));
     return Math.max(...lv) - Math.min(...lv) <= HARMONY.gap;
 }
 function pillarLevels() { return { park: parkLevel(), wild: explorerRank(), farm: farmRank() }; }
@@ -974,6 +976,16 @@ function farmNewDay() {
     for (let n = 0; n < Math.min(FIELD.weedsPerDay, FIELD.maxWeeds - weeds) && open.length; n++) {
         const p = open.splice(Math.floor(dice() * open.length), 1)[0];
         f.yard[p.y][p.x] = 'weed';
+    }
+    // The wind knocks down a branch now and then, and frost heaves up a rock, so wood
+    // and stone never run out for good (v2.24.0: the Greenhouse could be lost forever)
+    if (open.length && dice() < FIELD.logChance) {
+        const p = open.splice(Math.floor(dice() * open.length), 1)[0];
+        f.yard[p.y][p.x] = 'log';
+    }
+    if (open.length && dice() < FIELD.rockChance) {
+        const p = open.splice(Math.floor(dice() * open.length), 1)[0];
+        f.yard[p.y][p.x] = 'rock';
     }
     // Fruit trees grow up, then drop fruit each morning (they rest in winter)
     const winter = seasonOf().key === 'winter';

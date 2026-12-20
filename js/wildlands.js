@@ -694,7 +694,7 @@ function leaveEncounter() {
 function nameCatch() {
     const d = exp;
     const raw = ($('catch-name').value || '').trim().replace(/[<>&"]/g, '');
-    d.caught = { species: d.D.species, nickname: raw || d.D.names[0], golden: !!d.golden, trait: d.creature && d.creature.trait };
+    d.caught = { species: d.D.species, nickname: raw || freshName(d.D.names), golden: !!d.golden, trait: d.creature && d.creature.trait };
     d.enc = null;
     if (d.creature) d.creature.gone = true;
     d.cells.forEach(row => row.forEach(c => { c.track = null; }));

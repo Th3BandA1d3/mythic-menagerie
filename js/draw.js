@@ -448,9 +448,14 @@ function updateUI() {
     wc.classList.toggle('show', state.workers.length > 0);
 
     const now = Date.now();
-    state.recentIncomeLog = state.recentIncomeLog.filter(entry => now - entry.time <= 10000);
+    // Average over the last couple of minutes, so a busy moment doesn't look like the
+    // whole day (the old 10-second window showed about 3x what you really earn).
+    const win = SAFETY_NET.incomeWindow * 1000;
+    state.recentIncomeLog = state.recentIncomeLog.filter(entry => now - entry.time <= win);
     const recentTotal = state.recentIncomeLog.reduce((sum, entry) => sum + entry.amount, 0);
-    $('income-rate').textContent = `+$${Math.round(recentTotal / 10).toLocaleString()}/s`;
+    const oldest = state.recentIncomeLog.length ? state.recentIncomeLog[0].time : now;
+    const span = Math.max(10, Math.min(SAFETY_NET.incomeWindow, (now - oldest) / 1000));
+    $('income-rate').textContent = `+$${Math.round(recentTotal / span).toLocaleString()}/s`;
 
     const totalUpkeep = state.creatures.reduce((sum, c) => sum + upkeepOf(c), 0) + (state.farm && state.farm.pip ? FARM.pipWage : 0);
     $('daily-upkeep').textContent = totalUpkeep.toLocaleString();

@@ -229,6 +229,18 @@ function playSound(type) {
     }
 }
 
+/* A random name from the list that none of your creatures (or the carrier) already has.
+   If every name is taken, adds a number: "Clover 2". */
+function freshName(list) {
+    const used = new Set([...state.creatures, ...(state.carrier || [])].map(c => c.nickname).filter(Boolean));
+    const free = list.filter(n => !used.has(n));
+    if (free.length) return free[rnd(free.length)];
+    const base = list[rnd(list.length)];
+    let k = 2;
+    while (used.has(`${base} ${k}`)) k++;
+    return `${base} ${k}`;
+}
+
 function earnMoney(amount) {
     if (amount <= 0) return;
     state.money += amount;
@@ -261,6 +273,7 @@ function init() {
 
     renderGrid();
     recheckAllEnclosures();
+    rehomeAfterPenRule();   // v2.24.0: only fences make pens now
     /* The robot unlock is normally checked the moment you fence in a NEW species.
        Parks saved back when the rule needed 5 species (Dragon included) already
        had all 4 starters fenced, so that moment never comes again.
@@ -409,7 +422,7 @@ function gameFrame(now) {
     lastFrameTime = now;
 
     if (!menuOpen) state.playSeconds = (state.playSeconds || 0) + realDt;   // ⏱️ real play time, for the pacing report
-    const gameDt = (menuOpen || expeditionOpen) ? 0 : realDt * state.gameSpeed;   // the farm screen does NOT pause: crops keep growing   // 0 when paused or in the menu, double at 2x
+    const gameDt = (menuOpen || expeditionOpen || thanksShowing) ? 0 : realDt * state.gameSpeed;   // the farm screen does NOT pause: crops keep growing   // 0 when paused or in the menu, double at 2x
     state.dayTimer += gameDt;
     stepClock += gameDt;
 
@@ -422,7 +435,7 @@ function gameFrame(now) {
     }
 
     // The Keeper walks in real time (even while the park is paused), just not in menus
-    updateKeeper((menuOpen || expeditionOpen) ? 0 : realDt * (state.gameSpeed >= 2 ? 1.5 : 1));
+    updateKeeper((menuOpen || expeditionOpen || thanksShowing) ? 0 : realDt * (state.gameSpeed >= 2 ? 1.5 : 1));
     renderEntities(stepClock / STEP_SECONDS);
     renderKeeper();
     updateDayVisuals();
@@ -500,8 +513,11 @@ function advanceDay() {
 
     const totalUpkeep = state.creatures.reduce((sum, c) => sum + upkeepOf(c), 0) + (state.farm && state.farm.pip ? FARM.pipWage : 0);
     if (totalUpkeep > 0) {
+        const short = totalUpkeep > state.money;
         state.money = Math.max(0, state.money - totalUpkeep);
         spawnFloatingText(ENTRANCE_POS.x + 1, ENTRANCE_POS.y, `-$${totalUpkeep.toLocaleString()} Upkeep`, '#f43f5e');
+        if (short) logMessage(`⚠️ Upkeep ($${totalUpkeep.toLocaleString()}) was more than you had! Grow Moonberries on the farm for free food, or sell a creature you have twice.`);
+        safetyNet();
     }
 
     playSound('coin');
@@ -512,6 +528,17 @@ function advanceDay() {
     tryBreeding();
     updateUI();
     saveGame(false);
+}
+
+/* Fern's helping hand: if dawn upkeep left you nearly broke, she sends a little
+   money so you can still buy food (at most once every SAFETY_NET.everyDays days). */
+function safetyNet() {
+    if (state.money >= SAFETY_NET.grantBelow || !state.creatures.length) return;
+    if (state.lastGrantDay && state.day - state.lastGrantDay < SAFETY_NET.everyDays) return;
+    state.lastGrantDay = state.day;
+    state.money += SAFETY_NET.grant;
+    logMessage(`💌 Fern sent $${SAFETY_NET.grant} so your creatures can eat today. Tip: Moonberries from the farm fill fruit troughs for free!`);
+    spawnFloatingText(ENTRANCE_POS.x + 1, ENTRANCE_POS.y - 1, `💌 +$${SAFETY_NET.grant} from Fern`, '#16a34a');
 }
 
 let lastNightLook = null;
@@ -1027,6 +1054,8 @@ function saveGame(manual = false) {
         mastery: state.mastery,
         luck: state.luck,
         playSeconds: Math.round(state.playSeconds || 0),
+        lastGrantDay: state.lastGrantDay || undefined,
+        penRule: state.penRule || undefined,
         nestEggs: state.nestEggs,
         workers: state.workers.map(w => ({ id: w.id, name: w.name, job: w.job, x: w.x, y: w.y, facing: w.facing, upgrades: w.upgrades || {} }))
     };
@@ -1255,6 +1284,8 @@ function loadGame() {
     state.mastery = data.mastery && typeof data.mastery === 'object' ? { ...newMastery(), ...data.mastery } : newMastery();
     state.luck = { golden: 0, bone: 0, ...(data.luck || {}) };
     state.playSeconds = Number(data.playSeconds) || 0;
+    state.lastGrantDay = Number(data.lastGrantDay) || 0;
+    state.penRule = data.penRule || 0;
 
     // Make sure new things never reuse an old id
     const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));

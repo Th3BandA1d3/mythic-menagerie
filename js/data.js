@@ -133,6 +133,9 @@ function isProp(type) { return !!(SHOPS[type] || DECOR[type] || (DRESSING[type] 
 // Tile types that block creatures (and stop the "is this pen closed?" flood fill)
 // ('brush' isn't a wall: a pen that reaches brush isn't closed, like the old map edge)
 const WALL_TYPES = ['fence', 'pengate', 'path', 'entrance', 'restroom', 'tent', 'incubator', 'cottage'];
+// Walls that guests walk on: a patch of grass boxed in by these is NOT a pen (v2.24.0).
+// Before, the plaza between paths counted as a pen, so escaped creatures "lived" there.
+const OPEN_WALLS = ['path', 'entrance'];
 
 /* ----- Guest & restroom balance -----
    Tweak these numbers to make the park easier or harder. */
@@ -263,7 +266,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.23.0';
+const GAME_VERSION = 'v2.24.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -336,10 +339,10 @@ const CREATURES = [
       biome: 'meadow', tier: 'late', favoriteBait: 'oats', activeAt: 'day', companionSkill: null, lore: 'Fern says: a centaur needs room to run, and an audience to run for.' },
     // A legend: the shop sells Dragons only after Fern's lesson "The Dragon's Return" (js/legends.js).
     // Parks that unlocked it the old way (Cinder Flats, 4 stars, 600 guests) keep it.
-    { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 4050, minPen: 20, habitat: 'any', unlock: { quest: 'dragon' }, hatch: 60, strong: true, diet: 'meat',
+    { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 1800, minPen: 20, habitat: 'any', unlock: { quest: 'dragon' }, hatch: 60, strong: true, diet: 'meat',
       biome: 'cinder', tier: 'legend', favoriteBait: 'dragonsFeast', activeAt: 'any', companionSkill: null, lore: 'Fern says: the old dragon will only come home to a sanctuary it trusts.' },
     // The legend of the sea (v2.21.2): Fern's lesson "The Kraken's Song". Lives in a lagoon pen.
-    { name: 'Kraken',    cost: 24000, emoji: '🐙', art: 'kraken',    egg: ['#e3dcff', '#7b5cd6'], appeal: 340, upkeep: 4300, minPen: 20, habitat: 'water', unlock: { quest: 'kraken' }, hatch: 60, strong: true, diet: 'meat',
+    { name: 'Kraken',    cost: 24000, emoji: '🐙', art: 'kraken',    egg: ['#e3dcff', '#7b5cd6'], appeal: 340, upkeep: 1900, minPen: 20, habitat: 'water', unlock: { quest: 'kraken' }, hatch: 60, strong: true, diet: 'meat',
       biome: 'coast', tier: 'legend', favoriteBait: 'deepseaFeast', activeAt: 'night', companionSkill: null, lore: 'Fern says: on still nights the kraken sings the whole lagoon to sleep. Hum along, softly.' }
 ];
 // The four starter species must all be enclosed to unlock Robot Workers
@@ -358,6 +361,18 @@ const GUEST_LOOKS = {
     shirt: ['#4cc38a', '#ff7ac8', '#3d7be0', '#f2b84b', '#e5484d', '#7c5cff', '#2bb3b1', '#ff9f43'],
     hat:   ['#3d7be0', '#e5484d', '#f2b84b', '#2fa866', '#7c5cff']
 };
+
+/* What each Wildlands zone calls its rescue, its treasure and itself on the trip
+   result screen (v2.24.0: every zone used to say "camel caravan" and "dunes"). */
+const ZONE_WORDS = {
+    dunes:  { rescueIcon: '🐫', rescue: 'A friendly camel caravan', place: 'dunes',   glass: 'Desert glass' },
+    woods:  { rescueIcon: '🦡', rescue: 'A kindly old badger',       place: 'woods',   glass: 'Glowing crystal' },
+    snow:   { rescueIcon: '🛷', rescue: 'A sled team of snow goats', place: 'slopes',  glass: 'Ice crystal' },
+    ember:  { rescueIcon: '🛺', rescue: 'A ranger on a fireproof cart', place: 'flats', glass: 'Fire opal' },
+    coast:  { rescueIcon: '⛵', rescue: 'A passing fishing boat',    place: 'coast',   glass: 'Sea glass' },
+    meadow: { rescueIcon: '🐴', rescue: 'A farmer with a hay wagon', place: 'meadows', glass: 'Dewdrop gem' }
+};
+function zoneWords(D) { return ZONE_WORDS[(D && D.theme) || 'dunes'] || ZONE_WORDS.dunes; }
 
 const HABITATS = {
     any:    { icon: '🌿', name: 'any ground' },
@@ -530,8 +545,29 @@ const BREEDING = {
 
 const SELL_RULES = { shop: 0.5, wild: 0.25, golden: 0.6, bred: 0.75, egg: 0.4 };
 
+/* ----- FEEDING (v2.24.0 playtest fix) -----
+   Before: hunger +3/s and every bite took 25% of a trough, so a busy pen
+   needed a refill tap every few seconds. Now a trough lasts about 5x longer. */
+const FEEDING = {
+    hungerPerSecond: 1.5,   // was 3
+    bite: 45,               // hunger one meal takes away
+    biteFood: 10            // % of a trough one meal uses (was 25)
+};
+
+/* ----- MONEY SAFETY NET (v2.24.0 playtest fix) -----
+   A park that befriends lots of creatures could end up broke at dawn, unable to
+   buy food, with starving creatures breaking out. Now: a warning when upkeep
+   is more than you have, and Fern sends a small grant if you're broke. */
+const SAFETY_NET = {
+    grantBelow: 150,        // after dawn upkeep, money under this...
+    grant: 600,             // ...gets topped up by this much from Fern
+    everyDays: 3,           // at most once every 3 days
+    bondCut: 0.25,          // bond-5 creatures cost 25% less upkeep (they help out)
+    incomeWindow: 120       // seconds of income the top bar averages over
+};
+
 const WATER_RULES = {
-    thirstPerSecond: 2,     // a bit slower than hunger (3)
+    thirstPerSecond: 2,     // a bit slower than hunger
     drink: 60               // how much one drink takes away
 };
 
@@ -618,6 +654,8 @@ const HOMESTEAD = {
 const FIELD = {
     startSoil: 12, soilPerRank: 4, maxSoil: 40,   // field squares you can dig: 12, +4 per farm rank, up to 40
     weedsPerDay: 3,                               // weeds that sprout on open grass each morning
+    logChance: 0.6,                               // chance a fallen branch (🪵 2 wood) turns up each morning
+    rockChance: 0.3,                              // chance a rock (2 stone) turns up each morning
     maxWeeds: 24,                                 // ...but they stop spreading once this many are around
     cover: { weed: 0.26, rock: 0.08, stump: 0.05, log: 0.04 }
 };

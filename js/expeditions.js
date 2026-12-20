@@ -298,7 +298,7 @@ function setOff() {
     exp.bolts = 0;
     exp.caught = null;
     exp.enc = null;
-    exp.hint = exp.D.words.start;
+    exp.hint = exp.D.words.start + (exp.bonePlaced ? ' <b>🦴 Something old glints out there in the distance...</b>' : '');
     revealAround();
     zoneShortcut(exp);       // 🏅 a mastered zone: you know where to look
     renderExplore();
@@ -419,7 +419,8 @@ function encAct(action) {
         if (sk.mood) e.mood = sk.mood;
         e.msg = `${sk.icon} <b>${c.name}</b> ${sk.text}.` + (trust ? ` <b>+${trust} trust</b>` : '') + (nerve ? ` <b>${nerve} nerve</b>` : '') + (m > 1 ? ` <i>💞 bond ${c.bond}</i>` : '');
         addBond(state.creatures.find(x => x.id === c.id), BOND.skill);
-        if (e.fierce) { e.fierce = false; e.msg += ` The ${d.D.species.toLowerCase()} stops hissing. It's calm now!`; }
+        if (e.fierce && d.feastKey) e.msg += ` The ${d.D.species.toLowerCase()} watches, but a legend only trusts the ${FEASTS[d.feastKey].name}.`;   // legends need their feast (v2.24.0)
+        else if (e.fierce) { e.fierce = false; e.msg += ` The ${d.D.species.toLowerCase()} stops hissing. It's calm now!`; }
         playSound('unlock');
     } else if (action === 'feast') {
         if (!offerFeast(e)) return;
@@ -456,7 +457,7 @@ function befriended() {
     d.phase = 'naming';
     d.golden = Math.random() < goldenOdds(d.destKey);       // 🏅 mastery doubles it, ⏱️ and every miss adds a little
     noteGolden(d.golden);
-    const name = d.D.names[rnd(d.D.names.length)];
+    const name = freshName(d.D.names);
     playSound('unlock');
     $('exp-body').innerHTML = `
         <div class="exp-card" style="text-align:center">
@@ -510,24 +511,28 @@ function finishTrip(how) {
         shopUnlocked = shopUnlocked && state.unlockedCreatures.has(d.caught.species);
         updateCreatureButtons();      // shows the new 🧭 2/3 progress
     }
-    bringHomeBones(d.found.bone || 0);    // bones always make it home, even on a rescue
+    bringHomeBones(d.found.bone || 0, d.bonePlaced);    // bones always make it home, even on a rescue
     noteZoneTrip(d);         // 🏅 zone mastery (after the catch is counted)
     d.phase = 'result';
     saveGame(false);
 
     const rows = [];
     if (d.caught) rows.push(`<div class="result-row"><span class="pic">${art(d.D.art)}</span><div><b>${d.caught.nickname} the ${variantName(d.caught.species, d.caught.golden)}</b>Waiting in the carrier</div><span class="val">🧺</span></div>`);
-    if (glass) rows.push(`<div class="result-row"><span class="pic">${art('glass')}</span><div><b>${d.D.theme === 'woods' ? 'Glowing crystal' : 'Desert glass'} × ${glass}</b>Sold at the gift shop</div><span class="val">+$${glass * EXPEDITION.glassValue}</span></div>`);
+    if (glass) rows.push(`<div class="result-row"><span class="pic">${art('glass')}</span><div><b>${zoneWords(d.D).glass} × ${glass}</b>Sold at the gift shop</div><span class="val">+$${glass * EXPEDITION.glassValue}</span></div>`);
     if (fossil) rows.push(`<div class="result-row"><span class="pic">${art('fossil')}</span><div><b>Fossil × ${fossil}</b>Sold to the museum</div><span class="val">+$${fossil * EXPEDITION.fossilValue}</span></div>`);
     if (d.found.bone) rows.push(`<div class="result-row"><span class="pic">${art('bone')}</span><div><b>Ancient bone (${finds().bones}/${FINDS.bonesNeeded})</b>Too special to sell: it's on the cottage shelf</div><span class="val">🦴</span></div>`);
     if (leftover > 0) rows.push(`<div class="result-row"><span class="pic">${art(d.D.lure.art)}</span><div><b>${d.D.lure.name} × ${leftover}</b>Back in your 🎒 bait bag</div><span class="val">🎒</span></div>`);
     rows.push(`<div class="result-row"><span class="pic">🎖️</span><div><b>Explorer XP</b>${rankUp ? `Rank up! You're now rank ${explorerRank()}.` : `Rank ${explorerRank()}`}</div><span class="val">+${xp}</span></div>`);
 
-    const title = how === 'rescue' ? '🐫 Rescued!' : d.caught ? '🎉 Back with a new friend!' : '🧭 Back at the park';
+    const ZW = zoneWords(d.D);
+    const title = how === 'rescue' ? `${ZW.rescueIcon} Rescued!` : d.caught ? '🎉 Back with a new friend!' : '🧭 Back at the park';
+    const caughtDef = d.caught && CREATURES.find(c => c.name === d.caught.species);
+    const penHint = !caughtDef || LEGENDS[d.caught.species] ? 'What a trip!'
+        : `What a trip! Build it a cozy pen (${caughtDef.minPen}+ squares${caughtDef.habitat === 'any' ? '' : ` of ${HABITATS[caughtDef.habitat].icon} <b>${HABITATS[caughtDef.habitat].name}</b>`}) and guests will come running.`;
     const intro = how === 'rescue'
-        ? 'You ran out of water. A friendly camel caravan carried you home, but half your treasure fell out on the way.'
-        : d.caught ? 'What a trip! Build it a cozy pen (6+ squares) and guests will come running.'
-        : `No ${d.D.species.toLowerCase()} this time, but the ${d.D.theme === 'woods' ? 'woods' : 'dunes'} will still be there tomorrow.`;
+        ? `You ran out of water. ${ZW.rescue} carried you home, but half your treasure fell out on the way. (Tip: pack more 💧 water. Rough ground like brambles and snow uses more.)`
+        : d.caught ? penHint
+        : `No ${d.D.species.toLowerCase()} this time, but the ${ZW.place} will still be there tomorrow.`;
     let unlockNote = '';
     if (d.caught && LEGENDS[d.caught.species]) {
         unlockNote = `<div class="exp-warn">${CREATURES.find(c => c.name === d.caught.species).emoji} <b>The ${d.caught.species} trusts you!</b> Place her in your ${LEGEND_HOMES[LEGENDS[d.caught.species].home].name}, then look for Fern's letter in the park.</div>`;
