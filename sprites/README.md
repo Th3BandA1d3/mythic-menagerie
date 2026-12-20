@@ -37,4 +37,4 @@ Done so far: Gnome (special: Dig), Jackalope (special: Jump), Fairy (special: Ca
 - `node sprites/check-style.js /tmp/out` tests every creature and saves `lineup-cute.png` / `lineup-realistic.png`.
 - The `art-director` agent (`.claude/agents/art-director.md`) runs all of that and reports what looks out of place.
 
-People (same sheet layout, built with the shared `people/person.js` maker): Keeper (special: Feed), Fern (special: Guide). Guests next.
+People (same sheet layout, built with the shared `people/person.js` maker): Keeper (special: Feed), Fern (special: Guide), Guest short hair (special: Cheer), Guest long hair (special: Photo). Guest colors are CSS variables (--skin, --hair, --shirt, --sleeve, --sleeve-far) so the game can recolor each guest. Guest with sun hat next.
