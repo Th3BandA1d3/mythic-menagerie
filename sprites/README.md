@@ -38,3 +38,5 @@ Done so far: Gnome (special: Dig), Jackalope (special: Jump), Fairy (special: Ca
 - The `art-director` agent (`.claude/agents/art-director.md`) runs all of that and reports what looks out of place.
 
 People (same sheet layout, built with the shared `people/person.js` maker): Keeper (special: Feed), Fern (special: Guide), Guest short hair (special: Cheer), Guest long hair (special: Photo). Guest colors are CSS variables (--skin, --hair, --shirt, --sleeve, --sleeve-far) so the game can recolor each guest. Guest sun cap (special: Snack, ice cream cone; cap color --hat).
+
+**In the game (v2.25.0):** `js/rig-sprites.js` loads these files in index.html and animates park creatures, guests and the Keeper live (4 directions, Idle/Walk/Run/Special). Main menu → 🎨 Art switches Cute / Realistic (saved on the device as `mm-art-style`). New creature files must also get a `<script>` tag in index.html.

@@ -52,6 +52,7 @@ function renderMainMenu() {
 
 function updateMenuSound() {
     $('menu-sound').textContent = state.soundEnabled ? '🔊 Sound: On' : '🔇 Sound: Off';
+    updateMenuArtStyle();
 }
 
 function menuContinue() {
