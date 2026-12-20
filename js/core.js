@@ -347,7 +347,7 @@ function buildToolbar() {
         addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
     });
     addSeparator();
-    DECOR_TYPES.forEach(id => {        // decorations
+    [...DECOR_TYPES, ...DRESSING_TYPES].forEach(id => {        // decorations, then pen props
         const t = TOOLS[id];
         addButton({ id, icon: art(t.art), name: t.name, price: `$${t.cost}`, cost: t.cost });
     });
