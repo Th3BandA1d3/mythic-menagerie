@@ -30,3 +30,9 @@ Done so far: Gnome (special: Dig), Jackalope (special: Jump), Fairy (special: Ca
 - `creatures/<name>.js` holds newer creatures (both styles and all views in one file).
 - `maker.html` draws labeled posters. Open `sprites/maker.html?live` from the game site to watch them move.
 - `export-sprites.js` saves the files: `node sprites/export-sprites.js gnome,jackalope` → `sprites/sheets/<key>.png`, plus posters and a preview GIF.
+
+## Keeping the styles matching
+- `STYLE-GUIDE.md` is the rule book for the Cute and Realistic sets (plus the planned size and age scales).
+- `style-rules.js` holds the same rules as numbers.
+- `node sprites/check-style.js /tmp/out` tests every creature and saves `lineup-cute.png` / `lineup-realistic.png`.
+- The `art-director` agent (`.claude/agents/art-director.md`) runs all of that and reports what looks out of place.

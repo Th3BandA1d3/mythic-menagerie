@@ -20,6 +20,7 @@ RIG_DEFS += `
   <linearGradient id="r-dress" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3dd"/><stop offset=".6" stop-color="#f06cb4"/><stop offset="1" stop-color="#b8407f"/></linearGradient>
   <linearGradient id="r-hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a1"/><stop offset=".5" stop-color="#f4c04e"/><stop offset="1" stop-color="#c98f25"/></linearGradient>
   <radialGradient id="r-wing" cx=".3" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".6" stop-color="#cfeeff" stop-opacity=".7"/><stop offset="1" stop-color="#b9b2ff" stop-opacity=".55"/></radialGradient>
+  <radialGradient id="r-star" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffbe0"/><stop offset=".6" stop-color="#ffd84a"/><stop offset="1" stop-color="#e0a020"/></radialGradient>
   <radialGradient id="r-iris" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#7cc8ff"/><stop offset=".6" stop-color="#2f7fd1"/><stop offset="1" stop-color="#173f7a"/></radialGradient>`;
 
 /* ---------- moves ---------- */
@@ -161,7 +162,7 @@ const rWing = (side) => {
         <path d="M9 12 C13 10 18 13 22 18" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".9"/></g>`;
 };
 const R_STAR = (x, y) => `<g transform="translate(${x} ${y})"><circle r="4.6" fill="#fff6a8" opacity=".45" stroke="none"/>
-    <path d="M0 -4.6 L1.3 -1.4 L4.6 -1.2 L2 1 L2.8 4.3 L0 2.5 L-2.8 4.3 L-2 1 L-4.6 -1.2 L-1.3 -1.4 Z" fill="url(#v-ffe066)" stroke-width="1.2"/></g>`;
+    <path d="M0 -4.6 L1.3 -1.4 L4.6 -1.2 L2 1 L2.8 4.3 L0 2.5 L-2.8 4.3 L-2 1 L-4.6 -1.2 L-1.3 -1.4 Z" fill="url(#r-star)" stroke-width="1.2"/></g>`;
 const rFairyFace = `
     <ellipse cx="28.6" cy="23.4" rx="1.7" ry="2.1" fill="url(#r-iris)" stroke="${FR}" stroke-width=".8"/><circle cx="28.1" cy="22.7" r=".6" fill="#fff"/>
     <ellipse cx="35.4" cy="23.4" rx="1.7" ry="2.1" fill="url(#r-iris)" stroke="${FR}" stroke-width=".8"/><circle cx="34.9" cy="22.7" r=".6" fill="#fff"/>

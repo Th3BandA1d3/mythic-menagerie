@@ -47,7 +47,7 @@
 const VIEW = '-16 -22 96 94';
 const svg = (inner, cls = '') => `<svg class="${cls}" viewBox="${VIEW}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
 const params = new URLSearchParams(location.search);
-const keys = (params.get('only') || Object.keys(RIGS).join(',')).split(',');
+const keys = (params.get('only') || Object.keys(RIGS).join(',')).split(',').filter(k => RIGS[k]);
 
 // Borrow the game's shaded colors (the "url(#v-...)" gradients) straight from index.html,
 // so the sprites and the game always match.
