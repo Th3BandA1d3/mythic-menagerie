@@ -227,7 +227,7 @@ function drawFrame(key, poseName, frameIndex, dirName = 'Left') {
 }
 
 // Extra colors the realistic sprites use (soft light-on-top shading), added to the page once.
-const RIG_DEFS = `
+var RIG_DEFS = `
   <linearGradient id="r-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d1a477"/><stop offset=".55" stop-color="#b07f52"/><stop offset="1" stop-color="#7d5233"/></linearGradient>
   <linearGradient id="r-furfar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a77a50"/><stop offset="1" stop-color="#6a4428"/></linearGradient>
   <linearGradient id="r-cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf0dc"/><stop offset="1" stop-color="#dcc19a"/></linearGradient>
