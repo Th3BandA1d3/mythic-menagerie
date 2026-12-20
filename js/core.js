@@ -1233,8 +1233,31 @@ const SAVE_UPGRADES = {
         data.areas = data.mapExpanded
             ? { greenhollow: 'cleared', sandy: 'cleared', grove: 'cleared', frostpeak: 'cleared', cinder: 'cleared' }
             : { greenhollow: 'cleared' };
-    }
+    },
+    // 7 -> 8: expansions. The map grew a ring of new land on every side, so
+    // everything on the old map moves MAP_SHIFT squares right and down.
+    7: data => shiftSaveMap(data, MAP_SHIFT.x, MAP_SHIFT.y)
 };
+
+/* Move everything in a saved park dx squares right and dy squares down.
+   The map gets bigger to make room; the new squares are left empty (null),
+   and loadGame() fills them in as fresh land. Everything that remembers a
+   square on the park map moves with it: creatures (and the spot they call
+   home), the Keeper, nest eggs and robots. The farm has its own map, so it stays. */
+function shiftSaveMap(data, dx, dy) {
+    if (!Array.isArray(data.grid)) return;
+    const grid = [];
+    for (let y = 0; y < FULL_MAP.h; y++) grid.push(new Array(FULL_MAP.w).fill(null));
+    data.grid.forEach((row, y) => row.forEach((t, x) => {
+        if (y + dy < FULL_MAP.h && x + dx < FULL_MAP.w) grid[y + dy][x + dx] = t;
+    }));
+    data.grid = grid;
+    const move = p => { if (p && typeof p.x === 'number' && typeof p.y === 'number') { p.x += dx; p.y += dy; } };
+    (data.creatures || []).forEach(c => { move(c); move(c.home); });
+    move(data.keeper);
+    (data.nestEggs || []).forEach(move);
+    (data.workers || []).forEach(move);
+}
 
 function upgradeSave(data) {
     if (!data || typeof data !== 'object') return data;
@@ -1331,6 +1354,7 @@ function loadGame() {
     lastSaveTime = data.savedAt || null;
 
     data.grid.forEach((row, y) => row.forEach((t, x) => {
+        if (!t) return;      // a square that didn't exist in an older save keeps its fresh land
         // foodKind is new: troughs in older saves were all fruit
         state.grid[y][x] = { type: t.type, foodLevel: t.foodLevel || 0, foodKind: t.foodKind === 'meat' ? 'meat' : 'fruit', dirt: t.dirt || 0, litter: t.litter || 0, terrain: t.terrain || terrainFor(x, y), incubating: t.incubating || null };
     }));

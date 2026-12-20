@@ -82,7 +82,7 @@ function ensureTent() {
     let has = false;
     forEachTile(t => { if (t.type === 'tent') has = true; });
     if (has) return;
-    const spots = [TENT_POS, { x: 0, y: 9 }, { x: 1, y: 5 }, { x: 1, y: 9 }, { x: 0, y: 4 }, { x: 0, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 11 }];
+    const spots = [TENT_POS, ...[{ x: 0, y: 9 }, { x: 1, y: 5 }, { x: 1, y: 9 }, { x: 0, y: 4 }, { x: 0, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 11 }].map(shiftPos)];
     let spot = spots.find(p => state.grid[p.y][p.x].type === 'grass');
     if (!spot) {
         outer: for (let x = 0; x < GRID_SIZE.w; x++) for (let y = 0; y < GRID_SIZE.h; y++) {

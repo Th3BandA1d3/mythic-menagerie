@@ -123,7 +123,7 @@ function renderTile(x, y) {
     const terrain = tile.terrain || 'meadow';
     let cls = `tile g${h % 4} ${tile.type}`;
     if (terrain !== 'meadow') cls += ` t-${terrain}`;
-    const wild = terrain === 'meadow' && (x >= SMALL_MAP.w || y >= SMALL_MAP.h);
+    const wild = terrain === 'meadow' && areaOf(x, y) !== 'greenhollow';     // meadow outside the starting area looks wilder
     if (wild) cls += ' wild';
     if (habitatTiles.has(`${x},${y}`) && (tile.type === 'grass' || tile.type === 'food' || DRESSING_TYPES.includes(tile.type))) cls += ' habitat';
     let html = '';

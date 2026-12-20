@@ -16,6 +16,13 @@
 
 // Which area a square belongs to (the layout is drawn in AREAS, js/data.js)
 function areaOf(x, y) {
+    // The old map (before v2.28) sits inside the new ring, moved MAP_SHIFT squares
+    const ox = x - MAP_SHIFT.x, oy = y - MAP_SHIFT.y;
+    if (ox >= 0 && oy >= 0 && ox < OLD_FULL_MAP.w && oy < OLD_FULL_MAP.h) return oldAreaOf(ox, oy);
+    return expansionOf(x, y);
+}
+// The seven original areas, in the old map's squares
+function oldAreaOf(x, y) {
     if (x < SMALL_MAP.w) {
         if (y < SMALL_MAP.h) return 'greenhollow';
         if (y < BIG_MAP.h) return x < 10 ? 'sandy' : 'grove';
@@ -25,6 +32,17 @@ function areaOf(x, y) {
     const border = 10 + (tileHash(x, 99) % 3) - 1;      // the same wiggly snow/ember line as always (9, 10 or 11)
     return y <= border ? 'frostpeak' : 'cinder';
 }
+// The ring of expansion land around the outside (see the map drawing in js/data.js)
+function expansionOf(x, y) {
+    const right = MAP_SHIFT.x + OLD_FULL_MAP.w;          // 37: the first column of the right-hand ring
+    const bottom = MAP_SHIFT.y + OLD_FULL_MAP.h;         // 34: the first row of the bottom ring
+    if (y < MAP_SHIFT.y) return x < 25 ? 'hollownorth' : 'frostridge';      // the top rows
+    if (x >= right) return y <= 15 ? 'frostridge' : y <= 26 ? 'caldera' : 'saltreach';
+    if (y >= bottom) return x >= 25 ? 'saltreach' : x >= 15 ? 'deepwood' : 'meadowsouth';
+    return y <= 19 ? 'hollowwest' : y <= 26 ? 'sandywest' : 'meadowsouth';  // the left columns
+}
+// Expansions of this area (none for an expansion itself)
+function expansionsOf(key) { return Object.keys(AREAS).filter(k => AREAS[k].parent === key); }
 
 function newAreas() { return { greenhollow: 'cleared' }; }
 function areaOwned(key) { return !!state.areas[key]; }
@@ -46,6 +64,7 @@ function clearCostPer(key) { return Math.max(5, Math.round(AREAS[key].clear / ar
 function deedProblem(key) {
     const a = AREAS[key];
     if (areaOwned(key)) return 'owned';
+    if (a.parent && !areaOwned(a.parent)) return `Buy ${AREAS[a.parent].name} first`;
     if (!a.next.some(areaOwned)) return `Buy ${a.next.map(k => AREAS[k].name).join(' or ')} first`;
     if (state.rating < a.stars) return `Needs ⭐ ${a.stars.toFixed(1)} (now ⭐ ${state.rating.toFixed(1)})`;
     if (state.money < a.deed) return `Needs $${a.deed.toLocaleString()}`;
@@ -54,7 +73,7 @@ function deedProblem(key) {
 
 // The next area worth working toward: the cheapest one you could buy next
 function nextArea() {
-    return AREA_ORDER.find(k => !areaOwned(k) && AREAS[k].next.some(areaOwned)) || null;
+    return AREA_ORDER.find(k => !areaOwned(k) && AREAS[k].next.some(areaOwned) && (!AREAS[k].parent || areaOwned(AREAS[k].parent))) || null;
 }
 
 function buyDeed(key) {
@@ -165,11 +184,25 @@ function openAreaCard(key) {
     $('area-card').innerHTML = `
         <div class="area-hero t-${a.terrain}">${a.icon}</div>
         <h2>${a.name}</h2>
+        ${a.parent ? `<div class="area-parent">An expansion of <a onclick="openAreaCard('${a.parent}')">${AREAS[a.parent].icon} ${AREAS[a.parent].name}</a></div>` : ''}
         <div class="area-good">${GROUND_NAMES[a.terrain] || ''} ground · Good for ${a.good}</div>
         ${body}
+        ${expansionList(key)}
         ${state.stardust ? `<div class="area-dust">✨ Stardust found: ${state.stardust}</div>` : ''}
         <button class="area-close" onclick="closeAreaCard()">Close</button>`;
     $('land-modal').classList.add('show');
+}
+// The list of an area's expansions at the bottom of its card (once you own the area)
+function expansionList(key) {
+    const keys = expansionsOf(key);
+    if (!keys.length || !areaOwned(key)) return '';
+    const rows = keys.map(k => {
+        const e = AREAS[k], st = state.areas[k];
+        const what = st === 'cleared' ? '✅ Yours' : st === 'owned' ? `🧹 ${brushLeft(k)} to clear` : `⭐ ${e.stars.toFixed(1)} · $${e.deed.toLocaleString()}`;
+        return `<button class="area-exp ${st ? 'mine' : ''}" onclick="openAreaCard('${k}'); lookAtArea('${k}')">
+                <span class="e">${e.icon}</span><span><b>${e.name}</b>${what}</span></button>`;
+    }).join('');
+    return `<div class="area-exps"><div class="area-exps-title">📐 Expansions</div>${rows}</div>`;
 }
 function closeAreaCard() { $('land-modal').classList.remove('show'); areaCardKey = null; }
 function refreshAreaCard() { if (areaCardKey && $('land-modal').classList.contains('show')) openAreaCard(areaCardKey); }

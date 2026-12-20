@@ -2207,6 +2207,17 @@ button.exp-dest.woods b { color: #234431; }
 #area-card .area-dust { margin-top: 8px; font-size: 13px; color: #7c5cff; font-weight: 700; }
 #area-card .area-close { margin-top: 10px; background: none; border: none; color: var(--muted); font-size: 14px; text-decoration: underline; }
 #goal-list .goal[onclick] { cursor: pointer; }
+/* Area expansions (v2.28.0) */
+#area-card .area-parent { font-size: 13px; margin: -2px 0 4px; color: var(--muted); }
+#area-card .area-parent a { color: #2f6b3a; font-weight: 700; text-decoration: underline; cursor: pointer; }
+#area-card .area-exps { margin-top: 12px; text-align: left; }
+#area-card .area-exps-title { font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+#area-card .area-exp { display: flex; align-items: center; gap: 10px; width: 100%; margin: 4px 0; padding: 8px 10px; border-radius: 12px; border: 2px solid rgba(0,0,0,0.08); background: rgba(0,0,0,0.03); font: inherit; text-align: left; cursor: pointer; }
+#area-card .area-exp .e { font-size: 22px; }
+#area-card .area-exp b { display: block; font-size: 14px; }
+#area-card .area-exp span span, #area-card .area-exp > span:last-child { font-size: 12px; color: var(--muted); }
+#area-card .area-exp > span:last-child b { color: var(--ink); }
+#area-card .area-exp.mine { border-color: #9ad5a8; background: #eefaf1; }
 
 /* Other creatures you might meet in a Wildlands zone (v2.12.0) */
 .exp-dest .exp-also { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #6b4f2a; }

@@ -608,6 +608,7 @@ function renderGoals() {
     AREA_ORDER.forEach(key => {
         const a = AREAS[key];
         const st = state.areas[key];
+        if (a.parent && !areaOwned(a.parent)) return;     // an expansion shows up once you own its area
         if (st === 'cleared') {
             rows.push(`<div class="goal done" onclick="openAreaCard('${key}')"><span class="e">${a.icon}</span><div><b>${a.name}</b>Yours, and all clear</div></div>`);
         } else if (st === 'owned') {

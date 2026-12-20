@@ -22,7 +22,7 @@
    Extras can be sold. Pip the farmhand can be hired to water and harvest.
    The farm keeps growing while you're on its screen (only the tent pauses).
    ========================================================================= */
-const COTTAGE_SPOTS = [{ x: 0, y: 10 }, { x: 0, y: 11 }, { x: 1, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 4 }, { x: 1, y: 4 }, { x: 0, y: 12 }];
+const COTTAGE_SPOTS = [{ x: 0, y: 10 }, { x: 0, y: 11 }, { x: 1, y: 10 }, { x: 0, y: 3 }, { x: 0, y: 4 }, { x: 1, y: 4 }, { x: 0, y: 12 }].map(shiftPos);
 let farmOpen = false;
 let pipTimer = 0;
 
