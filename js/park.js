@@ -517,7 +517,7 @@ function updateCreatureButtons() {
             : r.caught ? `🧭 ${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1}`
             : r.firstCatch ? '🧭 Explore'
             : r.area && !areaOwned(r.area) ? `${AREAS[r.area].icon} Land`
-            : `⭐ ${r.stars.toFixed(1)}`;
+            : r.stars ? `⭐ ${r.stars.toFixed(1)}` : "🔒";
     });
 }
 

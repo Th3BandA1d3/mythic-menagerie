@@ -2159,3 +2159,7 @@ button.exp-dest.woods b { color: #234431; }
 #area-card .area-dust { margin-top: 8px; font-size: 13px; color: #7c5cff; font-weight: 700; }
 #area-card .area-close { margin-top: 10px; background: none; border: none; color: var(--muted); font-size: 14px; text-decoration: underline; }
 #goal-list .goal[onclick] { cursor: pointer; }
+
+/* Other creatures you might meet in a Wildlands zone (v2.12.0) */
+.exp-dest .exp-also { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #6b4f2a; }
+.exp-dest.woods .exp-also { color: #2f6b3a; }

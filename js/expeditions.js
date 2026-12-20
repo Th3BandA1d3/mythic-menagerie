@@ -25,9 +25,32 @@
 const destOf = key => DESTINATIONS[key] || DESTINATIONS.dunes;
 // "Dune Jackalope", "Moonlit Fairy"...
 function variantName(species, golden) {
-    const d = Object.values(DESTINATIONS).find(d => d.species === species);
+    const d = WILD_SPECIES[species] || Object.values(DESTINATIONS).find(d => d.species === species);
     return d ? `${golden ? d.variant.rare : d.variant.wild} ${species}` : species;
 }
+/* ----- Who you meet on a trip -----
+   rosterOf: every species in a zone, with the Explorer rank each needs.
+   pickWildSpecies: rolls one, favoring the zone's own species and anyone awake now.
+   wildDest: the zone's settings with that species' own words and numbers on top. */
+function rosterOf(key) {
+    const D = DESTINATIONS[key];
+    return [{ species: D.species, rank: D.rank, weight: 3 },
+        ...Object.entries(WILD_SPECIES).filter(([, w]) => w.dest === key).map(([species, w]) => ({ species, rank: w.rank, weight: w.weight }))];
+}
+function pickWildSpecies(key) {
+    const list = rosterOf(key).filter(r => explorerRank() >= r.rank)
+        .map(r => ({ ...r, weight: r.weight * (speciesAwake(r.species) ? 1 : 0.3) }));
+    let roll = Math.random() * list.reduce((s, r) => s + r.weight, 0);
+    for (const r of list) { roll -= r.weight; if (roll <= 0) return r.species; }
+    return list[0].species;
+}
+function wildDest(key, species) {
+    const D = DESTINATIONS[key];
+    const w = WILD_SPECIES[species];
+    if (!w || D.species === species) return D;
+    return { ...D, ...w, species, art: speciesArt(species), words: { ...D.words, ...w.words }, moods: w.moods || D.moods };
+}
+
 function speciesArt(species) {
     const def = CREATURES.find(c => c.name === species);
     return def ? def.art : 'jackalope';
@@ -137,7 +160,7 @@ function renderPacking() {
                 const chosen = packing.dest === key;
                 return `<button class="exp-dest ${dd.theme || ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseDest('${key}')">
                     <div class="pic">${art(dd.art)}</div>
-                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}</div>
+                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}${locked ? '' : rosterLine(key)}</div>
                 </button>`;
             }).join('')}
             ${waiting}
@@ -161,11 +184,23 @@ function renderPacking() {
         </div>`;
 }
 
+// "Also here: 🦎 Glassback Skink · 🔒 Wisp (rank 3)" under a zone's name
+function rosterLine(key) {
+    const extra = rosterOf(key).slice(1);
+    if (!extra.length) return '';
+    const bits = extra.map(r => {
+        const def = CREATURES.find(c => c.name === r.species);
+        return explorerRank() >= r.rank ? `${def.emoji} ${r.species}${speciesAwake(r.species) ? '' : ' 💤'}` : `🔒 ${r.species} (rank ${r.rank})`;
+    });
+    return `<span class="exp-also">Also here: ${bits.join(' · ')}</span>`;
+}
+
 // What the next Explorer rank brings (shown under the XP bar)
 function nextRankPrize() {
     const next = explorerRank() + 1;
     const prizes = [];
     Object.values(DESTINATIONS).filter(dd => dd.rank === next).forEach(dd => prizes.push(`${dd.icon} ${dd.name}`));
+    Object.entries(WILD_SPECIES).filter(([, w]) => w.rank === next).forEach(([s]) => prizes.push(`${CREATURES.find(c => c.name === s).emoji} ${s}s`));
     const seeds = seedsAtRank(next);
     if (seeds.length) prizes.push(`🌱 seeds: ${seedNames(seeds)}`);
     if (HIVE.explorerRank === next) prizes.push('🐝 beekeeping');
@@ -215,9 +250,10 @@ function setOff() {
     if (fromFarm > 0) state.farm.pantry[lureCrop] -= fromFarm;
     if (fromBag + fromFarm > 0) noteLink('farmWild');
     saveGame(false);
-    exp = makeZone(destOf(packing.dest));
+    const D = wildDest(packing.dest, pickWildSpecies(packing.dest));
+    exp = makeZone(D);
     exp.destKey = packing.dest;
-    exp.D = destOf(packing.dest);
+    exp.D = D;
     $('expedition').classList.toggle('woods', exp.D.theme === 'woods');
     exp.water = packing.water;
     exp.carrots = packing.carrots;
@@ -323,7 +359,7 @@ function encAct(action) {
         const chance = Math.min(0.95, (mood === 'curious' ? 0.8 : mood === 'sniffing' ? 0.55 : 0.25) * d.D.humChance);
         if (Math.random() < chance) {
             e.trust += 25; e.nerve -= 5;
-            e.msg = `🎵 ${d.D.species === 'Fairy' ? 'It twirls along to your tune' : 'Its ears swivel toward your tune'}. It loves it! <b>+25 trust</b>`;
+            e.msg = `🎵 ${d.D.hum}. It loves it! <b>+25 trust</b>`;
             playSound('unlock');
         } else {
             e.nerve += 30;
@@ -334,7 +370,7 @@ function encAct(action) {
         let chance = e.trust / 100 + (mood === 'curious' ? 0.15 : mood === 'nervous' ? -0.25 : 0);
         if (Math.random() < chance) { befriended(); return; }
         e.nerve += 35; e.trust -= 10;
-        e.msg = `🤲 Too soon! It ${d.D.species === 'Fairy' ? 'zips behind a mushroom' : 'hops back into the burrow'}. <b>+35 nerve</b>`;
+        e.msg = `🤲 Too soon! It ${d.D.flee}. <b>+35 nerve</b>`;
         playSound('error'); anim = 'shake';
     }
     if (action !== 'sit') e.nerve += 6;          // it gets antsy the longer this takes
