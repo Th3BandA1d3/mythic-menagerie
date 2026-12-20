@@ -44,7 +44,9 @@ const FERN_OUTFIT = {
     },
     hairFront: (cx, g, view) => {
         const { P, st } = g, H = P.H, R = P.R;
-        if (view === 'side') return `<path d="M${cx - R + 1} ${H - 2} C${cx - R + 2} ${H - R + 1} ${cx + 2} ${H - R - 1} ${cx + R - 1} ${H - 3} C${cx + 3} ${H - 5} ${cx - 3} ${H - 4} ${cx - R + 1} ${H - 2} Z" fill="${st.fringe}"/>`;
+        // side view: hair sweeps over the top and covers the back half of her head, down past her ear
+        if (view === 'side') return `<path d="M${cx - R + 0.6} ${H - 1.6} C${cx - R + 1} ${H - R - 0.6} ${cx + R + 1.4} ${H - R} ${cx + R + 1.4} ${H + 1} C${cx + R + 1.4} ${H + R - 1} ${cx + R - 2} ${H + R + 1} ${cx + 2} ${H + R - 0.4} C${cx + 3.4} ${H + 5} ${cx + 1} ${H + 1} ${cx - 1} ${H - 2.4} C${cx - 4} ${H - 3.4} ${cx - 7} ${H - 2.4} ${cx - R + 0.6} ${H - 1.6} Z" fill="${st.fringe}"/>
+            <path d="M${cx + 3} ${H - 3} C${cx + 6} ${H} ${cx + 7} ${H + 4} ${cx + 6} ${H + 7}" stroke="${g.L}" stroke-width=".8" fill="none" opacity=".5"/>`;
         // fringe, then the braid over her left shoulder
         return `<path d="M${cx - R + 0.6} ${H - 1.4} C${cx - R + 1.6} ${H - R + 0.6} ${cx - 2} ${H - R - 1.4} ${cx + 1} ${H - R - 0.6} C${cx + 6} ${H - R - 0.6} ${cx + R} ${H - 6} ${cx + R} ${H - 1.4} C${cx + 6} ${H - 5.4} ${cx} ${H - 6} ${cx - 4} ${H - 3.6} C${cx - 6} ${H - 2.6} ${cx - 8} ${H - 1.6} ${cx - R + 0.6} ${H - 1.4} Z" fill="${st.fringe}"/>`;
     },
