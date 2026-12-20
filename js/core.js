@@ -58,6 +58,8 @@ function fillTroughFood(x, y, kind, who) {
     let crop = kind === 'meat' ? 'melon' : 'berry';
     // Frostroot fills a fruit trough once the Moonberries run out
     if (kind === 'fruit' && state.farm && !(state.farm.pantry.berry > 0) && state.farm.pantry.frostroot > 0) crop = 'frostroot';
+    // ...and Dewdrop Peas after that (v2.27.2)
+    if (kind === 'fruit' && state.farm && !(state.farm.pantry[crop] > 0) && state.farm.pantry.dewpea > 0) crop = 'dewpea';
     // Cooked food works too: Savory Bites fill a meat trough once the Meatmelons run out
     if (kind === 'meat' && state.farm && !(state.farm.pantry.melon > 0) && state.farm.pantry.savoryBites > 0) crop = 'savoryBites';
     if (state.farm && state.farm.pantry[crop] > 0) {
@@ -588,6 +590,7 @@ function advanceDay() {
     logMessage(`🌅 Day ${state.day} began! Daily creature upkeep: $${totalUpkeep.toLocaleString()}.`);
     checkSeasonChange();
     weatherNewDay();       // roll today's weather (js/weather.js)
+    festivalNewDay();      // the last day of a season is a festival (js/seasons.js)
     farmNewDay();          // a few weeds sprout on the farmyard
     eventsNewDay();        // a heads-up when the critic is coming
     tryBreeding();

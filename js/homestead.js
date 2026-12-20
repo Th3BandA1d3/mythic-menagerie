@@ -34,7 +34,7 @@ function newFarm() {
         mode: 'tend',                           // 'tend', 'dig' or 'build'
         built: {},                              // things built in the farmyard, keyed "x,y" (🔨 Build mode)
         craft: 'stonepath',                     // what Build mode places
-        pantry: { carrot: 0, berry: 0, melon: 0, honey: 0, soy: 0, savoryBites: 0, oats: 0, frostroot: 0 },
+        pantry: { carrot: 0, berry: 0, melon: 0, honey: 0, soy: 0, savoryBites: 0, oats: 0, frostroot: 0, dewpea: 0, lanternfruit: 0 },
         seed: 'carrot',
         pip: false,
         harvested: 0,

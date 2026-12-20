@@ -1525,7 +1525,7 @@ function makeGuest(startPath) {
             steps: 0,
             maxSteps: 18 + Math.floor(Math.random() * 15),
             viewedCreatures: new Set(),
-            mood: GUEST_RULES.startMood + Math.floor(Math.random() * 11) + weatherMood(),   // 🌈 happier on a rainbow day
+            mood: GUEST_RULES.startMood + Math.floor(Math.random() * 11) + weatherMood() + seasonMood(),   // 🌈 happier on a rainbow day or a festival
             bladder: Math.floor(Math.random() * 40),            // how badly they need a restroom
             bladderRate: 1.5 + Math.random() * 2,               // how fast that grows each second
             sinceLastSight: 0,

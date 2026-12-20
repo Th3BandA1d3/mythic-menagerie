@@ -28,7 +28,9 @@ function speciesInSeason(species) {
 function seasonAppeal(c) { return speciesInSeason(c.name) ? SEASON_RULES.lovedAppeal : 0; }
 
 // How many guests come this season (1 = normal). Used by maybeSpawnGuest().
-function seasonGuests() { return seasonOf().guests || 1; }
+function seasonGuests() { return (seasonOf().guests || 1) * (festivalToday() ? FESTIVAL_RULES.guests : 1); }
+// How much happier new guests arrive (a festival: +10). Used by makeGuest().
+function seasonMood() { return festivalToday() ? FESTIVAL_RULES.mood : 0; }
 
 // Trips: in-season creatures turn up more often. Used by pickWildSpecies().
 function seasonWildWeight(species) { return speciesInSeason(species) ? SEASON_RULES.wildWeight : 1; }
@@ -56,9 +58,12 @@ function lovedSpeciesNow() {
 let seasonLookKey = null;
 function applySeasonLook() {
     const key = seasonOf().key;
-    if (key === seasonLookKey) return;
     const world = $('world');
     if (!world) return;
+    // Festival day: colorful bunting along the top of the park
+    const fest = !!festivalToday();
+    if (world.classList.contains('festival') !== fest) world.classList.toggle('festival', fest);
+    if (key === seasonLookKey) return;
     if (seasonLookKey) world.classList.remove(`season-${seasonLookKey}`);
     world.classList.add(`season-${key}`);
     seasonLookKey = key;
@@ -93,9 +98,30 @@ function showSeasonBanner(s, extra) {
         $('viewport').appendChild(b);
     }
     b.className = `map-ui s-${s.key}`;
-    b.innerHTML = `<big>${s.icon}</big><b>${s.name} has come!</b><span>${s.guestNote}</span>${extra ? `<small>${extra}</small>` : ''}`;
+    b.innerHTML = `<big>${s.icon}</big><b>${s.title || `${s.name} has come!`}</b><span>${s.guestNote}</span>${extra ? `<small>${extra}</small>` : ''}${s.fern ? `<small class="fern-line">${s.fern}</small>` : ''}`;
     void b.offsetWidth;                 // restart the slide-in animation
     b.classList.add('show');
     clearTimeout(showSeasonBanner.timer);
     showSeasonBanner.timer = setTimeout(() => b.classList.remove('show'), 5500);
+}
+
+/* ----- Festivals (v2.27.2) -----
+   The last day of every season is a festival day (FESTIVALS in js/data.js):
+   50% more guests, and they arrive happier. The day before, you get a
+   heads-up so you can fill the troughs and clean the paths. */
+function festivalToday() { return seasonDay() === SEASON_DAYS ? FESTIVALS[seasonOf().key] : null; }
+
+// Called at dawn by advanceDay() (js/core.js)
+function festivalNewDay() {
+    const fest = festivalToday();
+    if (fest) {
+        logMessage(`${fest.icon} Today is the ${fest.name}! ${fest.note} ${Math.round((FESTIVAL_RULES.guests - 1) * 100)}% more guests come, and they arrive happy.`);
+        showSeasonBanner({ key: seasonOf().key, icon: fest.icon, title: `${fest.name}!`, guestNote: fest.note },
+            `Today only: +${Math.round((FESTIVAL_RULES.guests - 1) * 100)}% guests, and happier ones.`);
+        playSound('unlock');
+    } else if (seasonDay() === SEASON_DAYS - 1) {
+        const next = FESTIVALS[seasonOf().key];
+        logMessage(`${next.icon} Tomorrow is the ${next.name}! Lots of guests will come: fill the troughs and tidy the paths.`);
+    }
+    applySeasonLook();
 }

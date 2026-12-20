@@ -122,7 +122,7 @@ const DRESSING_TYPES = ['hollowlog', 'shroomring', 'sunrock', 'snowpine', 'lavar
 const SHOPS = {
     snackcart: { chance: 0.35, base: 4,  perStar: 1.5, mood: 4, note: '🍦', litter: 0.4 },
     souvenir:  { chance: 0.40, base: 10, perStar: 4,   minMood: 55, note: '🎁' },
-    farmstand: { chance: 0.40, markup: 1.5, note: '🧺', sells: ['berry', 'carrot', 'melon', 'oats', 'honey', 'frostroot', 'soy'] }
+    farmstand: { chance: 0.40, markup: 1.5, note: '🧺', sells: ['berry', 'carrot', 'melon', 'oats', 'honey', 'frostroot', 'soy', 'dewpea', 'lanternfruit'] }
 };
 const SHOP_TYPES = ['snackcart', 'souvenir', 'farmstand'];
 // 🧰 Build menu groups. Each one gets an icon on the left side of the map;
@@ -277,7 +277,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.27.1';
+const GAME_VERSION = 'v2.27.2';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -599,6 +599,8 @@ const CROPS = {
     soy:    { name: 'Soybeans',    icon: '🫘', art: 'soy',        seed: 10, grow: 420, yield: 3, sell: 5,  use: 'Cook them into Savory Bites', explorerRank: 3 },
     oats:   { name: 'Golden Oats', icon: '🌾', art: 'oats',       seed: 12, grow: 480, yield: 3, sell: 9,  use: 'Unicorns and Centaurs love them', seasons: ['summer', 'autumn'] },
     frostroot: { name: 'Frostroot', icon: '❄️', art: 'frostroot', seed: 9, grow: 300, yield: 3, sell: 10, use: 'Fills a fruit trough · grows fine in the cold', seasons: ['winter'], coldHardy: true },
+    dewpea: { name: 'Dewdrop Peas', icon: '🫛', art: 'dewpea', seed: 6, grow: 200, yield: 4, sell: 6, use: 'Fills a fruit trough · a quick spring crop', seasons: ['spring'] },
+    lanternfruit: { name: 'Lanternfruit', icon: '🏮', art: 'lanternfruit', seed: 20, grow: 720, yield: 2, sell: 32, use: 'A glowing autumn gourd · sells for a lot', seasons: ['autumn'] },
     savoryBites: { name: 'Savory Bites', icon: '🍢', art: 'savory', seed: 0, grow: 0, yield: 0, sell: 24, use: 'Fills a meat trough · wild Imps and Yetis love them', cooked: true }
 };
 
@@ -612,14 +614,27 @@ const SEASON_DAYS = 30;
             are "in season" and get SEASON_RULES.lovedAppeal more appeal */
 const SEASONS = [
     { key: 'spring', name: 'Spring', icon: '🌸', grow: 1.15, guests: 1.05, loves: ['meadow'],
-      note: 'Crops grow 15% faster.', guestNote: 'Families are out for the blossoms.' },
+      note: 'Crops grow 15% faster.', guestNote: 'Families are out for the blossoms.',
+      fern: 'Fern: "Spring! Plant Dewdrop Peas while the dew lasts. They grow in a flash."' },
     { key: 'summer', name: 'Summer', icon: '☀️', grow: 1,    guests: 1.25, loves: ['dunes', 'coast'],
-      note: 'Golden Oats can be planted.', guestNote: 'School is out: the busiest season!' },
+      note: 'Golden Oats can be planted.', guestNote: 'School is out: the busiest season!',
+      fern: 'Fern: "Summer crowds! Keep the paths clean and the ponds full."' },
     { key: 'autumn', name: 'Autumn', icon: '🍂', grow: 1,    guests: 1,    loves: ['woods', 'cinder'],
-      note: 'Last chance for Golden Oats.', guestNote: 'Leaf-peepers stroll the paths.' },
+      note: 'Last chance for Golden Oats.', guestNote: 'Leaf-peepers stroll the paths.',
+      fern: 'Fern: "Autumn already? Try Lanternfruit. It glows, and it sells for a small fortune."' },
     { key: 'winter', name: 'Winter', icon: '❄️', grow: 0.75, guests: 0.8,  loves: ['frostpeak'],
-      note: 'Crops grow 25% slower, except Frostroot.', guestNote: 'Fewer guests brave the cold.' }
+      note: 'Crops grow 25% slower, except Frostroot.', guestNote: 'Fewer guests brave the cold.',
+      fern: 'Fern: "Bundle up! Frostroot is the only seed that loves the cold."' }
 ];
+// A festival on the last day of every season: more guests, and happier ones
+const FESTIVALS = {
+    spring: { name: 'Blossom Fair',         icon: '🌸', note: 'Flower crowns and petal confetti!' },
+    summer: { name: 'Midsummer Star Night', icon: '🎆', note: 'Fireworks over the park tonight!' },
+    autumn: { name: 'Lantern Harvest Fair', icon: '🏮', note: 'Paper lanterns and Lanternfruit pie!' },
+    winter: { name: 'Frostglow Festival',   icon: '❄️', note: 'Ice sculptures and cocoa for everyone!' }
+};
+const FESTIVAL_RULES = { guests: 1.5, mood: 10 };   // 50% more guests, and they arrive happier
+
 const SEASON_RULES = {
     lovedAppeal: 0.15,     // a creature in its favorite season: +15% appeal
     wildWeight: 2          // ...and it turns up twice as often on trips
