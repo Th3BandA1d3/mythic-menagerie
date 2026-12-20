@@ -20,7 +20,11 @@ const SMALL_MAP = { w: 20, h: 15 };
 const BIG_MAP = { w: 32, h: 22 };
 const OLD_FULL_MAP = { w: 32, h: 29 };
 const MAP_SHIFT = { x: 5, y: 5 };        // how far the old map moved (the width of the new ring on the left and top)
-const FULL_MAP = { w: 44, h: 40 };       // 5 new columns on the left, 7 on the right; 5 new rows on top, 6 at the bottom
+const FULL_MAP = { w: 44, h: 52 };       // 5 new columns on the left, 7 on the right; 5 new rows on top, 6 at the bottom,
+                                         // and (v2.29) 12 more rows at the very bottom for the Homestead valley
+// v2.29: the Homestead farmyard sits on the park map. Its top-left square is here,
+// and it covers HOMESTEAD.w x HOMESTEAD.h squares (see js/homestead.js)
+const HOME_ORIGIN = { x: 14, y: 40 };
 let GRID_SIZE = { ...FULL_MAP };
 // A square on the pre-v2.28 map, moved to where it is now
 const shiftPos = p => ({ x: p.x + MAP_SHIFT.x, y: p.y + MAP_SHIFT.y });
@@ -38,7 +42,8 @@ const shiftPos = p => ({ x: p.x + MAP_SHIFT.x, y: p.y + MAP_SHIFT.y });
      y 20-26 Fields| Sandy  | Moss-  |                        | Cinder Caldera
              Sunbaked Rise   glen    |                        |----------
      y 27-33 Wild  | Wild Meadow     | Saltglass Shore        | Saltglass Reach
-     y 34-39 Meadow South | Deepwood | Saltglass Reach ------------------    */
+     y 34-39 Meadow South | Deepwood | Saltglass Reach ------------------
+     y 40-51 Lanternfield | 🏡 The Homestead farmyard (x 14-29) | Orchard Hill  */
 const AREAS = {
     greenhollow: { name: 'Greenhollow Meadow', icon: '🌳', terrain: 'meadow', stars: 0, deed: 0, clear: 0, next: [], sign: { x: -1, y: -1 },
                    cover: 'brush', good: 'the starters, Unicorns and Centaurs' },
@@ -70,11 +75,18 @@ const AREAS = {
                    cover: 'snowy boulders', good: 'more snow creatures' },
     caldera:     { name: 'Cinder Caldera', icon: '🌋', parent: 'cinder', terrain: 'ember', stars: 4.0, deed: 14000, clear: 6000, next: ['cinder'], sign: { x: 40, y: 21 },
                    cover: 'heaps of ash', good: 'more fire creatures' },
+    // The Homestead valley (v2.29): the farmyard itself is always yours; the land on each side can be bought
+    homestead:   { name: 'The Homestead', icon: '🏡', terrain: 'meadow', stars: 0, deed: 0, clear: 0, next: [], sign: { x: -1, y: -1 },
+                   cover: 'weeds', good: 'crops, fruit trees and your cottage' },
+    lanternfield: { name: 'Lanternfield Pasture', icon: '🏮', parent: 'homestead', terrain: 'meadow', stars: 2.0, deed: 4000, clear: 2500, next: ['homestead'], sign: { x: 7, y: 45 },
+                   cover: 'long grass and old fence posts', good: 'pens beside your farm' },
+    orchardhill: { name: 'Orchard Hill', icon: '🍎', parent: 'homestead', terrain: 'meadow', stars: 2.5, deed: 5000, clear: 3000, next: ['homestead'], sign: { x: 36, y: 45 },
+                   cover: 'wild apple scrub', good: 'pens beside your farm' },
     saltreach:   { name: 'Saltglass Reach', icon: '🐚', parent: 'saltglass', terrain: 'shore', stars: 4.5, deed: 20000, clear: 9000, next: ['saltglass'], sign: { x: 40, y: 32 },
                    cover: 'driftwood and kelp', good: 'big lagoons for sea creatures' }
 };
 const AREA_ORDER = ['sandy', 'grove', 'wildmeadow', 'frostpeak', 'cinder', 'saltglass',              // cheapest first
-                    'hollowwest', 'hollownorth', 'sandywest', 'meadowsouth', 'deepwood', 'frostridge', 'caldera', 'saltreach'];
+                    'hollowwest', 'hollownorth', 'lanternfield', 'orchardhill', 'sandywest', 'meadowsouth', 'deepwood', 'frostridge', 'caldera', 'saltreach'];
 const AREA_CLEARING = { stardustChance: 0.08 };
 // 🎨 Change an area's ground for a fee (v2.28.0): perSquare x the area's squares, never less than min
 const BIOME_CHANGE = {
@@ -315,7 +327,7 @@ const SAVE_VERSION = 8;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.28.0';
+const GAME_VERSION = 'v2.29.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';

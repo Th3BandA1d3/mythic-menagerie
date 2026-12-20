@@ -303,7 +303,7 @@ function devNextSeason() {
     const target = state.day + (SEASON_DAYS - seasonDay()) + 1;
     state.day = target - 1;
     advanceDay();
-    if (farmOpen) renderFarm();
+    renderFarm();
     devDone(`${seasonOf().icon} It's ${seasonOf().name} (day ${state.day})`);
 }
 

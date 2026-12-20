@@ -108,6 +108,8 @@ function handleTileInteract(x, y, opts = {}) {
     const tile = state.grid[y][x];
     if (transfer && transfer.step === 'pick' && !dragging) { chooseTransferSpot(x, y); return; }
     if (placingCatch && !dragging) { placeCaught(x, y); return; }
+    // 🏡 THE HOMESTEAD: its squares belong to the farmyard, so the farm handles the tap
+    if (isHomeSquare(x, y)) { if (!dragging) tapHomeFromPark(x, y); return; }
     // BRUSH: land you haven't bought shows its deed; land you own gets cleared (drag with Clear to clear lots)
     if (tile.type === 'brush') {
         if (!areaOwnedAt(x, y)) { if (!dragging) openAreaCard(areaOf(x, y)); }
@@ -119,7 +121,7 @@ function handleTileInteract(x, y, opts = {}) {
         return;
     }
     if (tile.type === 'cottage') {
-        if (!dragging) openFarm();
+        if (!dragging) goToHomestead();      // the little cottage by the gate points the way to the farm
         return;
     }
     if (tile.type === 'entrance') {
@@ -2262,6 +2264,7 @@ function createKeeper() {
 /* ----- Giving the Keeper something to do ----- */
 function sendKeeper(task, quiet = false) {
     if (!keeper) return false;
+    if (keeperAtHome) keeperBackToPark();       // 🏡 back up the lane from the farm
     // Arms full of creature: finish the move (or Cancel it) before doing anything else
     if (keeper.holding && task.kind !== 'drop') {
         spawnFloatingText(keeper.x, keeper.y, '🤲 Hands full!', '#ef4444');
@@ -2356,7 +2359,7 @@ function arriveKeeper() {
         return;
     }
     if (task.kind === 'tent') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); openExpedition(); return; }
-    if (task.kind === 'cottage') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); openFarm(); return; }
+    if (task.kind === 'cottage') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); goToHomestead(); return; }
     keeper.working = KEEPER_RULES.workSeconds;      // a short pause while the chore gets done
     const tx = task.kind === 'capture' || task.kind === 'transfer' ? (state.creatures.find(c => c.id === task.creatureId) || task).x : task.x;
     if (tx !== keeper.x) keeper.facing = tx > keeper.x ? 'right' : 'left';

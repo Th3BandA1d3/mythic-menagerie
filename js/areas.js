@@ -36,6 +36,9 @@ function oldAreaOf(x, y) {
 function expansionOf(x, y) {
     const right = MAP_SHIFT.x + OLD_FULL_MAP.w;          // 37: the first column of the right-hand ring
     const bottom = MAP_SHIFT.y + OLD_FULL_MAP.h;         // 34: the first row of the bottom ring
+    if (y >= HOME_ORIGIN.y) {                                                 // the Homestead valley at the bottom
+        return x < HOME_ORIGIN.x ? 'lanternfield' : x < HOME_ORIGIN.x + HOMESTEAD.w ? 'homestead' : 'orchardhill';
+    }
     if (y < MAP_SHIFT.y) return x < 25 ? 'hollownorth' : 'frostridge';      // the top rows
     if (x >= right) return y <= 15 ? 'frostridge' : y <= 26 ? 'caldera' : 'saltreach';
     if (y >= bottom) return x >= 25 ? 'saltreach' : x >= 15 ? 'deepwood' : 'meadowsouth';
@@ -48,11 +51,11 @@ function expansionsOf(key) { return Object.keys(AREAS).filter(k => AREAS[k].pare
 function areaTerrain(key) { return (state.biomes && state.biomes[key]) || AREAS[key].terrain; }
 function areaGood(key) { return state.biomes && state.biomes[key] ? BIOME_CHANGE.good[state.biomes[key]] : AREAS[key].good; }
 
-function newAreas() { return { greenhollow: 'cleared' }; }
+function newAreas() { return { greenhollow: 'cleared', homestead: 'cleared' }; }   // the start, and your farm
 function areaOwned(key) { return !!state.areas[key]; }
 function areaOwnedAt(x, y) { return areaOwned(areaOf(x, y)); }
 // Do you own any land past the starting meadow? (Meatmelons need it)
-function ownsNewLand() { return Object.keys(state.areas).some(k => k !== 'greenhollow'); }
+function ownsNewLand() { return Object.keys(state.areas).some(k => k !== 'greenhollow' && k !== 'homestead'); }
 
 // Every square of an area, as {x, y}
 function areaSquares(key) {
@@ -298,7 +301,7 @@ function changeBiome(key, ground) {
 function devOpenAllLand() {
     AREA_ORDER.forEach(k => { state.areas[k] = 'cleared'; });
     for (let y = 0; y < GRID_SIZE.h; y++) for (let x = 0; x < GRID_SIZE.w; x++) {
-        if (state.grid[y][x].type === 'brush') state.grid[y][x].type = 'grass';
+        if (state.grid[y][x].type === 'brush' && !isHomeSquare(x, y)) state.grid[y][x].type = 'grass';
     }
     renderGrid();
     recheckAllEnclosures();
