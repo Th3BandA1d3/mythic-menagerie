@@ -2424,3 +2424,12 @@ button.exp-dest.meadow b { color: #24461a; }
 .mastery-dots { font-size: 11px; color: #e0a020; letter-spacing: 1px; margin-left: 4px; }
 .mastery-row .loop-check { font-weight: 800; color: #a07a20; }
 .mastery-prize { color: #7a5a10 !important; font-weight: 700; }
+
+/* ----- ⏱️ Pacing report (js/pacing.js) ----- */
+.dev-pacing { max-height: 50vh; overflow-y: auto; }
+.pace-head { margin-bottom: 6px; line-height: 1.5; }
+.pace-list div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dashed rgba(0,0,0,.1); font-size: 12px; }
+.pace-early { color: #2f6db0; font-weight: 700; }
+.pace-late { color: #c0392b; font-weight: 700; }
+.pace-ok { color: #2f8a57; font-weight: 700; }
+.pace-wait { color: #8a8070; }

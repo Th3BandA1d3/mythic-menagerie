@@ -23,7 +23,8 @@ function finds() { if (!state.finds) state.finds = newFinds(); return state.find
 // Called when a trip starts: sometimes hides one bone in the zone
 function placeBone(d, key) {
     if (!FINDS.boneZones.includes(key) || finds().bones >= FINDS.bonesNeeded) return;
-    if (Math.random() >= FINDS.boneChance) return;
+    if (Math.random() >= boneOdds()) { noteBone(false); return; }      // ⏱️ luck has a floor: likelier after each miss
+    noteBone(true);
     const spots = [];
     d.cells.forEach((row, y) => row.forEach((c, x) => {
         const far = Math.abs(x - d.start.x) + Math.abs(y - d.start.y) >= 6;

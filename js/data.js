@@ -263,7 +263,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.22.2';
+const GAME_VERSION = 'v2.23.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -730,6 +730,41 @@ const MASTERY = {
         greenhouseRange: 3              // fields this close to the Greenhouse skip the winter slowdown
     }
 };
+
+/* ----- The 100-hour pacing pass ⏱️ (js/pacing.js) -----
+   LUCK: rare things get likelier each time you miss ("luck has a floor").
+   PACE_TARGETS: the in-game day the design doc's four acts aim for, for each
+   unlock. At 15 minutes a day, 4 days is about an hour of play, so day 400
+   is about 100 hours. The dev menu's Pacing report compares your real days
+   with these. Change one number at a time when tuning! */
+const LUCK = {
+    goldenStep: 0.02, goldenMax: 0.5,    // rare variants: +2% for every befriend without one
+    boneStep: 0.10, boneMax: 0.9         // ancient bones: +10% for every Dunes/Cinder trip without one
+};
+const PACE_ACTS = [
+    { n: 1, name: 'A little sanctuary', to: 40 },
+    { n: 2, name: 'New land', to: 140 },
+    { n: 3, name: 'Far shores', to: 280 },
+    { n: 4, name: 'Legends', to: 400 },
+    { n: 5, name: 'After the finale', to: Infinity }
+];
+const PACE_TARGETS = {
+    // Act 1: days 1 to 40
+    'creature:Gnome': 1, 'creature:Jackalope': 3, 'lesson:gates': 5, 'explorerRank:2': 6, 'creature:Fairy': 8,
+    'explorerRank:3': 14, 'farmRank:2': 14, 'lesson:roots': 20, 'creature:Unicorn': 28, 'robots': 38, 'area:sandy': 40,
+    // Act 2: days 40 to 140
+    'creature:Glassback Skink': 44, 'creature:Mushling': 46, 'creature:Wisp': 50, 'explorerRank:4': 52, 'area:grove': 55,
+    'lesson:room': 60, 'creature:Hob': 62, 'creature:Mirage Fox': 70, 'explorerRank:5': 72, 'creature:Dryad': 76,
+    'creature:Púca': 82, 'area:wildmeadow': 85, 'creature:Centaur': 92, 'area:frostpeak': 95, 'explorerRank:6': 98,
+    'creature:Frostling': 100, 'lesson:wider': 110, 'creature:Yeti': 112, 'area:cinder': 120, 'creature:Cinder Beetle': 124,
+    'explorerRank:7': 128, 'creature:Imp': 136,
+    // Act 3: days 140 to 280
+    'area:saltglass': 150, 'explorerRank:8': 160, 'creature:Shellsprite': 168, 'lesson:promises': 200,
+    'explorerRank:9': 205, 'creature:Selkie': 215,
+    // Act 4: days 280 to 400
+    'lesson:dragon': 300, 'creature:Dragon': 300, 'lesson:kraken': 350, 'creature:Kraken': 350, 'lesson:journal': 400
+};
+const PACE_SLACK = target => Math.max(3, Math.round(target * 0.2));   // within 20% (or 3 days) counts as on time
 
 /* ----- THE FIELD JOURNAL: wild places, bait names and the Loop page ----- */
 
