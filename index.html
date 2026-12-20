@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.13.0">
+    <link rel="stylesheet" href="css/style.css?v=2.13.1">
 </head>
 <body>
 
@@ -64,6 +64,10 @@
     <radialGradient id="v-8fd3ff" cx=".5" cy=".28" r=".9" fx=".45" fy=".18"><stop offset="0" stop-color="#c0dff2"/><stop offset=".5" stop-color="#8fd3ff"/><stop offset="1" stop-color="#76a6cf"/></radialGradient>
     <radialGradient id="v-3a7d5c" cx=".5" cy=".28" r=".9" fx=".45" fy=".18"><stop offset="0" stop-color="#9ab8a9"/><stop offset=".5" stop-color="#3a7d5c"/><stop offset="1" stop-color="#366655"/></radialGradient>
     <radialGradient id="v-bfe6ff" cx=".5" cy=".28" r=".9" fx=".45" fy=".18"><stop offset="0" stop-color="#d6e7f2"/><stop offset=".5" stop-color="#bfe6ff"/><stop offset="1" stop-color="#9ab5cf"/></radialGradient>
+    <radialGradient id="v-3a2a3a" cx=".5" cy=".28" r=".9" fx=".45" fy=".18"><stop offset="0" stop-color="#9a929a"/><stop offset=".5" stop-color="#3a2a3a"/><stop offset="1" stop-color="#36283c"/></radialGradient>
+    <radialGradient id="v-ff8a3d" cx=".5" cy=".28" r=".9" fx=".45" fy=".18"><stop offset="0" stop-color="#f2be9b"/><stop offset=".5" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ca703e"/></radialGradient>
+    <radialGradient id="v-4a3b45" cx=".5" cy=".28" r=".9" fx=".45" fy=".18"><stop offset="0" stop-color="#a19a9f"/><stop offset=".5" stop-color="#4a3b45"/><stop offset="1" stop-color="#423444"/></radialGradient>
+    <radialGradient id="v-6b5560" cx=".5" cy=".28" r=".9" fx=".45" fy=".18"><stop offset="0" stop-color="#b0a6ab"/><stop offset=".5" stop-color="#6b5560"/><stop offset="1" stop-color="#5b4858"/></radialGradient>
     <radialGradient id="v-22324a" cx=".5" cy=".28" r=".9" fx=".45" fy=".18"><stop offset="0" stop-color="#767d85"/><stop offset=".5" stop-color="#22324a"/><stop offset="1" stop-color="#252c47"/></radialGradient>
     <radialGradient id="v-3d7be0" cx=".5" cy=".28" r=".9" fx=".45" fy=".18"><stop offset="0" stop-color="#87aae2"/><stop offset=".5" stop-color="#3d7be0"/><stop offset="1" stop-color="#375caa"/></radialGradient>
     <radialGradient id="v-3f78c4" cx=".5" cy=".28" r=".9" fx=".45" fy=".18"><stop offset="0" stop-color="#88a9d1"/><stop offset=".5" stop-color="#3f78c4"/><stop offset="1" stop-color="#385a97"/></radialGradient>
@@ -317,6 +321,51 @@
     </g>
     <path d="M22 44 L24 49 L26 43 L29 48 L32 42 L35 48 L38 43 L40 49 L42 44" stroke="#bfe6ff" stroke-width="2" fill="none" stroke-linejoin="round"/>
     <path d="M12 38 C18 33 26 31 32 31" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</symbol>
+
+<!-- Cinder Beetle: a round, shiny beetle with glowing cracks in its shell -->
+<symbol id="art-cinderbeetle" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M16 40 L8 44 M16 48 L9 54 M48 40 L56 44 M48 48 L55 54" fill="none"/>
+        <path d="M26 20 C24 12 20 8 16 8 M38 20 C40 12 44 8 48 8" fill="none"/>
+        <ellipse cx="32" cy="43" rx="18" ry="15" fill="url(#v-3a2a3a)"/>
+        <ellipse cx="32" cy="24" rx="10" ry="7" fill="url(#v-4a3b45)"/>
+        <path d="M32 29 V57" fill="none" stroke-width="2"/>
+    </g>
+    <path d="M22 36 L26 42 L23 48 M42 36 L38 42 L41 48 M27 52 L30 46 M37 52 L34 46" stroke="#ff8a3d" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22 34 Q26 31 30 32" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".45"/>
+    <circle cx="28" cy="23" r="2.2" fill="#ffd34d"/><circle cx="36" cy="23" r="2.2" fill="#ffd34d"/>
+    <circle cx="28" cy="23" r=".9" fill="#2b2140"/><circle cx="36" cy="23" r=".9" fill="#2b2140"/>
+    <circle cx="16" cy="8" r="2.5" fill="#ff8a3d" stroke="#2b2140" stroke-width="1.5"/><circle cx="48" cy="8" r="2.5" fill="#ff8a3d" stroke="#2b2140" stroke-width="1.5"/>
+</symbol>
+
+<!-- Cinder Flats zone pieces -->
+<symbol id="art-obsidian" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="57" rx="20" ry="3.5" fill="#000" opacity=".2"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M14 56 L18 26 L26 40 L30 8 L38 38 L44 20 L50 56 Z" fill="url(#v-3a2a3a)"/>
+    </g>
+    <path d="M30 14 L31 34 M19 32 L21 44 M44 26 L45 40" stroke="#b9a3ff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+</symbol>
+<symbol id="art-lavarock" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="55" rx="24" ry="4" fill="#000" opacity=".2"/>
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M6 54 L12 30 L26 18 L42 20 L56 34 L58 54 Z" fill="url(#v-6b5560)"/>
+    </g>
+    <path d="M20 30 L28 38 L24 48 M40 26 L36 36 L44 46" stroke="#ff8a3d" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</symbol>
+<symbol id="art-ashvent" viewBox="0 0 64 64">
+    <g stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M4 54 L16 34 L48 34 L60 54 Z" fill="url(#v-6b5560)"/>
+        <ellipse cx="32" cy="35" rx="14" ry="5" fill="#2a1414"/>
+    </g>
+    <ellipse cx="32" cy="35" rx="8" ry="2.5" fill="#ff8a3d" opacity=".9"/>
+    <path d="M26 28 C22 22 30 18 26 10 M36 28 C32 20 42 18 38 8" stroke="#9a8a94" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+</symbol>
+<symbol id="art-fireopal" viewBox="0 0 64 64">
+    <path d="M32 6 L50 24 L32 58 L14 24 Z" fill="#ff8a3d" stroke="#2b2140" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M14 24 H50 M32 6 L24 24 L32 58 L40 24 Z" stroke="#2b2140" stroke-width="1.6" fill="none"/>
+    <path d="M22 18 L28 12" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
 </symbol>
 
 <!-- Unicorn: white pony with a rainbow mane and golden horn -->
@@ -1463,19 +1512,19 @@
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
-<script src="js/data.js?v=2.13.0"></script>
+<script src="js/data.js?v=2.13.1"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.13.0"></script>
-<script src="js/draw.js?v=2.13.0"></script>
-<script src="js/park.js?v=2.13.0"></script>
-<script src="js/areas.js?v=2.13.0"></script>
-<script src="js/expeditions.js?v=2.13.0"></script>
-<script src="js/wildlands.js?v=2.13.0"></script>
-<script src="js/homestead.js?v=2.13.0"></script>
-<script src="js/journal.js?v=2.13.0"></script>
-<script src="js/ui.js?v=2.13.0"></script>
+<script src="js/core.js?v=2.13.1"></script>
+<script src="js/draw.js?v=2.13.1"></script>
+<script src="js/park.js?v=2.13.1"></script>
+<script src="js/areas.js?v=2.13.1"></script>
+<script src="js/expeditions.js?v=2.13.1"></script>
+<script src="js/wildlands.js?v=2.13.1"></script>
+<script src="js/homestead.js?v=2.13.1"></script>
+<script src="js/journal.js?v=2.13.1"></script>
+<script src="js/ui.js?v=2.13.1"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

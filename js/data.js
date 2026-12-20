@@ -177,7 +177,7 @@ const SAVE_VERSION = 7;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.13.0';
+const GAME_VERSION = 'v2.13.1';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -226,6 +226,9 @@ const CREATURES = [
     // Frostpeak (v2.13.0)
     { name: 'Frostling', cost: 1400, emoji: '⛄', art: 'frostling', egg: ['#eaf6ff', '#8fd3ff'], appeal: 28, upkeep: 380, minPen: 6, habitat: 'snow', unlock: { caught: 'Frostling', count: CATCHES_TO_BUY }, hatch: 14, strong: false,
       biome: 'frostpeak', tier: 'early', favoriteBait: 'frostroot', activeAt: 'any', companionSkill: 'chill', lore: 'Fern says: frostlings giggle when it snows. If you hear giggling in July, check the freezer.' },
+    // Cinder Flats (v2.13.1)
+    { name: 'Cinder Beetle', cost: 1500, emoji: '🪲', art: 'cinderbeetle', egg: ['#4a3b45', '#ff8a3d'], appeal: 30, upkeep: 400, minPen: 6, habitat: 'ember', unlock: { caught: 'Cinder Beetle', count: CATCHES_TO_BUY }, hatch: 14, strong: false,
+      biome: 'cinder', tier: 'early', favoriteBait: 'savoryBites', activeAt: 'night', companionSkill: 'emberGlow', lore: 'Fern says: warm your hands on a cinder beetle on a cold night. It likes the company.' },
     { name: 'Unicorn',   cost: 1500,  emoji: '🦄', art: 'unicorn',   egg: ['#ffffff', '#b48cff'], appeal: 65,  upkeep: 845, minPen: 12, habitat: 'any', unlock: { stars: 2.5, guests: 120 }, hatch: 25, strong: true,
       biome: 'meadow', tier: 'mid', favoriteBait: 'oats', activeAt: 'day', companionSkill: 'soothingGlow', lore: 'Fern says: proud as a queen. Give it room, or it will make its own.' },
     // New-land creatures
@@ -553,6 +556,41 @@ DESTINATIONS.frostpeak = {
     }
 };
 
+/* Zone 4 (v2.13.1): the first zone with a FIERCE creature, the Imp. */
+DESTINATIONS.cinder = {
+    name: 'Cinder Flats', icon: '🔥', species: 'Cinder Beetle', art: 'cinderbeetle', rank: 6, zone: 4, theme: 'ember',
+    blurb: 'Glowing beetles crawl between the warm rocks. And somewhere out here, the imps are causing trouble...',
+    tiles: { sand: 'Ash', dune: 'Cinders', cactus: 'obsidian', rock: 'lavarock', oasis: 'hotspring', burrow: 'ashvent' },
+    trail: 'paw', rotateTrail: true,
+    lure: { name: 'Savory Bites', one: 'savory bite', art: 'savory', note: 'cooked in the Cottage pot', pantry: 'savoryBites' },
+    variant: { wild: 'Ember', rare: 'Molten' },
+    names: ['Cinder', 'Sizzle', 'Coal', 'Flint', 'Spark', 'Ash', 'Magma', 'Scorch', 'Toasty', 'Smudge'],
+    nerveStart: 22, humChance: 0.9,
+    hum: 'Its shell glows brighter in time with your tune', flee: 'burrows into the warm ash',
+    place: 'ash clouds', boltTrail: 'scuttled off across the cinders. Follow the fresh tracks',
+    words: {
+        start: '🐾 Tiny glowing footprints in the ash. Follow them to the beetle.',
+        spot: '👀 A shiny shell with glowing cracks... a Cinder Beetle! Walk up next to it.',
+        asleep: '💤 It\'s dozing by a warm vent, glowing softly.',
+        track: '🐾 Glowing tracks! Follow the way they point.', trackFresh: '🐾 These tracks are still warm. It\'s close!',
+        water: '♨️ A warm spring! You refill your water',
+        gone: '🔥 It has gone for today. Head home and try again tomorrow.',
+        appear: 'A round beetle with a glowing shell trundles up and peers at you...',
+        block: { cactus: '🗡️ Sharp obsidian', rock: '🌋 Hot lava rock' }, fog: '🌫️ Too smoky to see. Walk closer first.',
+        treasure: '✨ A fire opal! It flickers inside.', fossil: '🦴 A fossil, baked hard in the ash!',
+        lowWater: 'Find the warm spring or head home soon. It\'s thirsty out here!'
+    },
+    moods: {
+        curious:  { icon: '❓', text: '<b>Feelers waving.</b> It\'s curious about you.' },
+        sniffing: { icon: '👃', text: '<b>Feelers twitching.</b> It smells your Savory Bites!' },
+        nervous:  { icon: '💢', text: '<b>Clicking loudly.</b> It\'s nervous. Don\'t rush it.' }
+    }
+};
+
+/* Fierce creatures won't trust you past FIERCE.trustCap, and can't be reached,
+   until a companion has used its skill on them. No fighting, ever. */
+const FIERCE = { trustCap: 30 };
+
 /* ----- Companions (v2.13.0) -----
    One of your creatures can come along on a trip. Once per meeting, tap its
    button and it uses its skill. A fierce creature only calms down once a
@@ -563,7 +601,8 @@ const COMPANION_SKILLS = {
     lullaby:      { name: 'Lullaby',        icon: '🎶', trust: 5,  nerve: -30, text: 'sings it a soft lullaby', mood: 'curious' },
     soothingGlow: { name: 'Soothing glow',  icon: '🌟', trust: 10, nerve: -40, text: 'glows gently, and everyone calms down' },
     guard:        { name: 'Stand guard',    icon: '🛡️', trust: 15, nerve: -20, text: 'stands close by, big and calm' },
-    chill:        { name: 'Cool breeze',    icon: '❄️', trust: 10, nerve: -25, text: 'puffs a cool, calming breeze' }
+    chill:        { name: 'Cool breeze',    icon: '❄️', trust: 10, nerve: -25, text: 'puffs a cool, calming breeze' },
+    emberGlow:    { name: 'Warm glow',      icon: '🔥', trust: 15, nerve: -15, text: 'glows warm and friendly, like a campfire' }
 };
 
 /* ----- Who else lives in each Wildlands zone -----
@@ -662,6 +701,24 @@ const WILD_SPECIES = {
             nervous:  { icon: '💢', text: '<b>Growling softly.</b> It\'s nervous. Don\'t rush it.' }
         }
     },
+    'Imp': {
+        dest: 'cinder', rank: 7, weight: 1, fierce: true,
+        names: ['Mischief', 'Rascal', 'Pepper', 'Gremlin', 'Scamp', 'Jinx', 'Smirk', 'Rumble', 'Snicker', 'Hex'],
+        variant: { wild: 'Ash', rare: 'Hellfire' },
+        nerveStart: 45, humChance: 0.6,
+        hum: 'It snorts, but its tail starts swishing to the beat', flee: 'cackles and leaps behind a lava rock',
+        words: {
+            start: '🐾 Little hoof prints and scorch marks... and was that a giggle? An imp is near.',
+            spot: '👀 Two horns and a wicked grin... an Imp! Walk up next to it. Carefully.',
+            asleep: '💤 It\'s napping in a warm vent. Even asleep, it looks like it\'s planning something.',
+            appear: 'An imp hops onto a rock, puffs up and hisses! It\'s fierce. You\'ll need a companion to calm it.'
+        },
+        moods: {
+            curious:  { icon: '😏', text: '<b>Grinning.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Sniffing.</b> It wants your Savory Bites. Badly.' },
+            nervous:  { icon: '💢', text: '<b>Hissing!</b> It\'s upset. Don\'t rush it.' }
+        }
+    },
     'Wisp': {
         dest: 'woods', rank: 3, weight: 2,
         names: ['Flicker', 'Glow', 'Lumi', 'Candle', 'Ember', 'Shimmer', 'Halo', 'Twinkle', 'Beacon', 'Spark'],
@@ -714,7 +771,7 @@ const LOOP_LINKS = [
    Keeper places bait from this bag on the map. */
 const BAIT_BAG = {
     size: 10,                      // how many lures fit in the bag, all kinds together
-    kinds: ['carrot', 'honey', 'frostroot']     // pantry crops that count as bait
+    kinds: ['carrot', 'honey', 'frostroot', 'savoryBites']     // pantry foods that count as bait
 };
 
 /* The beehive turns blooming Starflowers into honey drops for Woods trips.
