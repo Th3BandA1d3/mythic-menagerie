@@ -113,8 +113,11 @@ function handleTileInteract(x, y, opts = {}) {
     // 🛤️ THE FARM LANE: kept clear for the Keeper. A tap walks them there.
     if (tile.type === 'lane') {
         if (!dragging) {
-            if (state.inputMode === 'work') sendKeeper({ kind: 'walk', x, y });
-            else logMessage('🛤️ That\'s the Farm Lane down to the Homestead. It stays clear so the Keeper can walk it. Tap the farmyard to send them!');
+            // Any mode: the Keeper walks there (the bottom of the lane leads into the farmyard)
+            if (sendKeeper({ kind: 'walk', x, y }) && state.inputMode !== 'work' && !state.farm.laneTip) {
+                state.farm.laneTip = true;       // only explain it once
+                logMessage('🛤️ The Farm Lane! Walk the Keeper to the bottom and they step right into the Homestead.');
+            }
         }
         return;
     }
@@ -2364,6 +2367,8 @@ function arriveKeeper() {
         keeper.task = null;
         showKeeperTarget(null);
         setBubble($('keeper-el'), '');
+        // 🏡 Walked to the bottom of the Farm Lane: step through the gate into the farmyard
+        if (keeper.x === LANE.end.x && keeper.y === LANE.end.y) arriveAtFarm({});
         return;
     }
     if (task.kind === 'tent') { keeper.task = null; showKeeperTarget(null); setBubble($('keeper-el'), ''); openExpedition(); return; }
@@ -2427,6 +2432,8 @@ function keeperTapTile(x, y) {
     if (!keeper || x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return;
     if (transfer && transfer.step === 'pick') { chooseTransferSpot(x, y); return; }
     if (placingCatch) { placeCaught(x, y); return; }
+    // 🏡 The farmyard: walk down the Farm Lane and in (or, already there, walk around the farm)
+    if (isHomeSquare(x, y)) { tapHomeFromPark(x, y); return; }
     const chore = choreAt(x, y, null);
     if (chore) { sendKeeper(chore); return; }
     const here = state.creatures.find(c => c.x === x && c.y === y);
