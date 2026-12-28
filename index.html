@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.29.1">
+    <link rel="stylesheet" href="css/style.css?v=2.30.0">
 </head>
 <body>
 
@@ -1501,20 +1501,19 @@
             <div class="stat tappable" title="Park rating (tap to see why)" onclick="toggleRatingModal(true)">
                 <span class="ico"><svg class="art"><use href="#art-star"/></svg></span><b id="rating">1.0</b>
             </div>
-            <div class="stat" title="Day (ring fills as the day passes)">
-                <div class="day-ring" id="day-ring"><b id="day">1</b><i id="season-icon" class="season-icon">🌸</i><i id="weather-icon" class="weather-icon">☀️</i></div>
-                <div><b style="font-size:13px" id="clock">6:00 AM</b><small>-$<span id="daily-upkeep">0</span>/day</small></div>
+            <div class="stat day tappable" title="Today (tap for the season, weather and upkeep)" onclick="showToday()">
+                <div class="day-ring" id="day-ring"><b id="day">1</b></div>
+                <div><b id="clock">6:00 AM</b><small><i id="season-icon" class="season-icon">🌸</i><i id="weather-icon" class="weather-icon">☀️</i> -$<span id="daily-upkeep">0</span></small></div>
             </div>
         </div>
 
+        <!-- Three buttons only: everything else lives in the ☰ menu -->
         <div class="hud-buttons">
             <button id="btn-speed" class="hud-btn" onclick="toggleSpeed()" title="Game speed">
                 <span id="speed-icon"><svg class="ui"><use href="#ui-play"/></svg></span><span id="speed-label">1x</span>
             </button>
             <button id="btn-animals" class="hud-btn" onclick="openAnimalsMenu()" title="Your animals"><svg class="ui"><use href="#ui-paw"/></svg></button>
-            <button id="btn-sound" class="hud-btn" onclick="toggleSound()" title="Sound"><svg class="ui"><use href="#ui-sound"/></svg></button>
-            <button id="btn-park" class="hud-btn" onclick="toggleParkModal(true)" title="Save / new park"><svg class="ui"><use href="#ui-save"/></svg></button>
-            <button class="hud-btn" onclick="toggleHelpModal(true)" title="How to play"><svg class="ui"><use href="#ui-help"/></svg></button>
+            <button id="btn-park" class="hud-btn" onclick="toggleParkModal(true)" title="Menu: goals, journal, help, settings" aria-label="Menu"><span class="burger"><i></i><i></i><i></i></span></button>
         </div>
     </header>
 
@@ -1533,7 +1532,6 @@
 
         <div class="dev-badge">DEV</div>
         <div id="toast" class="map-ui"></div>
-        <div id="home-bar" class="map-ui"></div>   <!-- 🏡 farm tools, shown while the farmyard is on screen -->
         <button id="goal-pill" class="map-ui" onclick="goalPillTap()" title="Your next big goal"></button>
         <button id="catch-pill" class="map-ui" onclick="tapCatchPill()" title="Let your caught creature out"></button>
 
@@ -1548,8 +1546,8 @@
         <div class="map-ui tool-rail" id="tool-rail" role="group" aria-label="Build menu"></div>
 
         <div class="map-ui zoom-controls">
-            <button class="round-btn" onclick="zoomBy(1.25)" title="Zoom in">＋</button>
-            <button class="round-btn" onclick="zoomBy(0.8)" title="Zoom out">－</button>
+            <button class="round-btn zoom-step" onclick="zoomBy(1.25)" title="Zoom in">＋</button>
+            <button class="round-btn zoom-step" onclick="zoomBy(0.8)" title="Zoom out">－</button>
             <button class="round-btn" onclick="fitView()" title="Show whole park">⤢</button>
             <button class="round-btn" id="btn-view" onclick="toggleViewOverlay()" title="Guest view: what guests can see from the paths">👁️</button>
             <button class="round-btn" id="btn-travel" onclick="openTravel()" title="Travel map: Park, Homestead, Wildlands">🗺️</button>
@@ -1569,6 +1567,7 @@
             <button class="robots-btn" id="robots-btn" onclick="toggleRobotModal(true)"><svg class="art"><use href="#art-robot"/></svg> Robots · <span id="robots-btn-count">0</span></button>
         </div>
         <div id="toolbar"></div>
+        <div id="home-bar"></div>   <!-- 🏡 farm tools: they cover the park's tools while the farmyard is on screen -->
     </nav>
 </div>
 
@@ -1590,43 +1589,85 @@
         </div>
 
         <div class="help-page active" id="help-basics">
-            <h3>Your job</h3>
-            <ul>
+            <!-- Each topic folds up: <details> is built into the browser, so no JavaScript is needed -->
+            <details class="fold" open>
+                <summary>🌟 Getting started</summary>
+                <ul>
                 <li><span class="e">🏞️</span><div>Build <b>paths</b> from the ⛩️ gate, put creatures in <b>fenced pens</b>, and keep them fed. Guests pay to visit, and happy guests tip!</div></li>
-                <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
-                <li><span class="e">🍂</span><div><b>Seasons</b> change every 30 days (the little icon on the day ring). 🌸 Spring grows crops faster and ❄️ Winter slower. Some seeds are seasonal: <b>🌾 Golden Oats</b> in Summer & Autumn, <b>❄️ Frostroot</b> in Winter (it fills fruit troughs and doesn't mind the cold). Also <b>🫛 Dewdrop Peas</b> in Spring (quick, they fill fruit troughs) and <b>🏮 Lanternfruit</b> in Autumn (slow, sells for a lot). Planted crops keep growing when their season ends. The last day of each season is a <b>festival</b> 🎪: 50% more guests, and happier ones. The park changes too: ☀️ Summer brings the most guests and ❄️ Winter the fewest. Every creature has a <b>favorite season</b> (see its card): then it's <b>in season</b>, with +15% appeal, and it turns up twice as often on trips.</div></li>
-                <li><span class="e">🌦️</span><div><b>Weather</b> changes every morning (the other little icon on the day ring). 🌧️ Rain waters your fields for free and hides your footsteps in the Wildlands, but fewer guests come. ⛈️ Storms keep half the guests home. 🌫️ Fog lets you sneak closer to wild creatures. 🥵 Heat waves make creatures thirsty faster. 🌨️ Snow and 🌈 rainbows bring happy guests. Water, snow, ember and sand creatures each love one kind of weather: +10% appeal that day.</div></li>
-                <li><span class="e">🗺️</span><div>The <b>🗺️ travel map</b> (on the park's right-hand buttons, the Homestead and the trailhead) takes you between your Park, the Homestead and the Wildlands. At the Homestead, tap a bed, the 🎒 chest, the pot or the hive and the Keeper walks over to use it.</div></li>
-                <li><span class="e">🏡</span><div>Tap the <b>Keeper's Cottage</b> to tend your farm. Plant seeds, water them once, and harvest when ripe. <b>🫐 Moonberries</b> and <b>🍈 Meatmelons</b> refill troughs for free, and <b>🥕 Carrots</b> go on Dunes trips for free. At Explorer rank 2 you can keep a <b>🐝 beehive</b>: plant <b>🌸 Starflowers</b> and the bees make <b>🍯 honey drops</b> for Woods trips (Fairies in your park make them busier). Pack carrots and honey into your <b>🎒 bait bag</b>: trips use the bag first, and unused lures come back in it. At Explorer rank 3 you can grow <b>🫘 Soybeans</b> and cook them into <b>🍢 Savory Bites</b> in a cooking pot; they fill meat troughs too. Every crop earns <b>🌾 farm XP</b>: higher farm ranks grow more <b>✨ Fine</b> (sells 2x) and <b>🏆 Prize</b> (sells 4x) crops. Hire <b>Pip the farmhand</b> to do the farm work (and the cooking) for you.</div></li>
-                <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
-                <li><span class="e">🐾</span><div>The <b>🐾 button</b> at the top lists all your animals with their comfort and appeal. Tap one to open its card, and use the <b>‹ ›</b> arrows to flip through them.</div></li>
-                <li><span class="e">💞</span><div><b>Bond levels:</b> each creature's friendship with you grows from 1 to 5 with happy days in a good pen, the Keeper standing close, and trips as a companion. Every level adds appeal and makes its companion skill stronger. At bond 5 its babies can hatch golden, and you can make it your park's 🌟 Star Attraction (on its card).</div></li>
-                <li><span class="e">🏅</span><div><b>Mastery</b> (📖 journal, 🏅 page): every Wildlands zone, park area and the farm levels up from 1 to 5. Zones grow with trips, treasure, exploring and befriending; areas with happy creatures and tips; the farm with farm rank. Level 5 always brings a reward, like a zone shortcut, better tickets, or the Greenhouse.</div></li>
-                <li><span class="e">📜</span><div><b>📜 Fern's lessons</b> (the scroll button on the map): your old teacher sends you one lesson at a time. Finish its tasks for a reward and a letter with a little more of her story.</div></li>
-                <li><span class="e">📖</span><div>The <b>📖 Field journal</b> (in the 🐾 menu) keeps a page for every creature you've seen or befriended, with what it needs and Fern's notes. Its <b>🔗 Loop</b> page lights up each way your park, farm and exploring help each other.</div></li>
-                <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there, or tap <b>🚚 Move</b> and pick a square in another pen: the Keeper carries it over (the pen needs a 🚪 Gate). Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
-                <li><span class="e">💕</span><div>Every creature is <b>♂ male</b> or <b>♀ female</b>. A pen with a happy, fed pair of the same kind may, very rarely, lay a <b>captive-bred egg</b> at dawn. Tap it so the Keeper carries it to an <b>🥚 Incubator</b>. When it hatches, tap the incubator and release the park-born baby into a pen. Guests love them (+15% appeal).</div></li>
                 <li><span class="e">🧭</span><div>A new park starts <b>empty</b>. Tap the <b>Wildlands Trailhead</b> 🧭 by the gate to head out into the Wildlands and befriend your first creature. Your park opens to guests once they can see a creature from a path.</div></li>
+                <li><span class="e">💰</span><div>Every creature costs <b>upkeep</b> once a day, at dawn. A day lasts 15 real minutes.</div></li>
                 <li><span class="e">🌿</span><div><b>Fern</b>, your teacher from the magic academy, can walk you through it all step by step. Replay her tour with the button below.</div></li>
-            </ul>
-            <h3>Controls</h3>
-            <ul>
+                </ul>
+            </details>
+            <details class="fold">
+                <summary>☝️ Controls</summary>
+                <ul>
                 <li><span class="e">☝️</span><div><b>One finger</b> builds. Drag it to paint fences and paths.</div></li>
                 <li><span class="e">✌️</span><div><b>Two fingers</b> move the map. Pinch to zoom.</div></li>
                 <li><span class="e">🖱️</span><div>On a computer: <b>scroll wheel</b> zooms, <b>right-drag</b> or <b>Space + drag</b> moves.</div></li>
-            </ul>
-            <h3>The four modes (bottom left)</h3>
-            <ul>
+                </ul>
+            </details>
+            <details class="fold">
+                <summary>🔨 The four modes (bottom left)</summary>
+                <ul>
                 <li><span class="e">🔨</span><div><b>Build</b> only builds on empty ground, so you can't wreck things by accident.</div></li>
                 <li><span class="e">✋</span><div><b>Move</b> slides the map with one finger.</div></li>
                 <li><span class="e">🔁</span><div><b>Remodel</b> builds over fences, paths and buildings, and gives back half of what the old thing cost.</div></li>
                 <li><span class="e">🧹</span><div><b>Work</b> lets you walk your <b>Keeper</b> (the explorer in the sun hat). Tap anywhere to walk there, or tap a trough, restroom or litter and the Keeper goes and does the chore. The Keeper can't climb fences, so pens need a 🚪 Gate.</div></li>
-            </ul>
-            <h3>Top buttons</h3>
-            <ul>
+                </ul>
+            </details>
+            <details class="fold">
+                <summary>🔘 Buttons at the top</summary>
+                <ul>
                 <li><span class="e">▶️</span><div>Pause, normal or 2x speed.</div></li>
-                <li><span class="e">💾</span><div>Your park <b>saves by itself</b>. Tap 💾 to save now, see your goals, or go back to the main menu.</div></li>
-            </ul>
+                <li><span class="e">🐾</span><div>The <b>🐾 button</b> lists all your animals. Tap one for its card, and use <b>‹ ›</b> to flip through them. <b>Needs help</b> shows only the ones with a problem.</div></li>
+                <li><span class="e">☰</span><div>The <b>menu</b> has your goals, journal, lessons, help, settings and the way back to the main menu. Your park <b>saves by itself</b>.</div></li>
+                <li><span class="e">🗓️</span><div>Tap the <b>day and clock</b> to see the season, the weather and today's upkeep. Tap the <b>⭐ rating</b> to see what helps or hurts it.</div></li>
+                </ul>
+            </details>
+            <details class="fold">
+                <summary>🐾 Looking after creatures</summary>
+                <ul>
+                <li><span class="e">💧</span><div>Creatures get <b>thirsty</b>. Paint a <b>💧 Pond</b> inside each pen and they'll drink from its edge. Ponds never run dry.</div></li>
+                <li><span class="e">💰</span><div>Tap a creature to see its <b>card</b>: whether it's male or female, its <b>comfort</b> (habitat, food and water), appeal and upkeep. You can <b>sell</b> it there, or tap <b>🚚 Move</b> and pick a square in another pen: the Keeper carries it over (the pen needs a 🚪 Gate). Shop creatures sell for half price, wild ones for a quarter (they earn more in your park), and rare park-born ones for three quarters.</div></li>
+                <li><span class="e">💞</span><div><b>Bond levels:</b> each creature's friendship with you grows from 1 to 5 with happy days in a good pen, the Keeper standing close, and trips as a companion. Every level adds appeal and makes its companion skill stronger. At bond 5 its babies can hatch golden, and you can make it your park's 🌟 Star Attraction (on its card).</div></li>
+                <li><span class="e">💕</span><div>Every creature is <b>♂ male</b> or <b>♀ female</b>. A pen with a happy, fed pair of the same kind may, very rarely, lay a <b>captive-bred egg</b> at dawn. Tap it so the Keeper carries it to an <b>🥚 Incubator</b>. When it hatches, tap the incubator and release the park-born baby into a pen. Guests love them (+15% appeal).</div></li>
+                </ul>
+            </details>
+            <details class="fold">
+                <summary>🏡 The Homestead farm</summary>
+                <ul>
+                <li><span class="e">🗺️</span><div>The <b>🗺️ travel map</b> (right side of the park) takes you between your Park, the Homestead and the Wildlands.</div></li>
+                <li><span class="e">🏡</span><div>The <b>Homestead</b> farmyard is at the bottom of the park map. When it's on screen, the farm tools take the place of the build tools: <b>🧺 Tend</b>, <b>⛏️ Dig</b>, <b>🔨 Build</b>, your seed, and the <b>🏡 Farm</b> panel.</div></li>
+                <li><span class="e">🌱</span><div>Plant seeds, water them once, and harvest when ripe. <b>🫐 Moonberries</b> and <b>🍈 Meatmelons</b> refill troughs for free, and <b>🥕 Carrots</b> go on Dunes trips for free.</div></li>
+                <li><span class="e">🐝</span><div>At Explorer rank 2 you can keep a <b>beehive</b>: plant <b>🌸 Starflowers</b> and the bees make <b>🍯 honey drops</b> for Woods trips. Fairies in your park make them busier.</div></li>
+                <li><span class="e">🎒</span><div>Pack carrots and honey into your <b>bait bag</b>: trips use the bag first, and unused lures come back in it.</div></li>
+                <li><span class="e">🍢</span><div>At Explorer rank 3 you can grow <b>🫘 Soybeans</b> and cook them into <b>Savory Bites</b>. They fill meat troughs too.</div></li>
+                <li><span class="e">🌾</span><div>Every crop earns <b>farm XP</b>: higher farm ranks grow more <b>✨ Fine</b> (sells 2x) and <b>🏆 Prize</b> (sells 4x) crops.</div></li>
+                <li><span class="e">🧑‍🌾</span><div>Hire <b>Pip the farmhand</b> to do the farm work (and the cooking) for you.</div></li>
+                </ul>
+            </details>
+            <details class="fold">
+                <summary>🌦️ Seasons and weather</summary>
+                <ul>
+                <li><span class="e">🍂</span><div><b>Seasons</b> change every 30 days. ☀️ Summer brings the most guests and ❄️ Winter the fewest.</div></li>
+                <li><span class="e">🌱</span><div>Crops grow faster in 🌸 Spring and slower in ❄️ Winter. Planted crops keep growing when their season ends.</div></li>
+                <li><span class="e">🌾</span><div>Some seeds are seasonal: <b>🫛 Dewdrop Peas</b> in Spring, <b>🌾 Golden Oats</b> in Summer & Autumn, <b>🏮 Lanternfruit</b> in Autumn (slow, sells for a lot) and <b>❄️ Frostroot</b> in Winter. Peas and Frostroot fill fruit troughs.</div></li>
+                <li><span class="e">🎪</span><div>The last day of each season is a <b>festival</b>: 50% more guests, and happier ones.</div></li>
+                <li><span class="e">💛</span><div>Every creature has a <b>favorite season</b> (see its card): +15% appeal, and it turns up twice as often on trips.</div></li>
+                <li><span class="e">🌦️</span><div><b>Weather</b> changes every morning. 🌧️ Rain waters your fields and hides your footsteps in the Wildlands, but fewer guests come. ⛈️ Storms keep half the guests home.</div></li>
+                <li><span class="e">🌫️</span><div>Fog lets you sneak closer to wild creatures. 🥵 Heat waves make creatures thirsty faster. 🌨️ Snow and 🌈 rainbows bring happy guests.</div></li>
+                <li><span class="e">✨</span><div>Water, snow, ember and sand creatures each love one kind of weather: +10% appeal that day.</div></li>
+                </ul>
+            </details>
+            <details class="fold">
+                <summary>📖 Journal, lessons and mastery</summary>
+                <ul>
+                <li><span class="e">📖</span><div>The <b>📖 Field journal</b> (in the ☰ and 🐾 menus) keeps a page for every creature you've seen or befriended, with what it needs and Fern's notes. Its <b>🔗 Loop</b> page lights up each way your park, farm and exploring help each other.</div></li>
+                <li><span class="e">📜</span><div><b>📜 Fern's lessons</b> (the scroll button on the map): your old teacher sends you one lesson at a time. Finish its tasks for a reward and a letter with a little more of her story.</div></li>
+                <li><span class="e">🏅</span><div><b>Mastery</b> (📖 journal, 🏅 page): every Wildlands zone, park area and the farm levels up from 1 to 5. Zones grow with trips, treasure, exploring and befriending; areas with happy creatures and tips; the farm with farm rank. Level 5 always brings a reward, like a zone shortcut, better tickets, or the Greenhouse.</div></li>
+                </ul>
+            </details>
         </div>
 
         <div class="help-page" id="help-build">
@@ -1685,7 +1726,7 @@
                 <li><span class="e">🔒</span><div>New creatures <b>unlock</b> as your ⭐ rating and total guests grow. Once unlocked, they stay unlocked.</div></li>
                 <li><span class="e">🗺️</span><div>Your park grows one <b>area</b> at a time: 🏜️ Sandy Hollow at ⭐ 2.0, 🍄 Mossglen Grove at ⭐ 2.5, 🌾 Wild Meadow and ❄️ Frostpeak at ⭐ 3.0, 🔥 Cinder Flats at ⭐ 3.5, 🌊 Saltglass Shore at ⭐ 4.0. Tap the dim land (or the 🗺️ goal pill) to buy its deed, then tap squares to clear the brush. Clearing sometimes turns up ✨ stardust.</div></li>
                 <li><span class="e">🐉</span><div>The <b>Dragon</b> is the last and rarest creature. It needs the Cinder Flats, <b>⭐ 4.0 and 600 guests</b>.</div></li>
-                <li><span class="e">📋</span><div>Tap 💾 any time to see your goals and how close you are.</div></li>
+                <li><span class="e">📋</span><div>Tap ☰ any time to see your goals and how close you are.</div></li>
             </ul>
         </div>
 
@@ -1694,7 +1735,6 @@
             <div><b>Fern's guided tour</b>Paths, pens, catching and caring, step by step.</div>
             <button onclick="fernReplay()">🌿 Replay</button>
         </div>
-        <button class="big-btn" onclick="toggleHelpModal(false)">Let's build! ✨</button>
         <div class="help-version">Mythic Menagerie <span class="game-version"></span></div>
     </div>
 </div>
@@ -1824,11 +1864,11 @@
         <p class="tagline">Build a park for magical creatures</p>
         <button class="big-btn" id="menu-continue" onclick="menuContinue()">▶ Continue<small id="menu-continue-info"></small></button>
         <button class="big-btn secondary" id="menu-new" onclick="menuNewPark()">🌱 New Park</button>
-        <button class="big-btn secondary" onclick="toggleHelpModal(true)">❓ How to Play</button>
-        <button class="big-btn secondary" onclick="fernReplay()">🌿 Tour with Fern</button>
-        <button class="big-btn secondary" id="menu-sound" onclick="toggleSound()">🔊 Sound: On</button>
-        <button class="big-btn secondary" id="menu-art" onclick="toggleArtStyle()">🎨 Art: Cute</button>
-        <button class="big-btn secondary" id="menu-follow" onclick="toggleCameraFollow()">🎥 Follow Keeper: On</button>
+        <div class="tile-row two">
+            <button class="menu-tile" onclick="toggleHelpModal(true)"><span class="e">❓</span>How to play</button>
+            <button class="menu-tile" onclick="fernReplay()"><span class="e">🌿</span>Tour with Fern</button>
+        </div>
+        <div class="tile-row settings"></div>   <!-- Sound, Art, Follow Keeper: filled in by renderSettings() -->
     </div>
 
     <div id="version-hint"></div>
@@ -1846,24 +1886,29 @@
 <div id="tour-card" role="dialog" aria-live="polite" aria-label="Fern, your guide"></div>
 <button id="tour-mini" onclick="fernExpand()" title="Talk to Fern"><svg class="art"><use href="#art-fern"/></svg></button>
 
-<!-- ===== Park menu: save / new park ===== -->
+<!-- ===== The ☰ menu: shortcuts, goals, settings, save / new park ===== -->
 <div id="park-modal" onclick="if (event.target === this) toggleParkModal(false)">
     <div class="card">
         <h2>🏞️ Your Park</h2>
-        <div style="font-size:14px;color:var(--muted)">Your park saves by itself every few seconds, and whenever you leave the game.</div>
         <div class="park-summary">
             <div><b id="sum-day">1</b>Day</div>
             <div><b id="sum-money">$0</b>Money</div>
             <div><b id="sum-creatures">0</b>Creatures</div>
         </div>
-        <h3>Goals</h3>
-        <div class="goal-list" id="goal-list"></div>
+        <div class="tile-row three">
+            <button class="menu-tile" onclick="toggleParkModal(false); openExpedition()"><span class="e">🧭</span>Wildlands</button>
+            <button class="menu-tile" onclick="toggleParkModal(false); openJournal()"><span class="e">📖</span>Journal</button>
+            <button class="menu-tile" onclick="toggleParkModal(false); openStory()"><span class="e">📜</span>Lessons</button>
+            <button class="menu-tile" onclick="toggleParkModal(false); toggleHelpModal(true)"><span class="e">❓</span>Help</button>
+            <button class="menu-tile" onclick="saveGame(true)"><span class="e">💾</span>Save now</button>
+            <button class="menu-tile" onclick="openMainMenu()"><span class="e">🏠</span>Main menu</button>
+        </div>
         <div class="save-note" id="save-note">Not saved yet</div>
-        <button class="big-btn" onclick="toggleParkModal(false); openExpedition()">🧭 Explore the Wildlands</button>
-        <button class="big-btn secondary" onclick="saveGame(true)">💾 Save now</button>
+        <h3>Next goals</h3>
+        <div class="goal-list" id="goal-list"></div>
+        <h3>Settings</h3>
+        <div class="tile-row settings"></div>
         <button class="big-btn danger-btn" id="btn-new-park" onclick="startNewPark()">🌱 Start a new park</button>
-        <button class="big-btn secondary" onclick="openMainMenu()">🏠 Main menu</button>
-        <button class="big-btn secondary" onclick="toggleParkModal(false)">Back to my park</button>
     </div>
 </div>
 
@@ -1876,7 +1921,6 @@
         <div id="rating-rows"></div>
         <h3>How to improve</h3>
         <ul class="tips" id="rating-tips"></ul>
-        <button class="big-btn secondary" onclick="toggleRatingModal(false)">Got it</button>
     </div>
 </div>
 
@@ -1900,8 +1944,8 @@
         <div id="animals-levels"></div>
         <div id="animals-summary" class="cc-sub"></div>
         <button class="journal-open" onclick="openJournal()">📖 Field journal<small id="journal-progress"></small></button>
+        <button id="animals-needy" class="needy-btn" onclick="toggleNeedyFilter()"></button>
         <div id="animals-list"></div>
-        <button class="big-btn secondary" onclick="closeAnimalsMenu()">Done</button>
     </div>
 </div>
 
@@ -1910,7 +1954,6 @@
     <div class="card">
         <h2>📜 Fern's Lessons</h2>
         <div id="story-body"></div>
-        <button class="big-btn secondary" onclick="closeStory()">Done</button>
     </div>
 </div>
 <div id="letter-modal" onclick="if (event.target === this) closeLetter()">
@@ -1931,16 +1974,16 @@
             <button id="jtab-mastery" onclick="journalTab('mastery')">🏅 Mastery</button>
         </div>
         <div id="journal-body"></div>
-        <button class="big-btn secondary" onclick="closeJournal()">Done</button>
     </div>
 </div>
 
 <div id="creature-modal" onclick="if (event.target === this) closeCreatureCard()">
     <div class="card">
         <div id="creature-card-body"></div>
-        <button class="big-btn" id="btn-move" onclick="startTransfer()">🚚 Move to another pen</button>
-        <button class="big-btn danger-btn" id="btn-sell" onclick="sellCreatureTap()">💰 Sell</button>
-        <button class="big-btn secondary" onclick="closeCreatureCard()">Close</button>
+        <div class="card-actions">
+            <button class="big-btn" id="btn-move" onclick="startTransfer()">🚚 Move</button>
+            <button class="big-btn danger-btn" id="btn-sell" onclick="sellCreatureTap()">💰 Sell</button>
+        </div>
     </div>
 </div>
 
@@ -1949,60 +1992,60 @@
         <h2>🤖 Your Robots</h2>
         <div style="font-size:14px;color:var(--muted)">Give each robot its own job. 🍎 <b>Feed</b> robots look after hungry creatures. 🧽 <b>Clean</b> robots scrub restrooms and pick up litter. 🛡️ <b>Ranger</b> robots catch escaped creatures and fix broken fences. Buy <b>upgrades</b> to make a robot faster or let it do two jobs.</div>
         <div id="robot-list"></div>
-        <button class="big-btn secondary" onclick="toggleRobotModal(false)">Done</button>
     </div>
 </div>
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
 <!-- Animated sprites: the drawing engine + every creature and person (see sprites/README.md) -->
-<script src="sprites/rigs.js?v=2.29.1"></script>
-<script src="sprites/rigs-real.js?v=2.29.1"></script>
-<script src="sprites/rigs-views.js?v=2.29.1"></script>
-<script src="sprites/creatures/fairy.js?v=2.29.1"></script>
-<script src="sprites/creatures/dryad.js?v=2.29.1"></script>
-<script src="sprites/creatures/frostling.js?v=2.29.1"></script>
-<script src="sprites/creatures/cinderbeetle.js?v=2.29.1"></script>
-<script src="sprites/creatures/mushling.js?v=2.29.1"></script>
-<script src="sprites/creatures/wisp.js?v=2.29.1"></script>
-<script src="sprites/creatures/skink.js?v=2.29.1"></script>
-<script src="sprites/creatures/miragefox.js?v=2.29.1"></script>
-<script src="sprites/creatures/shellsprite.js?v=2.29.1"></script>
-<script src="sprites/creatures/selkie.js?v=2.29.1"></script>
-<script src="sprites/creatures/hob.js?v=2.29.1"></script>
-<script src="sprites/creatures/puca.js?v=2.29.1"></script>
-<script src="sprites/creatures/unicorn.js?v=2.29.1"></script>
-<script src="sprites/creatures/imp.js?v=2.29.1"></script>
-<script src="sprites/creatures/yeti.js?v=2.29.1"></script>
-<script src="sprites/creatures/centaur.js?v=2.29.1"></script>
-<script src="sprites/creatures/dragon.js?v=2.29.1"></script>
-<script src="sprites/creatures/kraken.js?v=2.29.1"></script>
-<script src="sprites/people/person.js?v=2.29.1"></script>
-<script src="sprites/people/keeper.js?v=2.29.1"></script>
-<script src="sprites/people/fern.js?v=2.29.1"></script>
-<script src="sprites/people/guests.js?v=2.29.1"></script>
-<script src="js/rig-sprites.js?v=2.29.1"></script>
-<script src="js/data.js?v=2.29.1"></script>
+<script src="sprites/rigs.js?v=2.30.0"></script>
+<script src="sprites/rigs-real.js?v=2.30.0"></script>
+<script src="sprites/rigs-views.js?v=2.30.0"></script>
+<script src="sprites/creatures/fairy.js?v=2.30.0"></script>
+<script src="sprites/creatures/dryad.js?v=2.30.0"></script>
+<script src="sprites/creatures/frostling.js?v=2.30.0"></script>
+<script src="sprites/creatures/cinderbeetle.js?v=2.30.0"></script>
+<script src="sprites/creatures/mushling.js?v=2.30.0"></script>
+<script src="sprites/creatures/wisp.js?v=2.30.0"></script>
+<script src="sprites/creatures/skink.js?v=2.30.0"></script>
+<script src="sprites/creatures/miragefox.js?v=2.30.0"></script>
+<script src="sprites/creatures/shellsprite.js?v=2.30.0"></script>
+<script src="sprites/creatures/selkie.js?v=2.30.0"></script>
+<script src="sprites/creatures/hob.js?v=2.30.0"></script>
+<script src="sprites/creatures/puca.js?v=2.30.0"></script>
+<script src="sprites/creatures/unicorn.js?v=2.30.0"></script>
+<script src="sprites/creatures/imp.js?v=2.30.0"></script>
+<script src="sprites/creatures/yeti.js?v=2.30.0"></script>
+<script src="sprites/creatures/centaur.js?v=2.30.0"></script>
+<script src="sprites/creatures/dragon.js?v=2.30.0"></script>
+<script src="sprites/creatures/kraken.js?v=2.30.0"></script>
+<script src="sprites/people/person.js?v=2.30.0"></script>
+<script src="sprites/people/keeper.js?v=2.30.0"></script>
+<script src="sprites/people/fern.js?v=2.30.0"></script>
+<script src="sprites/people/guests.js?v=2.30.0"></script>
+<script src="js/rig-sprites.js?v=2.30.0"></script>
+<script src="js/data.js?v=2.30.0"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.29.1"></script>
-<script src="js/draw.js?v=2.29.1"></script>
-<script src="js/park.js?v=2.29.1"></script>
-<script src="js/events.js?v=2.29.1"></script>
-<script src="js/areas.js?v=2.29.1"></script>
-<script src="js/expeditions.js?v=2.29.1"></script>
-<script src="js/wildlands.js?v=2.29.1"></script>
-<script src="js/homestead.js?v=2.29.1"></script>
-<script src="js/seasons.js?v=2.29.1"></script>
-<script src="js/weather.js?v=2.29.1"></script>
-<script src="js/journal.js?v=2.29.1"></script>
-<script src="js/finds.js?v=2.29.1"></script>
-<script src="js/story.js?v=2.29.1"></script>
-<script src="js/legends.js?v=2.29.1"></script>
-<script src="js/bond.js?v=2.29.1"></script>
-<script src="js/mastery.js?v=2.29.1"></script>
-<script src="js/pacing.js?v=2.29.1"></script>
-<script src="js/ui.js?v=2.29.1"></script>
+<script src="js/core.js?v=2.30.0"></script>
+<script src="js/draw.js?v=2.30.0"></script>
+<script src="js/park.js?v=2.30.0"></script>
+<script src="js/events.js?v=2.30.0"></script>
+<script src="js/areas.js?v=2.30.0"></script>
+<script src="js/expeditions.js?v=2.30.0"></script>
+<script src="js/wildlands.js?v=2.30.0"></script>
+<script src="js/homestead.js?v=2.30.0"></script>
+<script src="js/seasons.js?v=2.30.0"></script>
+<script src="js/weather.js?v=2.30.0"></script>
+<script src="js/journal.js?v=2.30.0"></script>
+<script src="js/finds.js?v=2.30.0"></script>
+<script src="js/story.js?v=2.30.0"></script>
+<script src="js/legends.js?v=2.30.0"></script>
+<script src="js/bond.js?v=2.30.0"></script>
+<script src="js/mastery.js?v=2.30.0"></script>
+<script src="js/pacing.js?v=2.30.0"></script>
+<script src="js/ui.js?v=2.30.0"></script>
+<script src="js/menus.js?v=2.30.0"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {
@@ -2020,7 +2063,6 @@
             <svg class="travel-road" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true"><path d="M60 250 C120 230 90 160 150 150 C210 140 190 70 240 50" fill="none" stroke="#c9a46a" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 16"/></svg>
             <div id="travel-stops"></div>
         </div>
-        <button class="big-btn secondary" onclick="closeTravel()">Stay here</button>
     </div>
 </div>
 </body>

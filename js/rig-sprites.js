@@ -118,8 +118,7 @@ function toggleArtStyle() {
     updateMenuArtStyle();
 }
 function updateMenuArtStyle() {
-    const b = document.getElementById('menu-art');
-    if (b) b.textContent = artStyle === 'real' ? '🎨 Art: Realistic' : '🎨 Art: Cute';
+    renderSettings();          // js/menus.js
 }
 
 // Guests pick random colors; the sleeves need plain colors too (a slightly darker one for the far arm)

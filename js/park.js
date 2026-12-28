@@ -613,7 +613,8 @@ function updateGoalPill() {
     pill.classList.add('show');
 }
 
-// The Goals list in the Park menu
+// The Goals list in the ☰ menu
+const GOALS_SHOWN = 3;
 function renderGoals() {
     const rows = [];
     const lesson = storyGoalRow();      // 📜 Fern's current lesson comes first
@@ -639,7 +640,12 @@ function renderGoals() {
         if (state.unlockedCreatures.has(def.name) || !def.unlock) return;
         rows.push(`<div class="goal"><span class="e">${art(def.art)}</span><div><b>${def.name}</b>Unlocks with ${requirementText(def, true)}</div></div>`);
     });
-    $('goal-list').innerHTML = rows.join('');
+    // Show the next few, and fold the rest away so the list stays short
+    const todo = rows.filter(r => !r.includes('goal done')), done = rows.filter(r => r.includes('goal done'));
+    const fold = (title, list) => list.length ? `<details class="fold"><summary>${title}</summary>${list.join('')}</details>` : '';
+    $('goal-list').innerHTML = (todo.length ? todo.slice(0, GOALS_SHOWN).join('') : '<div class="goal"><span class="e">🌟</span><div><b>All done!</b>You finished every goal here.</div></div>')
+        + fold(`More goals (${todo.length - GOALS_SHOWN})`, todo.slice(GOALS_SHOWN))
+        + fold(`✅ Finished (${done.length})`, done);
 }
 
 /* =========================================================================
@@ -2149,7 +2155,13 @@ function renderRatingPanel() {
 function ratingTips() {
     const tips = [];
     const hatched = state.creatures.filter(c => !(c.hatchIn > 0));
-    hatched.filter(c => c.escaped).forEach(c => tips.push(['🚨', `The <b>${c.name}</b> escaped! Tap it to recapture it, or send a 🛡️ Ranger robot.`]));
+    // One line for all of them, so the other tips still fit
+    const escaped = hatched.filter(c => c.escaped);
+    if (escaped.length === 1) tips.push(['🚨', `The <b>${escaped[0].name}</b> escaped! Tap it to recapture it, or send a 🛡️ Ranger robot.`]);
+    else if (escaped.length) {
+        const kinds = [...new Set(escaped.map(c => c.name))];
+        tips.push(['🚨', `<b>${escaped.length} creatures escaped</b> (${kinds.slice(0, 3).join(', ')}${kinds.length > 3 ? ' and more' : ''}). Tap each one to recapture it, or send a 🛡️ Ranger robot.`]);
+    }
     const broken = countBrokenFences();
     if (broken) tips.push(['🔨', `Fix ${broken} broken fence${broken > 1 ? 's' : ''} with the Fence tool.`]);
     const loose = hatched.filter(c => !c.isEnclosed && !c.escaped);
@@ -2680,6 +2692,7 @@ function devFinishIncubators() {
      park-born  three quarters of the shop price (they're rare!)
    ========================================================================= */
 let cardCreatureId = null;
+let cardMoreOpen = false;       // is "More about..." unfolded? (the card redraws every second, so we remember)
 let sellConfirmTimer = null;
 
 function sellPrice(c) {
@@ -2728,7 +2741,13 @@ function renderCreatureCard() {
             <button onclick="stepCreatureCard(-1)" aria-label="Previous animal" ${order.length < 2 ? 'disabled' : ''}>‹</button>
             <button class="all" onclick="closeCreatureCard(); openAnimalsMenu()">🐾 All animals · ${at + 1} of ${order.length}</button>
             <button onclick="stepCreatureCard(1)" aria-label="Next animal" ${order.length < 2 ? 'disabled' : ''}>›</button>
+            <button class="card-x in-row" onclick="closeCreatureCard()" aria-label="Close">✕</button>
         </div>`;
+    const more = [
+        TRAITS[c.trait] ? `<div class="cc-note">${TRAITS[c.trait].icon} <b>${TRAITS[c.trait].name}:</b> ${TRAITS[c.trait].park}</div>` : '',
+        isEgg ? '' : dressingNote(c), isEgg ? '' : seasonNote(c), isEgg ? '' : weatherCardNote(c), isEgg ? '' : studyNote(c.name),
+        `<div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`
+    ].join('');
     $('creature-card-body').innerHTML = nav + `
         <div class="cc-head">
             <div class="cc-pic" style="--egg:${def.egg[0]};--spot:${def.egg[1]}">${art(isEgg ? 'egg' : def.art)}</div>
@@ -2745,17 +2764,12 @@ function renderCreatureCard() {
             <div>Feeling<b>${mood}</b></div>
             <div>Sells for<b>$${sellPrice(c).toLocaleString()}</b></div>
         </div>
-        ${TRAITS[c.trait] ? `<div class="cc-note">${TRAITS[c.trait].icon} <b>${TRAITS[c.trait].name}:</b> ${TRAITS[c.trait].park}</div>` : ''}
-        ${isEgg ? '' : dressingNote(c)}
         ${isEgg ? '' : bondNote(c)}
-        ${isEgg ? '' : seasonNote(c)}
-        ${isEgg ? '' : weatherCardNote(c)}
-        ${isEgg ? '' : studyNote(c.name)}
-        <div class="cc-note">${c.bred ? 'Park-born creatures are rare, so buyers pay well for them.' : c.wild ? 'Wild creatures sell for less than they earn in your park, so think twice!' : 'Shop creatures sell for half of what they cost.'}</div>`;
+        <details class="fold" ${cardMoreOpen ? 'open' : ''} ontoggle="cardMoreOpen = this.open"><summary>More about ${title}</summary>${more}</details>`;
     const btn = $('btn-sell');
-    if (!btn.classList.contains('confirm')) btn.textContent = `💰 Sell for $${sellPrice(c).toLocaleString()}`;
+    if (!btn.classList.contains('confirm')) btn.textContent = `💰 Sell $${sellPrice(c).toLocaleString()}`;
     const fee = transferFee(c);
-    $('btn-move').textContent = fee ? `🚚 Catch & move to a pen ($${fee.toLocaleString()})` : c.escaped ? '🚚 Move to a safe pen' : '🚚 Move to another pen';
+    $('btn-move').textContent = fee ? `🚚 Catch & move $${fee.toLocaleString()}` : '🚚 Move to a pen';
 }
 
 function comfortBars(c) {

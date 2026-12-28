@@ -293,8 +293,8 @@ function init() {
     updateGoalPill();
     updateCatchPill();
     applySpeedUI();
-    $('btn-sound').innerHTML = uiIcon(state.soundEnabled ? 'sound' : 'mute');
     setTool('fence');
+    addCardCloseButtons();      // the ✕ on every pop-up card (js/menus.js)
     updateUI();
     if (loaded) {
         logMessage(`👋 Welcome back, Keeper! Your park is just how you left it (Day ${state.day}).`);
@@ -772,8 +772,7 @@ function toggleCameraFollow() {
     updateMenuFollow();
 }
 function updateMenuFollow() {
-    const b = document.getElementById('menu-follow');
-    if (b) b.textContent = cameraFollowOn ? '🎥 Follow Keeper: On' : '🎥 Follow Keeper: Off';
+    renderSettings();          // js/menus.js
 }
 
 function updateKeeperFollow(dt) {
@@ -1489,13 +1488,16 @@ function flashSaved() {
 function updateSaveNote() {
     if (!lastSaveTime) { $('save-note').textContent = 'Not saved yet'; return; }
     const secs = Math.round((Date.now() - lastSaveTime) / 1000);
-    const when = secs < 5 ? 'just now' : secs < 60 ? `${secs} seconds ago` : `${Math.round(secs / 60)} min ago`;
+    const when = secs < 5 ? 'just now' : secs < 60 ? `${secs} seconds ago` : secs < 5400 ? `${Math.round(secs / 60)} min ago`
+        : secs < 129600 ? `${Math.round(secs / 3600)} hours ago` : `${Math.round(secs / 86400)} days ago`;
     $('save-note').textContent = `✅ Last saved ${when}`;
 }
 
 function toggleParkModal(show) {
     $('park-modal').classList.toggle('show', show);
     if (show) {
+        renderSettings();
+        $('park-modal').querySelector('.card').scrollTop = 0;
         $('sum-day').textContent = state.day;
         $('sum-money').textContent = `$${state.money >= 10000 ? Math.round(state.money / 1000) + 'k' : state.money.toLocaleString()}`;
         $('sum-creatures').textContent = state.creatures.length;

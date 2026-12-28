@@ -147,6 +147,7 @@ function renderPacking() {
         ? `<div class="exp-warn">🐾 <b>${state.carrier[0].nickname}</b> is still waiting in the carrier. Tap <b>Place</b> at the top of the park map.</div>` : '';
     $('exp-body').innerHTML = `
         <div class="exp-card">
+            <button class="farm-close" onclick="closeExpedition()" aria-label="Back to the park">✕</button>
             <button class="travel-btn" onclick="openTravel()">🗺️ Travel</button>
             <h2>🧭 Wildlands Trailhead</h2>
             ${levelBadge()}
@@ -160,7 +161,7 @@ function renderPacking() {
                 const chosen = packing.dest === key;
                 return `<button class="exp-dest ${dd.theme || ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseDest('${key}')">
                     <div class="pic">${art(dd.art)}</div>
-                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${locked ? '' : zoneMasteryTag(key)}${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : dd.blurb}${locked ? '' : rosterLine(key) + legendNote(key)}</div>
+                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${locked ? '' : zoneMasteryTag(key)}${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : chosen ? dd.blurb : ''}${locked ? '' : rosterLine(key) + legendNote(key)}</div>
                 </button>`;
             }).join('')}
             ${waiting}
@@ -178,9 +179,8 @@ function renderPacking() {
             </div>
             ${companionPicker()}
             ${warnings.map(w => `<div class="exp-warn">${w}</div>`).join('')}
-            <button class="big-btn" ${state.money < cost ? 'disabled' : ''} onclick="setOff()">🧭 Set off · ${cost ? '$' + cost : 'Free'}</button>
-            <button class="big-btn secondary" onclick="closeExpedition()">Back to the park</button>
             <div class="exp-note">The park pauses while you're away.${devFreeTrips ? ' <b>DEV: free trips on.</b>' : ''}</div>
+            <div class="set-off-bar"><button class="big-btn" ${state.money < cost ? 'disabled' : ''} onclick="setOff()">${D.icon} Set off for ${D.name} · ${cost ? '$' + cost : 'Free'}</button></div>
         </div>`;
 }
 

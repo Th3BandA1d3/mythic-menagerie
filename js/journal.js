@@ -46,15 +46,9 @@ function noteLink(key, day = state.day, quiet = false) {
 
 /* A link pop-up: a little card that slides in when one part of the game
    helps another for the first time (farm -> park, park -> Wildlands...). */
-let linkPopTimer = null;
 function showLinkPop(link) {
-    const el = $('link-pop');
-    if (!el) { logMessage(`🔗 ${link.title}!`); return; }
-    el.innerHTML = `<div class="lp-icons">${link.from}<i>➜</i>${link.to}</div>
-        <div><b>🔗 ${link.title}!</b><small>${link.text} It's on the Loop page of your 📖 Journal.</small></div>`;
-    el.classList.add('show');
-    clearTimeout(linkPopTimer);
-    linkPopTimer = setTimeout(() => el.classList.remove('show'), 5000);
+    queuePop(`<div class="lp-icons">${link.from}<i>➜</i>${link.to}</div>
+        <div><b>🔗 ${link.title}!</b><small>${link.text} It's on the Loop page of your 📖 Journal.</small></div>`);
 }
 
 // Look at the park and write down anything new. Runs on every save.
@@ -123,7 +117,7 @@ function journalEntry(def) {
     const needs = st === 'friend'
         ? `<div class="j-needs">
                 <span>📏 Pen ${def.minPen}+ squares</span>
-                <span>${(HABITATS[def.habitat] || HABITATS.any).icon} ${def.habitat === 'any' ? 'Any ground' : HABITATS[def.habitat].name}</span>
+                <span>${(HABITATS[def.habitat] || HABITATS.any).icon} ${def.habitat === 'any' ? 'Any ground' : HABITATS[def.habitat].name[0].toUpperCase() + HABITATS[def.habitat].name.slice(1)}</span>
                 <span>${FOODS[def.diet || 'fruit'].icon} Eats ${def.diet || 'fruit'}</span>
                 <span>💝 Loves ${baitName(def.favoriteBait)}</span>
            </div>`

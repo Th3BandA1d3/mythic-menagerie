@@ -51,9 +51,7 @@ function renderMainMenu() {
 }
 
 function updateMenuSound() {
-    $('menu-sound').textContent = state.soundEnabled ? '🔊 Sound: On' : '🔇 Sound: Off';
-    updateMenuArtStyle();
-    updateMenuFollow();
+    renderSettings();          // sound, art style and camera switches (js/menus.js)
 }
 
 function menuContinue() {
@@ -392,13 +390,15 @@ function applySpeedUI() {
 
 function toggleSound() {
     state.soundEnabled = !state.soundEnabled;
-    $('btn-sound').innerHTML = uiIcon(state.soundEnabled ? 'sound' : 'mute');
     updateMenuSound();
 }
 
 function toggleHelpModal(show) {
     $('help-modal').classList.toggle('show', show);
-    if (show) renderHelpCreatures();
+    if (show) {
+        renderHelpCreatures();
+        $('help-modal').querySelector('.card').scrollTop = 0;
+    }
     if (!show) {
         try { localStorage.setItem('mm-seen-help', '1'); } catch (e) {}
     }
@@ -634,7 +634,7 @@ const FERN_STEPS = [
     },
     {
         id: 'finish', chapter: 'care', screen: 'park', target: '#hud .hud-buttons button:last-child',
-        say: "That's the tour! Tap ❓ for help any time, and you can replay my tour from there too. Now go make this the most magical park around. I'll be cheering you on! 🌿",
+        say: "That's the tour! Tap the <b>☰ menu</b> any time for your goals, settings and <b>❓ Help</b>. You can replay my tour from Help too. Now go make this the most magical park around. I'll be cheering you on! 🌿",
         next: 'Thanks, Fern!'
     }
 ];
@@ -850,6 +850,9 @@ function fernTargetEl(step) {
     return el;
 }
 
+let fernSpace = 0;              // how far Fern's card pushes the Wildlands screens down
+// The height of the notch / clock area at the top of the phone (0 on a computer)
+function safeTop() { return parseFloat(getComputedStyle($('hud')).getPropertyValue('scroll-margin-top')) || 0; }
 function fernPlace() {
     const card = $('tour-card'), ring = $('tour-ring'), mini = $('tour-mini');
     const step = fernStepId && !fernCheering ? FERN_STEPS.find(s => s.id === fernStepId) : null;
@@ -876,8 +879,19 @@ function fernPlace() {
     const area = inPark ? viewportRect() : { top: 0, bottom: window.innerHeight };
     const h = card.offsetHeight || 140;
     let top = area.bottom - h - 8;
+    let space = 0;
     if (rect && rect.bottom > top - 6 && rect.top < area.bottom) {
-        top = inPark ? area.top + 8 : 8 + (parseFloat(getComputedStyle($('expedition')).paddingTop) || 0);
+        if (inPark) top = area.top + 8;
+        else if (['desert', 'desert-home'].includes(fernScreen())) top = 8 + (parseFloat(getComputedStyle($('expedition')).paddingTop) || 0);
+        else {
+            // On the packing and meeting screens, slide the page down so she doesn't cover its top
+            top = 8 + safeTop();
+            if (step) space = h + 8;
+        }
+    }
+    if (space !== fernSpace) {
+        fernSpace = space;
+        $('expedition').style.setProperty('--fern-space', `${space}px`);
     }
     card.style.top = `${Math.round(top)}px`;
     mini.style.top = `${Math.round(inPark ? area.top + 48 : 10)}px`;
@@ -1093,6 +1107,12 @@ function animalAlert(c) {
 }
 
 let animalsOpen = false;
+let needyOnly = false;          // is the "needs help" filter on?
+function toggleNeedyFilter() {
+    needyOnly = !needyOnly;
+    renderAnimalsMenu();
+    $('animals-list').scrollTop = 0;
+}
 function openAnimalsMenu() {
     animalsOpen = true;
     renderAnimalsMenu();
@@ -1107,20 +1127,27 @@ function closeAnimalsMenu() {
 
 function renderAnimalsMenu() {
     $('journal-progress').textContent = journalProgressText();
-    $('animals-levels').innerHTML = levelBadge();
+    $('animals-levels').innerHTML = levelBadge(false);
     const list = animalOrder().map(id => state.creatures.find(c => c.id === id));
     const hatched = list.filter(c => !(c.hatchIn > 0));
     const appeal = hatched.reduce((n, c) => n + creatureAppeal(c), 0);
     const upkeep = list.reduce((n, c) => n + upkeepOf(c), 0);
     const needy = list.filter(c => animalAlert(c) && !(c.hatchIn > 0)).length;
     $('animals-summary').innerHTML = list.length
-        ? `${list.length} animal${list.length === 1 ? '' : 's'} · ⭐ ${appeal} appeal · $${upkeep.toLocaleString()}/day upkeep${needy ? ` · <b style="color:#c2410c">${needy} need${needy === 1 ? 's' : ''} help</b>` : ''}`
+        ? `${list.length} animal${list.length === 1 ? '' : 's'} · ⭐ ${appeal} appeal · $${upkeep.toLocaleString()}/day upkeep`
         : '';
+    // "🚨 5 need help": tap it to see only those (tap again for everyone)
+    if (!needy) needyOnly = false;
+    const nb = $('animals-needy');
+    nb.style.display = needy ? '' : 'none';
+    nb.classList.toggle('on', needyOnly);
+    nb.innerHTML = needyOnly ? `Showing ${needy} that need${needy === 1 ? 's' : ''} help<small>Show all</small>` : `🚨 ${needy} need${needy === 1 ? 's' : ''} help<small>Show only ${needy === 1 ? 'it' : 'them'}</small>`;
     if (!list.length) {
         $('animals-list').innerHTML = `<div class="animals-empty">No animals yet! Tap the 🧭 Wildlands Trailhead to head out and befriend one.</div>`;
         return;
     }
-    $('animals-list').innerHTML = list.map(c => {
+    const shown = needyOnly ? list.filter(c => animalAlert(c) && !(c.hatchIn > 0)) : list;
+    $('animals-list').innerHTML = shown.map(c => {
         const def = CREATURES.find(d => d.name === c.name);
         const isEgg = c.hatchIn > 0;
         const comfort = isEgg ? null : overallComfort(c);

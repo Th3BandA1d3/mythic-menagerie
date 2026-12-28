@@ -20,14 +20,14 @@ Open `index.html` in any modern browser. You don't need to install anything.
 
 - **Guests** buy a 🎟️ ticket at the gate, stroll your paths, and react to what they see. The face in the top bar shows their average mood. Happy guests tip more, buy 🎁 souvenirs, and raise your ⭐ rating.
 - **Restrooms ($150)** must sit right next to a path. Every visit makes them a little dirtier (watch the meter). Tap one to clean it, or tap **🤖 Robots** at the bottom of the screen and set a robot to **🧽 Clean**. Each robot has its own name and job.
-- **Saving** is automatic (every 20 seconds and whenever you leave). Tap 💾 to save now or start a new park. Saves live in your browser on this device.
+- **Saving** is automatic (every 20 seconds and whenever you leave). Tap **☰** to save now or start a new park. The same menu has your goals, journal, help and settings. Saves live in your browser on this device.
 
 ## Growing your park
 
 - **Fern, the head ranger,** gives every new park a guided tour: building a path, a fenced pen with a gate and a trough, the desert expedition, letting your jackalope out, and looking after it. She highlights each button and draws glowing squares where to build. Tap **–** to tuck her away, **End tour** to stop, or replay the tour any time from **❓ Help** or the main menu. Parks saved before Fern arrived don't get the tour automatically.
 - A new park starts with **$1,500**, no creatures and no guests. Guests start coming once they can see a creature from a path (the gate shows **Opening soon** until then).
 - Your first creature comes from an **expedition**. Tap the 🏕️ **Explorer's Tent** next to the gate, pack water and carrots, and explore the **Whispering Dunes**: follow paw tracks to the right burrow, then win the jackalope's 💛 trust before its 💨 nerve runs out. Wild creatures get +25% appeal (rare Golden-Antler ones +50%) and you get to name them.
-- Your first catch unlocks **Gnomes** and **Jackalopes** in the shop. Other creatures **unlock** as your ⭐ rating and total guests grow (tap a locked 🔒 creature to see what it needs, or check **Goals** in the 💾 menu).
+- Your first catch unlocks **Gnomes** and **Jackalopes** in the shop. Other creatures **unlock** as your ⭐ rating and total guests grow (tap a locked 🔒 creature to see what it needs, or check **Next goals** in the ☰ menu).
 - Every creature needs a **big enough pen** (Gnome 4 squares ... Dragon 20). A cramped creature shows 😣 and guests won't be impressed.
 - Reach **⭐ 3.5 and $20,000** and the map grows into new land: ❄️ **Frostpeak** (Yetis), 🔥 **Cinder Flats** (Imps) and 🌾 **Wild Meadow** (Centaurs need a 20-square pen).
 
