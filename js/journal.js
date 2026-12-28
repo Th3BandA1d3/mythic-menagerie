@@ -135,12 +135,21 @@ function journalEntry(def) {
 function renderCreaturePages() {
     const seen = CREATURES.filter(d => journalStatus(d.name) !== 'unknown').length;
     let html = `<div class="cc-sub">${journalProgressText()} · ${seen} seen · more creatures are waiting to be discovered</div>`;
+    // One button per home, so you can jump down the list instead of scrolling
+    const homes = Object.entries(BIOMES).filter(([key]) => CREATURES.some(d => d.biome === key));
+    html += `<div class="j-jump">${homes.map(([key, b]) => `<button onclick="jumpToBiome('${key}')" aria-label="${b.name}" title="${b.name}">${b.icon}</button>`).join('')}</div>`;
     Object.entries(BIOMES).forEach(([key, b]) => {
         const list = CREATURES.filter(d => d.biome === key);
         if (!list.length) return;
-        html += `<div class="j-biome">${b.icon} ${b.name}</div>` + list.map(journalEntry).join('');
+        html += `<div class="j-biome" id="jb-${key}">${b.icon} ${b.name}</div>` + list.map(journalEntry).join('');
     });
     return html;
+}
+
+// Scrolls only the journal's own list (scrollIntoView() would move the whole page on iPhones)
+function jumpToBiome(key) {
+    const body = $('journal-body'), row = body.querySelector('.j-jump');
+    body.scrollTop += $(`jb-${key}`).getBoundingClientRect().top - row.getBoundingClientRect().bottom;
 }
 
 function renderLoopPage() {

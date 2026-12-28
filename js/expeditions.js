@@ -180,7 +180,7 @@ function renderPacking() {
             ${companionPicker()}
             ${warnings.map(w => `<div class="exp-warn">${w}</div>`).join('')}
             <div class="exp-note">The park pauses while you're away.${devFreeTrips ? ' <b>DEV: free trips on.</b>' : ''}</div>
-            <div class="set-off-bar"><button class="big-btn" ${state.money < cost ? 'disabled' : ''} onclick="setOff()">${D.icon} Set off for ${D.name} · ${cost ? '$' + cost : 'Free'}</button></div>
+            <div class="set-off-bar"><button class="big-btn" ${state.money < cost ? 'disabled' : ''} onclick="setOff()">${D.icon} Set off · ${cost ? '$' + cost : 'Free'}</button></div>
         </div>`;
 }
 
@@ -236,7 +236,7 @@ function nextRankPrize() {
     const next = explorerRank() + 1;
     const prizes = [];
     Object.values(DESTINATIONS).filter(dd => dd.rank === next).forEach(dd => prizes.push(`${dd.icon} ${dd.name}`));
-    Object.entries(WILD_SPECIES).filter(([, w]) => w.rank === next).forEach(([s]) => prizes.push(`${CREATURES.find(c => c.name === s).emoji} ${s}s`));
+    Object.entries(WILD_SPECIES).filter(([, w]) => w.rank === next).forEach(([s]) => prizes.push(`${CREATURES.find(c => c.name === s).emoji} ${plural(s)}`));
     const seeds = seedsAtRank(next);
     if (seeds.length) prizes.push(`🌱 seeds: ${seedNames(seeds)}`);
     if (HIVE.explorerRank === next) prizes.push('🐝 beekeeping');
@@ -547,8 +547,8 @@ function finishTrip(how) {
         const have = catchesOf(d.caught.species);
         const parts = [];
         if (firstCatch) parts.push('🔓 Your first catch! <b>Gnomes</b> can now be bought in the shop.');
-        if (shopUnlocked) parts.push(`🔓 That's ${need} ${d.caught.species}s caught! You can now buy them in the shop too (wild ones are still free, and guests like them more).`);
-        else if (have < need) parts.push(`🧭 ${d.caught.species}s caught: <b>${have}/${need}</b>. Catch ${need - have} more to buy them in the shop.`);
+        if (shopUnlocked) parts.push(`🔓 That's ${need} ${plural(d.caught.species)} caught! You can now buy them in the shop too (wild ones are still free, and guests like them more).`);
+        else if (have < need) parts.push(`🧭 ${plural(d.caught.species)} caught: <b>${have}/${need}</b>. Catch ${need - have} more to buy them in the shop.`);
         if (parts.length) unlockNote = `<div class="exp-warn">${parts.join('<br>')}</div>`;
     }
     let rankNote = rankUp && Object.values(DESTINATIONS).some(dd => dd.rank === explorerRank())
