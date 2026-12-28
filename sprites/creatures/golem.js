@@ -122,7 +122,7 @@ function makeGolem(st) {
                 { id: 'body', pivot: [32, 53], svg: torsoF, over: crack('M19.6 40 L22.6 42 L21.6 45 M44.6 38 L42 40.6') },
                 { id: 'shardsUp', parent: 'body', behind: true, pivot: [32, 30], svg: cluster(shoulders) },
                 { id: 'shards', parent: 'body', pivot: [32, 42], svg: cluster(backCluster) }, lit('litBody', 'body', backCluster),
-                { id: 'mossy', parent: 'body', pivot: [32, 50], svg: moss('M21.6 48 C24.6 45.6 28 47.6 31 46.4 C34.6 45.2 39 46.6 42.6 48 C43 50.6 42 53.6 40 53 C38 52.6 37 55 34.6 53.6 C32 52.6 30.6 55.4 28 53.6 C25.6 52.4 23 54.4 22 52 Z') },
+                ...(st.real ? [{ id: 'mossy', parent: 'body', pivot: [32, 50], svg: moss('M21.6 48 C24.6 45.6 28 47.6 31 46.4 C34.6 45.2 39 46.6 42.6 48 C43 50.6 42 53.6 40 53 C38 52.6 37 55 34.6 53.6 C32 52.6 30.6 55.4 28 53.6 C25.6 52.4 23 54.4 22 52 Z') }] : []),   // only the realistic golem has moss on its back
                 arm('armL', 14.6, 33, -1.6, st.rock), arm('armR', 49.4, 33, 1.6, st.rock),
             ],
         },
