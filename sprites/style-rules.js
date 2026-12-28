@@ -26,7 +26,7 @@ const CREATURE_SIZE = {
     jackalope: 0.7, cinderbeetle: 0.7, frostling: 0.7, imp: 0.7, miragefox: 0.7,
     dryad: 1.0, selkie: 1.0, puca: 1.0, phoenix: 1.0, moonmoth: 1.0, barghest: 1.0,
     unicorn: 1.5, yeti: 1.5, centaur: 1.5,
-    snowlion: 1.5, griffin: 1.5, kelpie: 1.5, sphinx: 1.5,
+    snowlion: 1.5, griffin: 1.5, kelpie: 1.5, sphinx: 1.5, golem: 1.5, pegasus: 1.5,
     dragon: 2.4, kraken: 2.4,
 };
 const AGE_SCALE = { baby: 0.3, child: 0.5, teen: 0.75, adult: 1.0 };
