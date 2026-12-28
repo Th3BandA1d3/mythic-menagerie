@@ -33,6 +33,8 @@ Open `index.html` in any modern browser. You don't need to install anything.
 
 - **30 creatures** live in the Wildlands. Each zone has its own, and rarer ones (Moonmoth, Sphinx, Griffin, Snow Lion, Phoenix, Pegasus...) appear as your Explorer rank grows. Befriend 3 of a kind and the shop sells it too.
 
+- **📌 Fern's request board:** every morning three people in the valley ask for something small, one each for the park, the farm and the Wildlands. Rewards are quick-growing seeds, free decorations, or a clue that leads you to a creature you haven't befriended. Skipping one costs nothing. To add a request, add one entry to `REQUESTS` in `js/requests.js`.
+
 ## Running a real park
 
 - **Eggs:** new creatures arrive as 🥚 eggs and hatch after a short wait (8 seconds for a Gnome, up to 50 for a Centaur).

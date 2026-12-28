@@ -367,6 +367,7 @@ function endPuzzle(g, won, say) {
             const first = !puzzleSolves(d.D.species);
             cluesFor(d.D.species).solved = puzzleSolves(d.D.species) + 1;
             e.solved = true;
+            noteRequest('puzzle');      // 📌
             e.trust += PUZZLE_RULES.trust; e.nerve += PUZZLE_RULES.nerve;
             e.msg = `🧩 ${g.P.win}. <b>+${PUZZLE_RULES.trust} trust</b>${first ? ' <i>📖 Its puzzle is in your journal now!</i>' : ''}`;
         } else {

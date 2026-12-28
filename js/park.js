@@ -54,7 +54,7 @@ function setTool(tool) {
     const creature = CREATURES.find(c => c.name === tool);
     const info = creature
         ? { icon: art(creature.art), name: creature.name, cost: creature.cost }
-        : { icon: art(TOOLS[tool].art), name: TOOLS[tool].name, cost: TOOLS[tool].cost };
+        : { icon: art(TOOLS[tool].art), name: TOOLS[tool].name, cost: costOfTool(tool) };
     let how = PAINT_TOOLS.includes(tool) ? 'drag to paint' : tool === 'pengate' ? 'tap a fence so robots can get in' : 'tap to place';
     if (tool === 'food') how = 'for plant-eaters · tap a trough to refill';
     if (tool === 'meat') how = 'for Yeti, Imp & Dragon · tap a trough to refill';
@@ -63,7 +63,7 @@ function setTool(tool) {
         how = `pen ${creature.minPen}+ squares${creature.habitat === 'any' ? '' : ` of ${hab.icon} ${hab.name}`}`;
         if (creature.diet === 'meat') how += ' · eats 🍖 meat';
     }
-    const price = tool === 'clear' ? '50% refund' : `$${info.cost.toLocaleString()}`;
+    const price = tool === 'clear' ? '50% refund' : giftsLeft(tool) ? `🎁 ${giftsLeft(tool)} free` : `$${info.cost.toLocaleString()}`;
     $('tool-hint').innerHTML = `${info.icon} ${info.name} · ${price} <em>· ${how}</em>`;
     $('ghost').innerHTML = `<span>${info.icon}</span>`;
 }
@@ -98,7 +98,7 @@ function buildingName(type) {
 
 function costOfTool(tool) {
     const creature = CREATURES.find(c => c.name === tool);
-    return creature ? creature.cost : (TOOLS[tool]?.cost || 0);
+    return creature ? creature.cost : giftsLeft(tool) ? 0 : (TOOLS[tool]?.cost || 0);      // 🎁 a free one from Fern's board
 }
 
 /* opts.dragging is true while a finger is sliding across the map.
@@ -297,7 +297,7 @@ function handleTileInteract(x, y, opts = {}) {
 
     // INFRASTRUCTURE PLACEMENT (Fence, Path, Food, Restroom)
     if (TOOLS[tool]) {
-        const cost = TOOLS[tool].cost;
+        const cost = costOfTool(tool);
         if (tile.type === tool) return;
 
         /* PROTECTION: in normal Build mode you can only build on empty ground
@@ -349,7 +349,7 @@ function handleTileInteract(x, y, opts = {}) {
         tile.incubating = null;
 
         const net = cost - refund;
-        const label = !occupied ? `-$${cost}` : net > 0 ? `🔁 -$${net}` : net < 0 ? `🔁 +$${-net}` : '🔁 Swapped';
+        const label = !occupied ? (cost || !giftsLeft(tool) ? `-$${cost}` : '🎁 Free!') : net > 0 ? `🔁 -$${net}` : net < 0 ? `🔁 +$${-net}` : '🔁 Swapped';
         spawnFloatingText(x, y, label, net < 0 ? '#10b981' : '#ef4444');
         playSound('build');
         renderAround(x, y);
@@ -365,6 +365,8 @@ function handleTileInteract(x, y, opts = {}) {
         if (tool === 'pengate') logMessage('🚪 Gate built! Robots can now walk in and out of this pen. Creatures stay inside.');
         if (DRESSING_TYPES.includes(tool) && !dragging) logMessage(dressingMessage(tool, x, y));
         if (tool === 'thunderjaw') builtThunderjaw();
+        useGift(tool);          // 📌 a free one from Fern's board gets used up
+        if (tool === 'flowers' && decorNearPath(x, y)) noteRequest('decorate');
         if (SHOPS[tool] && !dragging) {
             const nextToPath = getNeighbors(x, y).some(n => state.grid[n.y][n.x].type === 'path');
             logMessage(!nextToPath ? `${TOOLS[tool].icon} Built! Guests only shop at a ${TOOLS[tool].name.toLowerCase()} right next to a path.`
@@ -540,7 +542,7 @@ function requirementText(def, withProgress = false) {
     const r = def.unlock || {};
     if (r.caught) return `catching ${r.count || 1} wild ${plural(r.caught, r.count || 1)} (🧭 Wildlands Trailhead)` + (withProgress ? ` (${Math.min(catchesOf(r.caught), r.count || 1)}/${r.count || 1} so far)` : '');
     if (r.firstCatch) return 'your first creature from the Wildlands (🧭 Trailhead)';
-    if (r.quest) { const L = STORY.find(l => l.key === r.quest); return `finishing Fern's lesson "${L ? L.title : r.quest}" (📜)`; }
+    if (r.quest) { const L = STORY.find(l => l.key === r.quest); return `finishing Fern's lesson "${L ? L.title : r.quest}" (📌)`; }
     const parts = [];
     if (r.area) parts.push(`${AREAS[r.area].icon} owning ${AREAS[r.area].name}`);
     if (r.stars) parts.push(`⭐ ${r.stars.toFixed(1)}`);
@@ -619,6 +621,8 @@ function renderGoals() {
     const rows = [];
     const lesson = storyGoalRow();      // 📜 Fern's current lesson comes first
     if (lesson) rows.push(lesson);
+    const requests = requestGoalRow();  // 📌 then today's requests
+    if (requests) rows.push(requests);
     AREA_ORDER.forEach(key => {
         const a = AREAS[key];
         const st = state.areas[key];
@@ -1963,6 +1967,7 @@ function lookAtCreatures(guest) {
             const tip = Math.max(ECONOMY.tipMin, Math.round(creatureAppeal(c) * ECONOMY.tipRate * workerMultiplier * moodMultiplier * tipPerks()));
             earnMoney(tip);
             noteAreaTip(c);          // 🏅 park area mastery
+            noteSeen(guest, c);      // 📌 a request might be waiting for this
             spawnFloatingText(guest.x, guest.y, `😍 +$${tip}`, '#eab308');
             if (grantWish(guest, c, tip)) {
                 // the wish already wrote its own message
@@ -2062,6 +2067,7 @@ function finishVisit(guest, index) {
     if (state.recentMoods.length > 30) state.recentMoods.shift();
 
     if (guest.mood >= 80) {
+        noteRequest('delight');      // 📌
         // Delighted guests buy a souvenir on the way out
         const souvenir = Math.round(5 + state.rating * 3);
         earnMoney(souvenir);

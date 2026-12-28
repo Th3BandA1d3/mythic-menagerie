@@ -135,6 +135,7 @@ let state = {
     events: { criticDay: null, reviews: [], buzzUntil: 0 },   // 📰 park events (see js/events.js)
     finds: { bones: 0, skeleton: false, starbloom: false, orb: 0, title: 0 },   // ✨ hidden finds (see js/finds.js)
     story: { at: 0, done: {}, sent: [], unread: true },   // 📜 Fern's lessons (see js/story.js)
+    requests: null,    // 📌 Fern's request board (made by board() in js/requests.js)
     tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
     unlockLog: {},     // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
     journal: { seen: {}, friends: {}, loop: {}, study: {}, clues: {} },  // the field journal (see js/journal.js)
@@ -262,6 +263,7 @@ function init() {
     // Try to load a saved park. If there isn't one, set up a fresh starter park.
     const loaded = loadGame();
     refreshFindTools();          // the Thunderjaw button unlocks once all 6 bones are home
+    updateGiftTags();            // 🎁 free decorations saved from the request board
     updateStoryButton();         // 📜 Fern's lessons (hidden during the tour)
     if (!loaded) {
         // Starter gate & a short path so the player sees how guests enter
@@ -527,6 +529,7 @@ function simulationStep() {
     updateRobotStatuses();
     checkCreatureUnlocks();
     tickStory();
+    tickRequests();        // 📌 new requests each morning (js/requests.js)
     checkLandGoal();
     calculateParkRating();
     updateUI();
@@ -597,6 +600,7 @@ function advanceDay() {
     festivalNewDay();      // the last day of a season is a festival (js/seasons.js)
     farmNewDay();          // a few weeds sprout on the farmyard
     eventsNewDay();        // a heads-up when the critic is coming
+    tickRequests();        // 📌 Fern pins up three new requests
     tryBreeding();
     updateUI();
     saveGame(false);
@@ -1160,6 +1164,7 @@ function saveGame(manual = false) {
         events: state.events,
         finds: state.finds,
         story: state.story,
+        requests: state.requests || undefined,
         parkOpen: state.parkOpen,
         keeper: keeperSaveData(),
         caughtSpecies: [...state.caughtSpecies],
@@ -1438,6 +1443,7 @@ function loadGame() {
     state.events = data.events && typeof data.events === 'object' ? { ...newEvents(), ...data.events } : newEvents();
     state.finds = data.finds && typeof data.finds === 'object' ? { ...newFinds(), ...data.finds } : newFinds();
     state.story = data.story && typeof data.story === 'object' ? { ...newStory(), ...data.story } : newStory();
+    state.requests = loadBoard(data.requests);
     state.starId = data.starId || null;
     state.mastery = data.mastery && typeof data.mastery === 'object' ? { ...newMastery(), ...data.mastery } : newMastery();
     state.luck = { golden: 0, bone: 0, ...(data.luck || {}) };

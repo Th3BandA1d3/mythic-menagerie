@@ -2966,3 +2966,45 @@ body:has(#puzzle) #tour-card { visibility: hidden; }      /* Fern keeps quiet wh
 /* So a short line of text never makes a card narrower (and it stays centered on a computer) */
 #exp-body:has(> .exp-card) { width: 100%; }
 #exp-body > .exp-card { margin-left: auto; margin-right: auto; }
+
+/* ----- 📌 Fern's request board (js/requests.js) ----- */
+.fern-tabs { grid-template-columns: 1fr 1fr; }
+.fern-tabs button { position: relative; }
+.fern-tabs button.dot::after { content: ''; position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #e5484d; }
+.rq-top { margin: 6px 2px 8px; font-size: 13px; color: var(--muted); }
+/* A cork board: a brown background with tiny speckles made from two dotted gradients */
+.rq-board {
+    display: grid; gap: 16px; padding: 18px 12px 14px; border-radius: 14px; border: 5px solid #8a5a34;
+    background: radial-gradient(circle, rgba(90,50,20,.22) 1px, transparent 1.5px) 0 0/9px 9px,
+                radial-gradient(circle, rgba(255,235,200,.3) 1px, transparent 1.5px) 4px 5px/11px 11px, #cf9f6a;
+    box-shadow: inset 0 2px 8px rgba(60, 30, 10, .4);
+}
+.rq-note { position: relative; padding: 14px 12px 10px; border-radius: 4px; background: #fffbea; color: var(--ink); text-align: left; box-shadow: 0 4px 7px rgba(60, 30, 10, .35); }
+.rq-note.n0 { transform: rotate(-.7deg); }
+.rq-note.n1 { transform: rotate(.6deg); background: #eef8ea; }
+.rq-note.n2 { transform: rotate(-.4deg); background: #eaf3fb; }
+.rq-note::before {      /* the pin */
+    content: ''; position: absolute; top: -7px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffb3ab, #e5484d 45%, #a82a2f); box-shadow: 0 3px 3px rgba(0,0,0,.35);
+}
+.rq-head { display: flex; align-items: center; gap: 8px; }
+.rq-face { flex: none; font-size: 28px; line-height: 1; }
+.rq-head b { display: block; font-family: var(--font-fun); font-size: 16px; line-height: 1.15; }
+.rq-head small { font-size: 12px; color: #6a6455; font-weight: 600; }
+.rq-note p { margin: 6px 0; font-size: 14px; font-style: italic; color: #5a4a30; }
+.rq-task { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.rq-task b { color: #1e6b3a; white-space: nowrap; }
+.rq-bar { display: block; height: 7px; margin-top: 5px; border-radius: 4px; background: rgba(60, 40, 20, .14); overflow: hidden; }
+.rq-bar b { display: block; height: 100%; border-radius: 4px; background: #2f8a57; }
+.rq-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.rq-gift { font-size: 13px; font-weight: 700; color: #6e4a1a; }
+.rq-btn { flex: none; min-height: 44px; padding: 0 14px; border: 2px solid #b8aa86; border-radius: 12px; background: #fff; color: var(--ink); font: 700 14px/1 var(--font-body); }
+.rq-btn.collect { border-color: #2f8a57; background: #2f8a57; color: #fff; }
+.rq-btn:active { transform: translateY(1px); }
+.rq-done { flex: none; font-size: 14px; font-weight: 700; color: #1e6b3a; }
+.rq-note.paid { opacity: .75; }
+.rq-item { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 2px solid var(--parchment-edge); text-align: left; font-size: 14px; color: var(--ink); }
+.rq-item > span { font-size: 24px; }
+.rq-item small { display: block; font-size: 12px; color: var(--muted); }
+.rq-total { margin: 10px 0 2px; text-align: center; font-size: 13px; color: var(--muted); }
+.tool.gifted .price { color: #a8530a; white-space: nowrap; }

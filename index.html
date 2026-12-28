@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.32.0">
+    <link rel="stylesheet" href="css/style.css?v=2.33.0">
 </head>
 <body>
 
@@ -1551,7 +1551,7 @@
             <button class="round-btn" onclick="fitView()" title="Show whole park">⤢</button>
             <button class="round-btn" id="btn-view" onclick="toggleViewOverlay()" title="Guest view: what guests can see from the paths">👁️</button>
             <button class="round-btn" id="btn-travel" onclick="openTravel()" title="Travel map: Park, Homestead, Wildlands">🗺️</button>
-            <button class="round-btn" id="btn-story" onclick="openStory()" title="Fern's lessons" style="display:none">📜</button>
+            <button class="round-btn" id="btn-story" onclick="openStory()" title="Fern's board: requests and lessons" aria-label="Fern's board" style="display:none">📌</button>
         </div>
     </main>
 
@@ -1664,7 +1664,8 @@
                 <summary>📖 Journal, lessons and mastery</summary>
                 <ul>
                 <li><span class="e">📖</span><div>The <b>📖 Field journal</b> (in the ☰ and 🐾 menus) keeps a page for every creature you've seen or befriended, with what it needs and Fern's notes. Its <b>🔗 Loop</b> page lights up each way your park, farm and exploring help each other.</div></li>
-                <li><span class="e">📜</span><div><b>📜 Fern's lessons</b> (the scroll button on the map): your old teacher sends you one lesson at a time. Finish its tasks for a reward and a letter with a little more of her story.</div></li>
+                <li><span class="e">📌</span><div><b>📌 Fern's request board</b> (the pin button on the map): three small requests every morning. Do the ones you like and collect quick seeds, free decorations or a clue to a rare creature. Skipping one costs nothing.</div></li>
+                <li><span class="e">📜</span><div><b>📜 Fern's lessons</b> (tap 📌 on the map, then 📜 Lessons): your old teacher sends you one lesson at a time. Finish its tasks for a reward and a letter with a little more of her story.</div></li>
                 <li><span class="e">🏅</span><div><b>Mastery</b> (📖 journal, 🏅 page): every Wildlands zone, park area and the farm levels up from 1 to 5. Zones grow with trips, treasure, exploring and befriending; areas with happy creatures and tips; the farm with farm rank. Level 5 always brings a reward, like a zone shortcut, better tickets, or the Greenhouse.</div></li>
                 </ul>
             </details>
@@ -1804,6 +1805,8 @@
             <button onclick="devNight()">🌙 Jump to night</button>
             <button onclick="devCritic()">📰 Critic now</button>
             <button onclick="devFinds()">🦴 Bones + ✨</button>
+            <button onclick="devNewRequests()">📌 New requests</button>
+            <button onclick="devFinishRequests()">📌 Finish requests</button>
             <button onclick="devStoryNext()">📜 Finish lesson</button>
             <button onclick="devLegend('Dragon')">🐉 Dragon ready</button>
             <button onclick="devLegend('Kraken')">🐙 Kraken ready</button>
@@ -1899,7 +1902,7 @@
         <div class="tile-row three">
             <button class="menu-tile" onclick="toggleParkModal(false); openExpedition()"><span class="e">🧭</span>Wildlands</button>
             <button class="menu-tile" onclick="toggleParkModal(false); openJournal()"><span class="e">📖</span>Journal</button>
-            <button class="menu-tile" onclick="toggleParkModal(false); openStory()"><span class="e">📜</span>Lessons</button>
+            <button class="menu-tile" onclick="toggleParkModal(false); openStory()"><span class="e">📌</span>Fern's board</button>
             <button class="menu-tile" onclick="toggleParkModal(false); toggleHelpModal(true)"><span class="e">❓</span>Help</button>
             <button class="menu-tile" onclick="saveGame(true)"><span class="e">💾</span>Save now</button>
             <button class="menu-tile" onclick="openMainMenu()"><span class="e">🏠</span>Main menu</button>
@@ -1950,10 +1953,14 @@
     </div>
 </div>
 
-<!-- ===== Fern's lessons and letters (js/story.js) ===== -->
+<!-- ===== Fern's window: the request board (js/requests.js) and her lessons (js/story.js) ===== -->
 <div id="story-modal" onclick="if (event.target === this) closeStory()">
     <div class="card">
-        <h2>📜 Fern's Lessons</h2>
+        <h2>🌿 Fern's Board</h2>
+        <div class="journal-tabs fern-tabs">
+            <button id="ftab-requests" onclick="showFernTab('requests')">📌 Requests</button>
+            <button id="ftab-lessons" onclick="showFernTab('lessons')">📜 Lessons</button>
+        </div>
         <div id="story-body"></div>
     </div>
 </div>
@@ -1998,67 +2005,68 @@
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
 <!-- Animated sprites: the drawing engine + every creature and person (see sprites/README.md) -->
-<script src="sprites/rigs.js?v=2.32.0"></script>
-<script src="sprites/rigs-real.js?v=2.32.0"></script>
-<script src="sprites/rigs-views.js?v=2.32.0"></script>
-<script src="sprites/creatures/fairy.js?v=2.32.0"></script>
-<script src="sprites/creatures/dryad.js?v=2.32.0"></script>
-<script src="sprites/creatures/frostling.js?v=2.32.0"></script>
-<script src="sprites/creatures/cinderbeetle.js?v=2.32.0"></script>
-<script src="sprites/creatures/mushling.js?v=2.32.0"></script>
-<script src="sprites/creatures/wisp.js?v=2.32.0"></script>
-<script src="sprites/creatures/skink.js?v=2.32.0"></script>
-<script src="sprites/creatures/miragefox.js?v=2.32.0"></script>
-<script src="sprites/creatures/shellsprite.js?v=2.32.0"></script>
-<script src="sprites/creatures/selkie.js?v=2.32.0"></script>
-<script src="sprites/creatures/hob.js?v=2.32.0"></script>
-<script src="sprites/creatures/puca.js?v=2.32.0"></script>
-<script src="sprites/creatures/unicorn.js?v=2.32.0"></script>
-<script src="sprites/creatures/imp.js?v=2.32.0"></script>
-<script src="sprites/creatures/yeti.js?v=2.32.0"></script>
-<script src="sprites/creatures/centaur.js?v=2.32.0"></script>
-<script src="sprites/creatures/dragon.js?v=2.32.0"></script>
-<script src="sprites/creatures/kraken.js?v=2.32.0"></script>
-<script src="sprites/creatures/shared-bodies.js?v=2.32.0"></script>
-<script src="sprites/creatures/snowlion.js?v=2.32.0"></script>
-<script src="sprites/creatures/griffin.js?v=2.32.0"></script>
-<script src="sprites/creatures/kelpie.js?v=2.32.0"></script>
-<script src="sprites/creatures/kappa.js?v=2.32.0"></script>
-<script src="sprites/creatures/phoenix.js?v=2.32.0"></script>
-<script src="sprites/creatures/sphinx.js?v=2.32.0"></script>
-<script src="sprites/creatures/moonmoth.js?v=2.32.0"></script>
-<script src="sprites/creatures/barghest.js?v=2.32.0"></script>
-<script src="sprites/creatures/golem.js?v=2.32.0"></script>
-<script src="sprites/creatures/pegasus.js?v=2.32.0"></script>
-<script src="sprites/people/person.js?v=2.32.0"></script>
-<script src="sprites/people/keeper.js?v=2.32.0"></script>
-<script src="sprites/people/fern.js?v=2.32.0"></script>
-<script src="sprites/people/guests.js?v=2.32.0"></script>
-<script src="js/rig-sprites.js?v=2.32.0"></script>
-<script src="js/data.js?v=2.32.0"></script>
+<script src="sprites/rigs.js?v=2.33.0"></script>
+<script src="sprites/rigs-real.js?v=2.33.0"></script>
+<script src="sprites/rigs-views.js?v=2.33.0"></script>
+<script src="sprites/creatures/fairy.js?v=2.33.0"></script>
+<script src="sprites/creatures/dryad.js?v=2.33.0"></script>
+<script src="sprites/creatures/frostling.js?v=2.33.0"></script>
+<script src="sprites/creatures/cinderbeetle.js?v=2.33.0"></script>
+<script src="sprites/creatures/mushling.js?v=2.33.0"></script>
+<script src="sprites/creatures/wisp.js?v=2.33.0"></script>
+<script src="sprites/creatures/skink.js?v=2.33.0"></script>
+<script src="sprites/creatures/miragefox.js?v=2.33.0"></script>
+<script src="sprites/creatures/shellsprite.js?v=2.33.0"></script>
+<script src="sprites/creatures/selkie.js?v=2.33.0"></script>
+<script src="sprites/creatures/hob.js?v=2.33.0"></script>
+<script src="sprites/creatures/puca.js?v=2.33.0"></script>
+<script src="sprites/creatures/unicorn.js?v=2.33.0"></script>
+<script src="sprites/creatures/imp.js?v=2.33.0"></script>
+<script src="sprites/creatures/yeti.js?v=2.33.0"></script>
+<script src="sprites/creatures/centaur.js?v=2.33.0"></script>
+<script src="sprites/creatures/dragon.js?v=2.33.0"></script>
+<script src="sprites/creatures/kraken.js?v=2.33.0"></script>
+<script src="sprites/creatures/shared-bodies.js?v=2.33.0"></script>
+<script src="sprites/creatures/snowlion.js?v=2.33.0"></script>
+<script src="sprites/creatures/griffin.js?v=2.33.0"></script>
+<script src="sprites/creatures/kelpie.js?v=2.33.0"></script>
+<script src="sprites/creatures/kappa.js?v=2.33.0"></script>
+<script src="sprites/creatures/phoenix.js?v=2.33.0"></script>
+<script src="sprites/creatures/sphinx.js?v=2.33.0"></script>
+<script src="sprites/creatures/moonmoth.js?v=2.33.0"></script>
+<script src="sprites/creatures/barghest.js?v=2.33.0"></script>
+<script src="sprites/creatures/golem.js?v=2.33.0"></script>
+<script src="sprites/creatures/pegasus.js?v=2.33.0"></script>
+<script src="sprites/people/person.js?v=2.33.0"></script>
+<script src="sprites/people/keeper.js?v=2.33.0"></script>
+<script src="sprites/people/fern.js?v=2.33.0"></script>
+<script src="sprites/people/guests.js?v=2.33.0"></script>
+<script src="js/rig-sprites.js?v=2.33.0"></script>
+<script src="js/data.js?v=2.33.0"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.32.0"></script>
-<script src="js/draw.js?v=2.32.0"></script>
-<script src="js/park.js?v=2.32.0"></script>
-<script src="js/events.js?v=2.32.0"></script>
-<script src="js/areas.js?v=2.32.0"></script>
-<script src="js/expeditions.js?v=2.32.0"></script>
-<script src="js/wildlands.js?v=2.32.0"></script>
-<script src="js/homestead.js?v=2.32.0"></script>
-<script src="js/seasons.js?v=2.32.0"></script>
-<script src="js/weather.js?v=2.32.0"></script>
-<script src="js/journal.js?v=2.32.0"></script>
-<script src="js/finds.js?v=2.32.0"></script>
-<script src="js/story.js?v=2.32.0"></script>
-<script src="js/legends.js?v=2.32.0"></script>
-<script src="js/puzzles.js?v=2.32.0"></script>
-<script src="js/bond.js?v=2.32.0"></script>
-<script src="js/mastery.js?v=2.32.0"></script>
-<script src="js/pacing.js?v=2.32.0"></script>
-<script src="js/ui.js?v=2.32.0"></script>
-<script src="js/menus.js?v=2.32.0"></script>
+<script src="js/core.js?v=2.33.0"></script>
+<script src="js/draw.js?v=2.33.0"></script>
+<script src="js/park.js?v=2.33.0"></script>
+<script src="js/events.js?v=2.33.0"></script>
+<script src="js/areas.js?v=2.33.0"></script>
+<script src="js/expeditions.js?v=2.33.0"></script>
+<script src="js/wildlands.js?v=2.33.0"></script>
+<script src="js/homestead.js?v=2.33.0"></script>
+<script src="js/seasons.js?v=2.33.0"></script>
+<script src="js/weather.js?v=2.33.0"></script>
+<script src="js/journal.js?v=2.33.0"></script>
+<script src="js/finds.js?v=2.33.0"></script>
+<script src="js/story.js?v=2.33.0"></script>
+<script src="js/legends.js?v=2.33.0"></script>
+<script src="js/puzzles.js?v=2.33.0"></script>
+<script src="js/requests.js?v=2.33.0"></script>
+<script src="js/bond.js?v=2.33.0"></script>
+<script src="js/mastery.js?v=2.33.0"></script>
+<script src="js/pacing.js?v=2.33.0"></script>
+<script src="js/ui.js?v=2.33.0"></script>
+<script src="js/menus.js?v=2.33.0"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {
