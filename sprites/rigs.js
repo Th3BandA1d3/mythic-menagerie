@@ -204,7 +204,8 @@ function drawFrame(key, poseName, frameIndex, dirName = 'Left') {
     const fxBehind = [], fxFront = [];
     fxMirrored = !!dir.mirror;
     (f.fx || []).forEach(([name, ...args]) => {
-        (name === 'hole' ? fxBehind : fxFront).push(FX[name](...args));
+        (name === 'hole' || FX[name].behind ? fxBehind : fxFront)   // glows and moons go behind the creature
+            .push(FX[name](...args));
     });
     out += fxBehind.join('');
 

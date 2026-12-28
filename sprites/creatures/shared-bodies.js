@@ -3,6 +3,7 @@
    Drawing a new creature from scratch is slow, so the parts that many
    creatures share live here:
      fluffPath()     a cloud shape with bumpy edges: manes, ruffs, fluffy tails
+     shagPath()      a shaggy outline with pointed tufts: ruffs, bushy tails
      featherWing()   a bird wing made of separate feathers (Griffin, Pegasus...)
      makeCat()       a big four-legged cat. Each creature brings its own
                      head, tail, paint and extras (Snow Lion, Griffin, Sphinx).
@@ -25,6 +26,16 @@ function fluffPath(cx, cy, rx, ry, n, turn = 0) {
         const bump = Math.hypot(q[0] - p[0], q[1] - p[1]) * 0.56;      // radius of each bump
         return `A${f(bump)} ${f(bump)} 0 0 1 ${f(q[0])} ${f(q[1])}`;
     }).join(' ') + ' Z';
+}
+
+// A shaggy outline: n pointed tufts around an ellipse. depth = how far the points stick out,
+// lean = how much each point sweeps to one side (like combed fur).
+function shagPath(cx, cy, rx, ry, n, depth = 3, turn = 0, lean = 0.3) {
+    const at = (i, grow) => {
+        const a = (turn + i * 360 / n) * Math.PI / 180;
+        return `${(cx + Math.cos(a) * (rx + grow)).toFixed(1)} ${(cy + Math.sin(a) * (ry + grow)).toFixed(1)}`;
+    };
+    return `M${at(0, 0)} ` + [...Array(n)].map((_, i) => `Q${at(i + 0.3 + lean, depth * 0.35)} ${at(i + 0.5 + lean, depth)} Q${at(i + 0.75 + lean * 0.5, depth * 0.3)} ${at(i + 1, 0)}`).join(' ') + ' Z';
 }
 
 /* One bird wing growing from (x, y), pointing up and to the right.
@@ -106,6 +117,7 @@ const CAT_FACING = {
      head.side / front / back          lists of parts; the first has id 'head'
      tail.side / front / back          one part each, id 'tail'
      wings.side / front / back         optional lists of parts
+     shag.side / front / back          optional outlined tufts added to the body shape
      over.side / front / back          extra markings drawn on the body
      moves.side / front / back         finished move lists */
 function makeCat(st) {
@@ -124,14 +136,14 @@ function makeCat(st) {
         svg: `<path d="M${x - 3.6} ${top + 2} C${x - 3.6} ${top - 2} ${x + 3.6} ${top - 2} ${x + 3.6} ${top + 2} L${x + 3} 57 H${x - 3} Z" fill="${fill}"/>
               <ellipse cx="${x}" cy="57.2" rx="4.4" ry="2.7" fill="${st.pawTone}"/>`, over: toes(x + 0.2, 57.6) });
     const wings = st.wings || { side: [], sideFar: [], front: [], back: [] };
-    const over = st.over || {};
+    const over = st.over || {}, shag = st.shag || {};
     return {
         side: {
             feet: [34, 59], poses: st.moves.side,
             parts: [
                 ...wings.sideFar, st.tail.side,
                 sideFront('legFF', 29.5, 44, st.far), sideBack('legBF', 42, 43, st.far),
-                { id: 'body', pivot: [36, 54], svg: `<path d="M20 40 C21 33 28 32 36 33.4 C46 32 53 35 53 43 C53 50 46 52 38 51 C30 52.6 20 51 20 40 Z" fill="${st.coat}"/>`, over: over.side || '' },
+                { id: 'body', pivot: [36, 54], svg: `<path d="M20 40 C21 33 28 32 36 33.4 C46 32 53 35 53 43 C53 50 46 52 38 51 C30 52.6 20 51 20 40 Z" fill="${st.coat}"/>${shag.side || ''}`, over: over.side || '' },
                 sideBack('legBN', 47, 42, st.coat), sideFront('legFN', 24, 44, st.coat),
                 ...wings.side, ...st.head.side,
             ],
@@ -141,7 +153,7 @@ function makeCat(st) {
             parts: [
                 ...wings.front, st.tail.front,
                 hindFace('backL', 21.6, 49, st.far), hindFace('backR', 42.4, 49, st.far),
-                { id: 'body', pivot: [32, 54], svg: `<path d="M20.6 47 C20.6 37 25 34 32 34 C39 34 43.4 37 43.4 47 C43.4 53 39 54 32 54 C25 54 20.6 53 20.6 47 Z" fill="${st.coat}"/>`, over: over.front || '' },
+                { id: 'body', pivot: [32, 54], svg: `<path d="M20.6 47 C20.6 37 25 34 32 34 C39 34 43.4 37 43.4 47 C43.4 53 39 54 32 54 C25 54 20.6 53 20.6 47 Z" fill="${st.coat}"/>${shag.front || ''}`, over: over.front || '' },
                 faceLeg('legL', 27.2, 45, st.coat), faceLeg('legR', 36.8, 45, st.coat),
                 ...st.head.front,
             ],
@@ -151,7 +163,7 @@ function makeCat(st) {
             parts: [
                 faceLeg('legL', 27, 47, st.far), faceLeg('legR', 37, 47, st.far),
                 ...st.head.back,
-                { id: 'body', pivot: [32, 54], svg: `<path d="M20 47 C20 37 25 33.6 32 33.6 C39 33.6 44 37 44 47 C44 53 39 54.4 32 54.4 C25 54.4 20 53 20 47 Z" fill="${st.coat}"/>`, over: over.back || '' },
+                { id: 'body', pivot: [32, 54], svg: `<path d="M20 47 C20 37 25 33.6 32 33.6 C39 33.6 44 37 44 47 C44 53 39 54.4 32 54.4 C25 54.4 20 53 20 47 Z" fill="${st.coat}"/>${shag.back || ''}`, over: over.back || '' },
                 hindFace('backL', 25, 46, st.coat), hindFace('backR', 39, 46, st.coat),
                 ...wings.back, st.tail.back,
             ],
