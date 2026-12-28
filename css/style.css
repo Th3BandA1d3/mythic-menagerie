@@ -2904,3 +2904,50 @@ button.exp-dest { grid-template-columns: 48px 1fr; padding: 8px 10px; font-size:
 body:has(#link-pop.show) #toast { top: 96px; }
 @media (max-width: 759px) { body:has(#link-pop.show) #toast { top: 58px; } }
 #park-modal .park-summary, .travel-map { margin-top: 18px; }
+
+/* ----- Creature puzzles 🧩 (js/puzzles.js) ----- */
+.enc-actions .puzzle-btn { grid-column: 1 / -1; background: #efe6ff; border-color: #b9a2ea; box-shadow: inset 0 -3px 0 #cdbbf2; }
+.enc-actions .puzzle-btn small { color: #5b4a8a; font-size: 12px; }
+.puzzle { margin-top: 10px; padding: 12px; border-radius: 16px; background: #f6f0ff; border: 2px solid #b9a2ea; text-align: center; transition: background .2s, border-color .2s; }
+.puzzle.won { background: #e6f8ea; border-color: #6cc786; }
+.puzzle.lost { background: #fdeceb; border-color: #e59a96; }
+.pz-how { font: 600 15px/1.3 var(--font-fun); color: var(--ink); }
+.pz-play { margin: 12px 0 8px; min-height: 96px; }
+.pz-say { min-height: 30px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.puzzle button { touch-action: manipulation; font-family: var(--font-fun); }
+.pz-quit { min-height: 36px; margin-top: 4px; padding: 4px 14px; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; }
+.pz-again { padding: 5px 10px; border: 2px solid #b9a2ea; border-radius: 10px; background: #fff; color: var(--ink); font-size: 13px; }
+
+.pz-pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pz-pads button { height: 84px; border-radius: 16px; border: 3px solid var(--pad); background: color-mix(in srgb, var(--pad) 28%, #fff); font-size: 30px; opacity: .75; transition: transform .12s, opacity .12s, background .12s; }
+.pz-pads button.lit { opacity: 1; background: var(--pad); transform: scale(1.1); box-shadow: 0 0 16px var(--pad); }
+
+.pz-row { position: relative; height: 96px; }
+.pz-one { position: absolute; top: 4px; height: 88px; padding: 0; border: 0; background: none; transform: translateX(-50%); transition: left .4s ease-in-out; }
+.pz-pic { position: relative; display: grid; place-items: center; width: 100%; height: 100%; font-size: 46px; line-height: 1; transition: transform .16s; }
+.pz-pic .art { width: 100%; height: 76px; }
+.pz-one.real .pz-pic { transform: scale(1.18); }
+.pz-one.tell-wobble .pz-pic { transform: rotate(16deg) translateY(-5px); }
+.pz-one.tell-rustle .pz-pic { transform: skewX(-9deg) scale(1.06); }
+.pz-one.tell-rustle::after { content: '🍃'; position: absolute; top: 0; right: 0; font-size: 20px; }
+.pz-one.tell-shadow::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 12px; border-radius: 50%; background: rgba(50, 30, 70, .55); }
+.pz-one.tell-goldeyes::after { content: ''; position: absolute; left: 50%; top: -4px; width: 40px; height: 14px; margin-left: -20px; filter: drop-shadow(0 0 5px #ffb800); background: radial-gradient(circle at 7px 7px, #3a2300 0 2px, #ffc21a 3px 6px, transparent 7px), radial-gradient(circle at 33px 7px, #3a2300 0 2px, #ffc21a 3px 6px, transparent 7px); }
+
+.pz-look { display: grid; place-items: center; padding: 6px; border-radius: 12px; font-size: 15px; font-weight: 700; transition: background .15s; }
+.pz-look span { font-size: 34px; line-height: 1.15; }
+.pz-look.safe { background: #d8f3de; color: #1d5b33; }
+.pz-look.watch { background: #ffdcd6; color: #8a2a1f; }
+.pz-dots { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 10px 0; font-size: 18px; }
+.pz-dots i { width: 14px; height: 14px; border-radius: 50%; background: #d9cdee; }
+.pz-dots i.on { background: #7c5cff; }
+.puzzle .pz-step { width: 100%; height: 54px; border: 2px solid #b9a2ea; border-radius: 14px; background: #fff; color: var(--ink); font-size: 18px; font-weight: 600; }
+.puzzle .pz-step:active { transform: translateY(2px); }
+
+.pz-ask { margin-bottom: 10px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.pz-gifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pz-gifts button { min-height: 84px; padding: 6px 4px; border: 2px solid #b9a2ea; border-radius: 14px; background: #fff; color: var(--ink); font-size: 13px; line-height: 1.2; }
+.pz-gifts span { display: block; font-size: 28px; line-height: 1.3; }
+.j-clues span { background: #efe6ff; }
+.j-clues .solved { background: #dff5e4; }
+.j-clues .unknown { background: #f1ece2; color: var(--muted); }
+body:has(#puzzle) #tour-card { visibility: hidden; }      /* Fern keeps quiet while you play */

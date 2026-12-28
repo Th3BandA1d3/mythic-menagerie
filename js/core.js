@@ -137,7 +137,7 @@ let state = {
     story: { at: 0, done: {}, sent: [], unread: true },   // 📜 Fern's lessons (see js/story.js)
     tour: { active: true, done: [], exploreDone: false, tripBase: 0 },  // Fern's guided tour (see FERN'S GUIDED TOUR)
     unlockLog: {},     // the in-game day each thing unlocked: { 'creature:Fairy': 6 } (see UNLOCK LOG)
-    journal: { seen: {}, friends: {}, loop: {}, study: {} },  // the field journal (see js/journal.js)
+    journal: { seen: {}, friends: {}, loop: {}, study: {}, clues: {} },  // the field journal (see js/journal.js)
     baitBag: { carrot: 0, honey: 0 }                // lures the Keeper carries (see BAIT BAG in js/homestead.js)
 };
 
@@ -1431,8 +1431,8 @@ function loadGame() {
        they already have, as day 0, quietly (no pop-ups for old news). */
     const j = data.journal;
     state.journal = j && typeof j === 'object'
-        ? { seen: j.seen || {}, friends: j.friends || {}, loop: j.loop || {}, study: j.study || {} }
-        : { seen: {}, friends: {}, loop: {}, study: {} };
+        ? { seen: j.seen || {}, friends: j.friends || {}, loop: j.loop || {}, study: j.study || {}, clues: j.clues || {} }
+        : { seen: {}, friends: {}, loop: {}, study: {}, clues: {} };
     updateJournal(j ? state.day : 0, true);
     state.baitBag = { carrot: 0, honey: 0, ...(data.baitBag || {}) };
     state.events = data.events && typeof data.events === 'object' ? { ...newEvents(), ...data.events } : newEvents();

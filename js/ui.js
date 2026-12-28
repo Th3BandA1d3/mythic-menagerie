@@ -564,7 +564,7 @@ const FERN_STEPS = [
     },
     {
         id: 'befriend', chapter: 'explore', screen: 'encounter', target: '.enc-actions',
-        say: 'There it is! Fill its 💛 <b>Trust</b> before its 💨 <b>Nerve</b> runs out. 🥕 Carrots work best, 🤫 sitting still calms it, and 🎵 humming is a gamble. Watch its mood, then <b>Reach out</b> once trust is high.'
+        say: 'There it is! Fill its 💛 <b>Trust</b> before its 💨 <b>Nerve</b> runs out. Start with its 🧩 <b>puzzle</b>. Then mix 🥕 carrots, 🤫 sitting still and 🎵 humming, because it gets bored of repeats. When trust is high, <b>Reach out</b>!'
     },
     {
         id: 'name', chapter: 'explore', screen: 'naming', target: '#catch-name',
@@ -880,7 +880,10 @@ function fernPlace() {
     const h = card.offsetHeight || 140;
     let top = area.bottom - h - 8;
     let space = 0;
-    if (rect && rect.bottom > top - 6 && rect.top < area.bottom) {
+    // Judge by where it would be if the page weren't already pushed down for her. Otherwise, on a
+    // small phone, the push moves it off screen, she lets go, it slides back, and round it goes.
+    const spot = rect || (fernSpace && el && el.getClientRects().length ? el.getBoundingClientRect() : null);
+    if (spot && spot.bottom - fernSpace > top - 6 && spot.top - fernSpace < area.bottom) {
         if (inPark) top = area.top + 8;
         else if (['desert', 'desert-home'].includes(fernScreen())) top = 8 + (parseFloat(getComputedStyle($('expedition')).paddingTop) || 0);
         else {
