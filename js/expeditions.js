@@ -355,6 +355,7 @@ function pickMood() {
 function renderEncounter(anim = null) {      // null = first look (card slides in); '' or 'shake' = after an action
     const d = exp, e = d.enc;
     const m = d.D.moods[e.mood];
+    const sp = d.D.species;      // for the likes and dislikes on the buttons (js/puzzles.js)
     $('exp-body').innerHTML = `
         <div class="exp-card ${anim === null ? '' : 'still'}">
             <h2>${d.D.icon} A wild ${d.D.species.toLowerCase()}!</h2>
@@ -367,51 +368,60 @@ function renderEncounter(anim = null) {      // null = first look (card slides i
             <div class="enc-mood">${m.text}</div>
             <div class="meter trust"><span>💛 Trust</span><div><i style="width:${e.trust}%"></i></div><b>${Math.round(e.trust)}</b></div>
             <div class="meter nerve"><span>💨 Nerve</span><div><i style="width:${e.nerve}%"></i></div><b>${Math.round(e.nerve)}</b></div>
-            <div class="enc-msg">${e.msg}</div>
+            ${e.puzzle ? puzzlePanel(e.puzzle) : `<div class="enc-msg">${e.msg}</div>
             <div class="enc-actions">
-                <button onclick="encAct('carrot')" ${d.carrots ? '' : 'disabled'}>${art(d.D.lure.art)} Offer a ${d.D.lure.one}<small>${d.carrots} left · big trust</small></button>
-                <button onclick="encAct('sit')">🤫 Sit still<small>Safe · calms it down</small></button>
-                <button onclick="encAct('hum')">🎵 Hum a tune<small>A gamble</small></button>
+                ${puzzleButton()}
+                <button onclick="encAct('carrot')" ${d.carrots ? '' : 'disabled'}>${art(d.D.lure.art)} Offer a ${d.D.lure.one}<small>${d.carrots} left · ${tasteTag(sp, 'carrot', 'big trust')}</small></button>
+                <button onclick="encAct('sit')">🤫 Sit still<small>${tasteTag(sp, 'sit', 'Safe · calms it down')}</small></button>
+                <button onclick="encAct('hum')">🎵 Hum a tune<small>${tasteTag(sp, 'hum', 'A gamble')}</small></button>
                 <button class="finish" onclick="encAct('reach')">🤲 Reach out<small>Catch it! Needs high trust</small></button>
                 ${feastButton()}
                 ${companionButton()}
                 <button onclick="leaveEncounter()">↩️ Back away<small>Return to the map</small></button>
-            </div>
+            </div>`}
             <div class="exp-dev">DEV: <button onclick="devFullTrust()">Trust 100</button></div>
         </div>`;
 }
 
 function encAct(action) {
     const d = exp, e = d.enc;
-    if (!e || d.phase !== 'encounter') return;
+    if (!e || d.phase !== 'encounter' || e.puzzle) return;
     const trustBefore = e.trust;
     const mood = e.mood;
     let anim = '';
     if (action === 'carrot') {
         if (!d.carrots) return;
         d.carrots--;
-        const gain = mood === 'sniffing' ? 35 : 22;
-        e.trust += gain; e.nerve -= 10;
+        const taste = actionTaste(e, d.D.species, 'carrot');       // 🧩 likes, dislikes and repeats
+        const gain = Math.round((mood === 'sniffing' ? 35 : 22) * taste.mult);
+        e.trust += gain; e.nerve += taste.nerve - 10;
         e.msg = d.D.lure.one === 'carrot'
             ? (mood === 'sniffing' ? `🥕 Crunch crunch! It gobbles the carrot. <b>+${gain} trust</b>` : `🥕 It nibbles the carrot. <b>+${gain} trust</b>`)
             : d.D.lure.one === 'honey drop'
             ? (mood === 'sniffing' ? `🍯 Mmm! It zips over and slurps the honey. <b>+${gain} trust</b>` : `🍯 It takes a tiny sip of honey. <b>+${gain} trust</b>`)
             : (mood === 'sniffing' ? `😋 Chomp! It gobbles the ${d.D.lure.one} right up. <b>+${gain} trust</b>` : `😋 It takes a careful bite of the ${d.D.lure.one}. <b>+${gain} trust</b>`);
+        e.msg += taste.note;
         playSound('coin');
     } else if (action === 'sit') {
-        const gain = mood === 'nervous' ? 8 : 12;
-        e.trust += gain; e.nerve -= 18;
-        e.msg = `🤫 You sit very still. It relaxes a little. <b>+${gain} trust</b>`;
+        // Sitting still used to win every meeting on its own. Now it works less each time in a row.
+        const taste = actionTaste(e, d.D.species, 'sit');
+        const calm = PUZZLE_RULES.repeat[Math.min(e.streak, PUZZLE_RULES.repeat.length - 1)];
+        const gain = Math.round((mood === 'nervous' ? 8 : 12) * taste.mult);
+        e.trust += gain; e.nerve += taste.nerve - Math.round(18 * calm) + (calm ? 0 : 6);
+        e.msg = (gain ? `🤫 You sit very still. It relaxes a little. <b>+${gain} trust</b>` : '🤫 You sit very still. It yawns and looks around for something to do.') + taste.note;
         playSound('build');
     } else if (action === 'hum') {
         const chance = Math.min(0.95, (mood === 'curious' ? 0.8 : mood === 'sniffing' ? 0.55 : 0.25) * d.D.humChance);
+        const taste = actionTaste(e, d.D.species, 'hum');
+        e.nerve += taste.nerve;
         if (Math.random() < chance) {
-            e.trust += 25; e.nerve -= 5;
-            e.msg = `🎵 ${d.D.hum}. It loves it! <b>+25 trust</b>`;
+            const gain = Math.round(25 * taste.mult);
+            e.trust += gain; e.nerve -= 5;
+            e.msg = `🎵 ${d.D.hum}. <b>+${gain} trust</b>${taste.note}`;
             playSound('unlock');
         } else {
             e.nerve += 30;
-            e.msg = '🎵 Eek! It does NOT like that tune. <b>+30 nerve</b>';
+            e.msg = '🎵 Eek! It does NOT like that tune. <b>+30 nerve</b>' + taste.note;
             playSound('error'); anim = 'shake';
         }
     } else if (action === 'buddy') {
@@ -441,6 +451,13 @@ function encAct(action) {
         playSound('error'); anim = 'shake';
     }
     if (action !== 'sit' && action !== 'buddy' && action !== 'feast') e.nerve += 6;          // it gets antsy the longer this takes
+    if (action === 'reach' || action === 'feast') e.last = null;
+    settleEncounter(trustBefore, anim);
+}
+
+// After every action or puzzle: keep the meters in range, and see if it's friends, gone, or still thinking
+function settleEncounter(trustBefore, anim) {
+    const e = exp.enc;
     if (e.trust > trustBefore && inHarmony()) {          // 🤝 harmony: a little extra trust every time
         e.trust += HARMONY.trustBonus;
         e.msg += ` <i>🤝 +${HARMONY.trustBonus} harmony</i>`;

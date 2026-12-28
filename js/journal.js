@@ -128,13 +128,13 @@ function journalEntry(def) {
     const badge = st === 'friend' ? '💚 Befriended' : '👀 Seen';
     return `<div class="journal-entry ${st} ${speciesMaxBond(def.name) ? 'gold' : ''}">${pic}
         <div><b>${def.name}</b> <span class="j-badge">${badge}${when ? ` · day ${when}` : ''}</span>
-            <small class="j-lore">${def.lore || ''}</small>${needs}${study}</div>
+            <small class="j-lore">${def.lore || ''}</small>${needs}${puzzleNote(def.name)}${study}</div>
         <span class="j-tier">${TIER_NAMES[def.tier] || ''}</span></div>`;
 }
 
 function renderCreaturePages() {
     const seen = CREATURES.filter(d => journalStatus(d.name) !== 'unknown').length;
-    let html = `<div class="cc-sub">${journalProgressText()} · ${seen} seen · more creatures are waiting to be discovered</div>`;
+    let html = `<div class="cc-sub">${journalProgressText()} · ${seen} seen · ${puzzleProgressText()} · more creatures are waiting to be discovered</div>`;
     // One button per home, so you can jump down the list instead of scrolling
     const homes = Object.entries(BIOMES).filter(([key]) => CREATURES.some(d => d.biome === key));
     html += `<div class="j-jump">${homes.map(([key, b]) => `<button onclick="jumpToBiome('${key}')" aria-label="${b.name}" title="${b.name}">${b.icon}</button>`).join('')}</div>`;
