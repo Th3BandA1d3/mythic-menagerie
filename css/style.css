@@ -31,6 +31,29 @@
 
 * { box-sizing: border-box; }
 
+/* =====================================================================
+   FITTING AN IPHONE (Home Screen app)
+   env(safe-area-inset-top) is the height of the clock and battery area.
+   --top-clear    where our own buttons may start. iPhones also blur about
+                  40px BELOW the clock in Home Screen apps, so we skip that.
+   --dock-bottom  room for the thin Home bar at the bottom, and no more.
+   On computers and in normal browser tabs the insets are 0, so nothing moves.
+   ===================================================================== */
+:root {
+    --ios-blur: 0px;
+    --top-clear: calc(env(safe-area-inset-top, 0px) + var(--ios-blur));
+    --dock-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px));
+}
+.top-edge { display: none; }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+    :root { --ios-blur: min(38px, env(safe-area-inset-top, 0px)); }
+    /* A strip iPhones can "see" but you can't: it stops the blur for newly added icons */
+    .top-edge {
+        display: block; position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 500;
+        pointer-events: none; background-color: var(--forest-700); -webkit-background-clip: text; background-clip: text;
+    }
+}
+
 html, body {
     margin: 0;
     height: 100%;
@@ -47,6 +70,11 @@ html, body {
    PAGE to scroll, but iPhone Safari still let the whole page bounce and
    slide when you swiped the HUD or tool bar, which made the game jump. */
 html { overflow: hidden; }
+/* iPhones start Home Screen apps one clock-height too short, which left an empty band at the
+   bottom. Asking for the full height makes the iPhone stretch the app to the real edge. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+    html { height: min(100vh, calc(100dvh + env(safe-area-inset-top, 0px))); }
+}
 body { position: fixed; inset: 0; overflow: hidden; }
 
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -71,7 +99,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+    padding: calc(8px + var(--top-clear)) 10px 8px;
     background: linear-gradient(180deg, var(--forest-700), var(--forest-800));
     color: var(--cream);
     border-bottom: 2px solid rgba(0,0,0,0.25);
@@ -730,7 +758,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #dock {
     background: var(--cream);
     border-top: 3px solid var(--parchment-edge);
-    padding: 6px 0 calc(8px + env(safe-area-inset-bottom));
+    padding: 6px 0 var(--dock-bottom);
     touch-action: pan-x;            /* fingers can swipe the tool list sideways */
 }
 .dock-info {
@@ -969,7 +997,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
     background: rgba(10, 20, 14, 0.6); backdrop-filter: blur(3px);
 }
 #journal-modal.show { display: flex; }
-#journal-modal .card { max-height: 88vh; display: flex; flex-direction: column; }
+#journal-modal .card { max-height: 100%; display: flex; flex-direction: column; }
 #journal-body { overflow-y: auto; margin: 8px -4px 0; padding: 0 4px; flex: 1; min-height: 0; }
 .journal-open {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
@@ -1013,7 +1041,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .loop-link.on .loop-icons { filter: none; opacity: 1; }
 .loop-icons i { font-style: normal; font-size: 13px; margin: 0 2px; }
 .loop-check { text-align: center; }
-#animals-modal .card { max-height: 88vh; display: flex; flex-direction: column; }
+#animals-modal .card { max-height: 100%; display: flex; flex-direction: column; }
 #animals-list { overflow-y: auto; margin: 8px -4px 0; padding: 0 4px; flex: 1; min-height: 0; }
 .animal-row {
     display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; width: 100%;
@@ -1613,7 +1641,7 @@ body.dev-on .dev-badge { display: block; }
     position: fixed; inset: 0; z-index: 96;
     display: none; flex-direction: column; align-items: center;
     overflow-y: auto;
-    padding: calc(10px + env(safe-area-inset-top) + var(--fern-space, 0px)) 10px calc(14px + env(safe-area-inset-bottom));   /* --fern-space: see fernPlace() */
+    padding: calc(10px + var(--top-clear) + var(--fern-space, 0px)) 10px calc(14px + env(safe-area-inset-bottom));   /* --fern-space: see fernPlace() */
     background:
         radial-gradient(ellipse at 20% 108%, #d9a55c 0 30%, transparent 31%),
         radial-gradient(ellipse at 85% 112%, #c99049 0 34%, transparent 35%),
@@ -1662,7 +1690,7 @@ body.dev-on .dev-badge { display: block; }
    js/wildlands.js to the size of one square. */
 .wild-view {
     position: relative; flex: none;
-    width: min(96vw, 440px, calc((100dvh - 250px) * 9 / 11));
+    width: min(96vw, 440px, calc((100dvh - 250px - var(--top-clear) - env(safe-area-inset-bottom, 0px)) * 9 / 11));
     aspect-ratio: 9 / 11;
     border-radius: 14px; overflow: hidden;
     border: 3px solid #b9813d;
@@ -1745,7 +1773,7 @@ body.dev-on .dev-badge { display: block; }
 .q-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: #fff1c2; color: #8a5a00; font-size: 11px; font-weight: 700; }
 /* Link pop-up */
 #link-pop {
-    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 74px); z-index: 300; transform: translate(-50%, -160%);
+    position: fixed; left: 50%; top: calc(var(--top-clear) + 58px); z-index: 300; transform: translate(-50%, -160%);
     display: flex; align-items: center; gap: 10px; width: min(92vw, 420px); padding: 10px 14px; border-radius: 16px;
     background: #fffaf0; border: 2px solid #8fd4a2; box-shadow: 0 8px 24px rgba(0,0,0,0.25); transition: transform .35s cubic-bezier(.2,1.4,.4,1), opacity .25s, visibility .35s; pointer-events: none;
     opacity: 0; visibility: hidden;
@@ -2013,7 +2041,7 @@ body.dev-on .exp-dev { display: flex; }
 #farm {
     position: fixed; inset: 0; z-index: 96;
     display: none; flex-direction: column; align-items: center; overflow-y: auto;
-    padding: calc(10px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom));
+    padding: calc(10px + var(--top-clear)) 10px calc(14px + env(safe-area-inset-bottom));
     background: radial-gradient(ellipse at 15% 110%, #7fb069 0 32%, transparent 33%), radial-gradient(ellipse at 90% 112%, #6a9c57 0 36%, transparent 37%), linear-gradient(180deg, #9fd3e8 0%, #cfe8c4 42%, #a8cf8e 100%);
 }
 #farm.show { display: flex; }
@@ -2377,7 +2405,7 @@ button.exp-dest.meadow b { color: #24461a; }
     background: rgba(10, 20, 14, 0.6); backdrop-filter: blur(3px);
 }
 #story-modal.show, #letter-modal.show { display: flex; }
-#story-modal .card, #letter-modal .card { max-height: 88vh; display: flex; flex-direction: column; }
+#story-modal .card, #letter-modal .card { max-height: 100%; display: flex; flex-direction: column; }
 #story-body, #letter-body { overflow-y: auto; margin: 6px -4px 0; padding: 0 4px; flex: 1; min-height: 0; }
 .letter-card { background: #fbf4e2; }
 .lt-head { display: flex; align-items: center; gap: 10px; text-align: left; }
@@ -2427,7 +2455,7 @@ button.exp-dest.meadow b { color: #24461a; }
     animation: th-twinkle 3s ease-in-out infinite alternate; }
 @keyframes th-twinkle { from { opacity: .5; } to { opacity: 1; } }
 .th-inner { position: relative; z-index: 2; height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center;
-    padding: calc(env(safe-area-inset-top, 0px) + 28px) 20px 150px; text-align: center; }
+    padding: calc(var(--top-clear) + 28px) 20px 150px; text-align: center; }
 .th-inner > * { opacity: 0; animation: th-rise .9s ease forwards; animation-delay: var(--t, 0s); }
 @keyframes th-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .th-fern { width: 110px; height: 110px; border-radius: 50%; background: #e4f2dc; border: 4px solid #f6d77a; display: grid; place-items: center; box-shadow: 0 0 40px rgba(246, 215, 122, .5); }
@@ -2756,7 +2784,7 @@ button.exp-dest.meadow b { color: #24461a; }
 
 /* ----- Top bar: two rows on a phone ----- */
 @media (max-width: 759px) {
-    #hud { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; gap: 6px; }
+    #hud { padding-top: calc(6px + var(--top-clear)); padding-bottom: 6px; gap: 6px; }
     .stats { gap: 5px; }
     #species-checklist { display: none !important; }   /* the robot tracker keeps just its two numbers */
     .stat { flex: 1 1 auto; padding: 4px 7px; gap: 5px; }
@@ -2764,7 +2792,7 @@ button.exp-dest.meadow b { color: #24461a; }
     .hud-buttons { gap: 6px; }
     .hud-btn { min-width: 44px; height: 38px; }       /* a comfortable size for a thumb */
 }
-#hud { scroll-margin-top: env(safe-area-inset-top); }      /* not used for layout: safeTop() in js/ui.js reads the notch size from here */
+#hud { scroll-margin: var(--top-clear) 0 env(safe-area-inset-bottom, 0px); }      /* not used for layout: safeTop() and safeBottom() in js/ui.js read the sizes from here */
 .stat.day b { font-size: 13px; }
 .stat.day small { opacity: 0.9; }
 .burger { display: grid; gap: 3px; width: 18px; }
@@ -2853,7 +2881,7 @@ button.exp-dest.meadow b { color: #24461a; }
 #home-bar {
     position: absolute; inset: 0; z-index: 6;
     display: none; gap: 6px; align-items: stretch; justify-content: center;
-    padding: 12px 10px calc(12px + env(safe-area-inset-bottom));
+    padding: 10px 10px var(--dock-bottom);
     background: #eef6e2;
 }
 #home-bar.show { display: flex; }
@@ -2907,7 +2935,7 @@ button.exp-dest { grid-template-columns: 48px 1fr; padding: 8px 10px; font-size:
 /* A slide-in pop-up is showing? Then the message bar moves below it */
 #toast { transition: opacity 0.25s, transform 0.25s, top 0.25s; }
 body:has(#link-pop.show) #toast { top: 96px; }
-@media (max-width: 759px) { body:has(#link-pop.show) #toast { top: 58px; } }
+@media (max-width: 759px) { body:has(#link-pop.show) #toast { top: 76px; } }
 #park-modal .park-summary, .travel-map { margin-top: 18px; }
 
 /* With 30 creatures the bar is long: the ones you can buy come first, locked ones after */
@@ -3008,3 +3036,58 @@ body:has(#puzzle) #tour-card { visibility: hidden; }      /* Fern keeps quiet wh
 .rq-item small { display: block; font-size: 12px; color: var(--muted); }
 .rq-total { margin: 10px 0 2px; text-align: center; font-size: 13px; color: var(--muted); }
 .tool.gifted .price { color: #a8530a; white-space: nowrap; }
+
+/* =====================================================================
+   CALMER PHONE SCREEN (v2.33.1)
+   ===================================================================== */
+.phone-only { display: none; }
+.round-btn .art { width: 26px; height: 26px; }
+/* Pop-up cards keep clear of the clock at the top and the Home bar at the bottom */
+[id$="-modal"] { padding-top: max(16px, calc(var(--top-clear) + 4px)) !important; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important; }
+#today-modal {
+    position: fixed; inset: 0; z-index: 100; display: none;
+    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(10, 20, 14, 0.6); backdrop-filter: blur(3px);
+}
+#today-modal.show { display: flex; }
+.menu-tile.chosen { border-color: #2f8a57; background: #e4f5e8; box-shadow: inset 0 -3px 0 #a9dbb8; }
+
+/* One row at the top: your numbers and the menu. The name is on the main menu,
+   the speed is under the clock, and the animals button sits on the map. */
+@media (max-width: 759px) {
+    #hud { flex-wrap: nowrap; }
+    #hud .brand, #btn-speed, #btn-animals { display: none; }
+    .phone-only { display: grid; }
+    .zoom-fit { display: none; }              /* pinch out to see the whole park */
+    .stats { order: 0; width: auto; flex: 1; min-width: 0; }
+    .stat { padding: 4px 5px; min-height: 40px; }
+    .stat.day .upkeep { display: none; }
+    .stat.day.paused small { font-size: 0; }
+    .stat.day.paused small::after { content: 'Paused'; font-size: 10px; font-weight: 700; color: #ffd98a; }
+    #hud .hud-btn { flex: none; min-width: 42px; height: 40px; }
+}
+@media (max-width: 380px) { .stat.money .ico { display: none; } .stat b { font-size: 15px; } .stat.day b { font-size: 12px; } }
+@media (max-width: 350px) { .stat { gap: 3px; padding: 4px 3px; } .day-ring { display: none; } }
+
+/* One message at a time: the goal pill steps aside while a message shows */
+#goal-pill { transition: opacity 0.2s; }
+#toast.show ~ #goal-pill { opacity: 0; pointer-events: none; }
+
+/* ----- Fern's first tour: buttons appear when they're needed (calmScreen in js/menus.js) ----- */
+#app[data-tour] #goal-pill, #app[data-tour] #unlock { display: none !important; }
+#app[data-tour="welcome"] :is(#dock, .tool-rail, .mode-toggle, .zoom-controls),
+#app[data-tour="controls"] :is(#dock, .tool-rail, .zoom-controls),
+#app:is([data-tour="build"], [data-tour="explore"]) :is(.zoom-controls, .rail-btn:not(.rail-clear)) { display: none; }
+#app[data-tour="controls"] .mode-toggle { left: 10px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+/* Fern's card covers the bottom corner, so the shovel and Build / Move wait at the top left */
+#app[data-tour="explore"] :is(.tool-rail, .mode-toggle) { display: none; }      /* they would sit on top of the Trailhead */
+#app:is([data-tour="build"], [data-tour="explore"]) .tool-rail { top: 64px; bottom: auto; }
+#app:is([data-tour="build"], [data-tour="explore"]) .mode-toggle { left: 10px; top: 116px; bottom: auto; flex-direction: column; }
+#app:is([data-tour="build"], [data-tour="explore"]) :is(#mode-remodel, #mode-work, .mode-toggle .lbl) { display: none; }
+#app:is([data-tour="build"], [data-tour="explore"]) .rail-clear { margin: 0; }
+#app:is([data-tour="build"], [data-tour="explore"]) .rail-clear::before { display: none; }
+#toolbar .tool.not-yet { display: none; }
+#app[data-tour="welcome"] #viewport, #app.tour-wait #viewport { pointer-events: none; }
+#app.tour-wait :is(.map-ui) { pointer-events: auto; }
+#app.tour-wait #toast { pointer-events: none; }
+#app.tour-wait #tool-hint { visibility: hidden; }

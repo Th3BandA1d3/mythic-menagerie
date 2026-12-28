@@ -386,6 +386,7 @@ function applySpeedUI() {
     const [icon, label] = labels[state.gameSpeed] || ['fast', `${state.gameSpeed}x`];   // dev speeds: 5x, 10x
     $('speed-icon').innerHTML = uiIcon(icon);
     $('speed-label').textContent = label;
+    $('stat-day').classList.toggle('paused', state.gameSpeed === 0);
 }
 
 function toggleSound() {
@@ -485,13 +486,13 @@ const FERN_STEPS = [
         id: 'welcome', chapter: 'build', screen: 'park',
         say: () => state.tour.replay
             ? "Back for a refresher? Happy to help! I'll walk you through the basics again. If you've already done a step, just tap <b>Next</b>."
-            : "Welcome, my star pupil! No one at my academy cared for creatures better than you, so I'm trusting you with this old sanctuary. It's been closed for years. Let's get it ready for its very first magical resident. I'll show you each step. It only takes a few minutes.",
+            : "Welcome, my star pupil! I'm trusting you with this old sanctuary. It's been closed for years, so let's get it ready for its first magical resident.",
         next: 'Show me around!', alt: { label: 'Skip the tour', action: () => fernSkip() }
     },
     {
         id: 'controls', chapter: 'build', screen: 'park', target: '.mode-toggle',
         say: () => isTouch()
-            ? "Quick tip first. <b>One finger</b> builds, and you can drag it to paint. <b>Two fingers</b> slide the map and pinch to zoom. Want to slide with one finger? Tap <b>✋ Move</b>."
+            ? "<b>One finger</b> builds. <b>Two fingers</b> slide the map and pinch to zoom. To slide with one finger, tap <b>✋ Move</b>."
             : "Quick tip first. <b>Click</b> to build, and drag to paint. <b>Scroll</b> to zoom, and <b>right-drag</b> (or Space + drag) to slide the map. <b>✋ Move</b> lets you slide with a normal drag too.",
         next: 'Got it'
     },
@@ -509,7 +510,7 @@ const FERN_STEPS = [
         id: 'fence', chapter: 'build', screen: 'park', target: toolOrMap('fence'),
         say: () => state.selectedTool !== 'fence'
             ? "Next, a pen! Creatures need a fence <b>all the way around</b>. Pick the <b>Fence</b> tool."
-            : 'Paint fence over every glowing square to close the pen. A jackalope needs at least <b>6 squares</b> inside. Missed a spot? A pen only works when it\'s fully closed.',
+            : 'Paint fence over every glowing square. A pen only works when it\'s <b>fully closed</b>. Made a mistake? The shovel on the left clears it.',
         marks: () => fernPlanMarks(fernPenRing(), 'fence', ['pengate']),
         goal: () => fernPens().some(p => p.length >= 6),
         frame: () => fernPenRing().concat(FERN_PLAN.path),
@@ -710,6 +711,7 @@ const fernText = v => typeof v === 'function' ? v() : v;
 
 function fernTick(force = false) {
     const tour = state.tour;
+    calmScreen();              // hide what a new player doesn't need yet (js/menus.js)
     if (!tour || !tour.active) { fernHide(); return; }
     if (Object.keys(FERN_CHAPTERS).every(fernChapterDone)) { fernFinish(); return; }
 
@@ -853,6 +855,7 @@ function fernTargetEl(step) {
 let fernSpace = 0;              // how far Fern's card pushes the Wildlands screens down
 // The height of the notch / clock area at the top of the phone (0 on a computer)
 function safeTop() { return parseFloat(getComputedStyle($('hud')).getPropertyValue('scroll-margin-top')) || 0; }
+function safeBottom() { return parseFloat(getComputedStyle($('hud')).getPropertyValue('scroll-margin-bottom')) || 0; }
 function fernPlace() {
     const card = $('tour-card'), ring = $('tour-ring'), mini = $('tour-mini');
     const step = fernStepId && !fernCheering ? FERN_STEPS.find(s => s.id === fernStepId) : null;
@@ -876,14 +879,19 @@ function fernPlace() {
     /* Where should the card go? In the park it sits at the bottom of the map
        (above the tool dock). If what Fern points at is down there, she moves up. */
     const inPark = !expeditionOpen;
-    const area = inPark ? viewportRect() : { top: 0, bottom: window.innerHeight };
+    const map = viewportRect();
+    // Tools hidden? Then the map reaches the bottom of the phone: stay above the Home bar
+    const floor = window.innerHeight - safeBottom();
+    const area = inPark ? { top: map.top, bottom: Math.min(map.bottom, floor) } : { top: 0, bottom: floor };
     const h = card.offsetHeight || 140;
     let top = area.bottom - h - 8;
     let space = 0;
     // Judge by where it would be if the page weren't already pushed down for her. Otherwise, on a
     // small phone, the push moves it off screen, she lets go, it slides back, and round it goes.
+    // (The packing screen's "Set off" bar sticks to the bottom of the phone, so the push doesn't move it.)
+    const pushed = el && el.closest('.set-off-bar') ? 0 : fernSpace;
     const spot = rect || (fernSpace && el && el.getClientRects().length ? el.getBoundingClientRect() : null);
-    if (spot && spot.bottom - fernSpace > top - 6 && spot.top - fernSpace < area.bottom) {
+    if (spot && spot.bottom - pushed > top - 6 && spot.top - pushed < area.bottom) {
         if (inPark) top = area.top + 8;
         else if (['desert', 'desert-home'].includes(fernScreen())) top = 8 + (parseFloat(getComputedStyle($('expedition')).paddingTop) || 0);
         else {
@@ -907,6 +915,7 @@ function fernFrameCamera(step) {
     const tiles = step.frame();
     if (!tiles || !tiles.length) return;
     fernFramed = step.id;
+    fernPlace();               // her card may have just changed size: measure where it really is
     const xs = tiles.map(t => t.x), ys = tiles.map(t => t.y);
     const cx = (Math.min(...xs) + Math.max(...xs) + 1) / 2, cy = (Math.min(...ys) + Math.max(...ys) + 1) / 2;
     const r = viewportRect();
