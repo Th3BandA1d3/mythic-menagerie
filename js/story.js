@@ -12,7 +12,7 @@
      at:    2          the lesson you're on (an index into STORY)
      done:  { open: 4 } the in-game day each task was first ticked off
      sent:  [3, 9]     the day each lesson's letter arrived
-     unread: true      the 📜 button shows a dot until you look
+     unread: true      the 📌 button shows a dot until you look
 
    Every second, tickStory() checks the tasks of the current lesson. Tasks
    are just questions about the park ("is the rating 1.5 yet?"), so an older
@@ -23,6 +23,7 @@ function newStory() { return { at: 0, done: {}, sent: [], unread: true }; }
 function story() { if (!state.story) state.story = newStory(); return state.story; }
 
 let storyOpen = false;
+let fernTab = 'requests';     // which page of Fern's window is open: 'requests' (js/requests.js) or 'lessons'
 let thanksShowing = false;  // the thank-you scene pauses the park, like the menu (v2.24.0)
 let letterShowing = null;     // the lesson whose letter is on screen (an index), or null
 
@@ -86,7 +87,7 @@ function tickStory() {
     if (L.tasks.every(task => S.done[task.id] !== undefined)) {
         finishLesson();
     } else if (newlyDone) {
-        storyPop('✅', `Lesson task done: ${newlyDone.text}`, `${L.tasks.filter(t => S.done[t.id] !== undefined).length} of ${L.tasks.length} for "${L.title}". Tap 📜 to see the rest.`);
+        storyPop('✅', `Lesson task done: ${newlyDone.text}`, `${L.tasks.filter(t => S.done[t.id] !== undefined).length} of ${L.tasks.length} for "${L.title}". Tap 📌 to see the rest.`);
         playSound('coin');
     }
     updateStoryButton();
@@ -140,13 +141,20 @@ function closeLetter() {
     if (L && L.after) L.after();       // the last lesson: the thank-you scene
 }
 
-/* ----- The 📜 lessons window ----- */
-function openStory() {
+/* ----- Fern's window: the 📌 requests page and the 📜 lessons page -----
+   With no tab named, it opens on whichever page has something new. */
+function openStory(tab) {
     storyOpen = true;
     $('link-pop').classList.remove('show');
-    story().unread = false;
-    renderStory();
+    fernTab = tab || (boardOpen() && (board().unread || !story().unread) ? 'requests' : 'lessons');
+    showFernTab(fernTab);
     $('story-modal').classList.add('show');
+}
+function showFernTab(tab) {
+    fernTab = tab;
+    if (tab === 'requests') board().unread = false; else story().unread = false;
+    renderStory();
+    $('story-body').scrollTop = 0;
     updateStoryButton();
 }
 function closeStory() {
@@ -154,6 +162,11 @@ function closeStory() {
     $('story-modal').classList.remove('show');
 }
 function renderStory() {
+    ['requests', 'lessons'].forEach(t => {
+        $(`ftab-${t}`).classList.toggle('chosen', t === fernTab);
+        $(`ftab-${t}`).classList.toggle('dot', t !== fernTab && (t === 'requests' ? boardOpen() && board().unread : story().unread));
+    });
+    if (fernTab === 'requests') { $('story-body').innerHTML = renderRequests(); return; }
     const S = story(), L = currentLesson();
     let html = '';
     if (L) {
@@ -182,14 +195,14 @@ function renderStory() {
     $('story-body').innerHTML = html;
 }
 
-// The 📜 button on the map: a dot when there's something new to read
+// The 📌 button on the map: a dot when there's something new to read
 function updateStoryButton() {
     refreshFernStatue();
     const btn = $('btn-story');
     if (!btn) return;
     const show = !(state.tour && state.tour.active);
     btn.style.display = show ? '' : 'none';
-    btn.classList.toggle('dot', show && story().unread);
+    btn.classList.toggle('dot', show && (story().unread || (boardOpen() && board().unread)));
 }
 
 // For the Goals list in the Park menu
@@ -197,7 +210,7 @@ function storyGoalRow() {
     const L = currentLesson();
     if (!L || (state.tour && state.tour.active)) return '';
     const left = L.tasks.filter(t => !taskState(t).met);
-    return `<div class="goal" onclick="toggleParkModal(false); openStory()"><span class="e">📜</span><div><b>Fern's lesson: ${L.title}</b>${left.length ? left.map(t => t.text).join(' · ') : 'All done! Her letter is on the way.'}</div></div>`;
+    return `<div class="goal" onclick="toggleParkModal(false); openStory('lessons')"><span class="e">📜</span><div><b>Fern's lesson: ${L.title}</b>${left.length ? left.map(t => t.text).join(' · ') : 'All done! Her letter is on the way.'}</div></div>`;
 }
 
 /* ----- The very end: the thank-you scene 🎬 -----
@@ -240,7 +253,7 @@ function closeThanks() {
 
 /* ----- The golden Statue of Fern: a gift for finishing every lesson ----- */
 function fernStatueBlocked() {
-    if (!lessonFinished('journal')) return '🔒 The Statue of Fern is a gift for finishing all of Fern\'s lessons (📜).';
+    if (!lessonFinished('journal')) return '🔒 The Statue of Fern is a gift for finishing all of Fern\'s lessons (📌).';
     let built = false;
     forEachTile(t => { if (t.type === 'fernstatue') built = true; });
     return built ? '🌿 There\'s already a Statue of Fern in your park. One Fern is plenty!' : '';

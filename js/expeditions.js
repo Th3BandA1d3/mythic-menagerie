@@ -38,6 +38,7 @@ function rosterOf(key) {
         ...Object.entries(WILD_SPECIES).filter(([, w]) => w.dest === key && !w.legend).map(([species, w]) => ({ species, rank: w.rank, weight: w.weight }))];
 }
 function pickWildSpecies(key) {
+    if (clueFor(key)) return clueFor(key);        // 🔎 Fern's clue leads you straight to it (js/requests.js)
     const list = rosterOf(key).filter(r => explorerRank() >= r.rank)
         .map(r => ({ ...r, weight: r.weight * (speciesAwake(r.species) ? 1 : 0.3) * seasonWildWeight(r.species) }));   // 🌸 in-season creatures turn up more
     let roll = Math.random() * list.reduce((s, r) => s + r.weight, 0);
@@ -161,7 +162,7 @@ function renderPacking() {
                 const chosen = packing.dest === key;
                 return `<button class="exp-dest ${dd.theme || ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseDest('${key}')">
                     <div class="pic">${art(dd.art)}</div>
-                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${locked ? '' : zoneMasteryTag(key)}${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : chosen ? dd.blurb : ''}${locked ? '' : rosterLine(key) + legendNote(key)}</div>
+                    <div><small class="zone-no">Zone ${dd.zone}</small><b>${dd.icon} ${dd.name}</b>${locked ? '' : zoneMasteryTag(key)}${!locked && !speciesAwake(dd.species) ? `<span class="exp-naptime">💤 ${dd.species}s are napping at this hour.</span> ` : ''}${locked ? `🔒 Opens at Explorer rank ${dd.rank}. Every trip earns XP.` : chosen ? dd.blurb : ''}${locked ? '' : rosterLine(key) + legendNote(key) + clueNote(key)}</div>
                 </button>`;
             }).join('')}
             ${waiting}
@@ -323,6 +324,7 @@ function startEncounter() {
     stopWalking();
     d.phase = 'encounter';
     markSeen(d.D.species);           // it goes in the field journal
+    clueMet(d.D.species);            // 🔎 and a clue about it is used up
     if (!d.enc) {
         // A creature you found napping starts a little calmer
         // ...and one that heard you stomping up starts jumpier
@@ -535,6 +537,10 @@ function finishTrip(how) {
     }
     bringHomeBones(d.found.bone || 0, d.bonePlaced);    // bones always make it home, even on a rescue
     noteZoneTrip(d);         // 🏅 zone mastery (after the catch is counted)
+    // 📌 Did this trip do something a request was waiting for?
+    noteRequest('treasure', { zone: d.destKey }, glass + fossil);
+    if (d.caught) noteRequest('befriend', { zone: d.destKey });
+    if (d.companion) noteRequest('together');
     d.phase = 'result';
     saveGame(false);
 

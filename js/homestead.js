@@ -197,12 +197,12 @@ function tickFarm() {
         const end = c.grow + (c.bloom || 0);     // flowers keep going while they bloom
         if (b.grown < end) {
             const before = bedStage(b);
-            b.grown = Math.min(end, b.grown + (b.grown < c.grow ? growRate(b.crop) * scarecrowBoost(b) * (b.compost ? COMPOST.growBoost : 1) : 1));   // seasons, scarecrows and compost change growing, not blooming
+            b.grown = Math.min(end, b.grown + (b.grown < c.grow ? growRate(b.crop) * scarecrowBoost(b) * (b.compost ? COMPOST.growBoost : 1) * (b.gift ? REQUEST_RULES.seedBoost : 1) : 1));   // seasons, scarecrows and compost change growing, not blooming
             if (bedStage(b) !== before) changed = true;
         }
         if (c.bloom && b.grown >= end) {         // the bloom is over: the flower wilts
             f.beds[i] = emptyBed(b);
-            if (f.pip && state.money >= c.seed) { plantBed(i, b.crop, true); f.beds[i].watered = true; }
+            if (f.pip && state.money >= seedPrice(b.crop)) { plantBed(i, b.crop, true); f.beds[i].watered = true; }
             changed = true;
         }
     });
@@ -228,7 +228,7 @@ function pipWork() {
     if (ripe !== -1) {
         const crop = f.beds[ripe].crop;
         harvestBed(ripe, true);
-        if (state.money >= CROPS[crop].seed) { plantBed(ripe, crop, true); f.beds[ripe].watered = true; }
+        if (state.money >= seedPrice(crop)) { plantBed(ripe, crop, true); f.beds[ripe].watered = true; }
         return true;
     }
     const dry = f.beds.find(b => b.crop && !b.watered);
@@ -338,14 +338,17 @@ function buyHive() {
 }
 
 function plantBed(i, crop, quiet) {
-    const c = CROPS[crop];
-    if (state.money < c.seed) { if (!quiet) { farmToast(`💸 Need $${c.seed} for ${c.name.toLowerCase()} seeds`); playSound('error'); } return false; }
-    state.money -= c.seed;
+    const c = CROPS[crop], gift = seedsLeft(crop) > 0, price = seedPrice(crop);      // 📌 free quick seeds go first
+    if (state.money < price) { if (!quiet) { farmToast(`💸 Need $${c.seed} for ${c.name.toLowerCase()} seeds`); playSound('error'); } return false; }
+    state.money -= price;
     const bed = state.farm.beds[i] = { ...emptyBed(state.farm.beds[i]), crop };
     const pond = typeof bed.x === 'number' && nearWater(bed.x, bed.y);
     if (pond) bed.watered = true;
+    if (gift) { board().seeds[crop]--; bed.gift = true; }
     if (state.farm.compost > 0) { state.farm.compost--; bed.compost = true; }      // compost goes in automatically
-    if (!quiet) { playSound('build'); farmToast(pond ? `🌱 Planted ${c.name.toLowerCase()} (-$${c.seed}). 💧 The pond keeps it watered!` : `🌱 Planted ${c.name.toLowerCase()} (-$${c.seed}). Tap again to water!`); }
+    if (!quiet) noteRequest('sow', { crop });      // 📌 only squares you plant yourself count, not Pip's
+    const paid = gift ? '🎁 free' : `-$${price}`;
+    if (!quiet) { playSound('build'); farmToast(pond ? `🌱 Planted ${c.name.toLowerCase()} (${paid}). 💧 The pond keeps it watered!` : `🌱 Planted ${c.name.toLowerCase()} (${paid}). Tap again to water!`); }
     return true;
 }
 
@@ -602,7 +605,7 @@ function renderFarm() {
     const seeds = Object.entries(CROPS).filter(([, c]) => !c.fromHive && !c.cooked).map(([k, c]) => {
         const locked = !cropUnlocked(k);
         return `<button class="seed ${f.seed === k ? 'chosen' : ''} ${locked ? 'locked' : ''}" onclick="chooseSeed('${k}')">
-            <span class="pic">${art(c.art)}</span><b>${c.name}</b><small>${locked ? `🔒 ${cropLockReason(k)}` : `$${c.seed} · ${fmtTime(c.grow)}`}</small></button>`;
+            <span class="pic">${art(c.art)}</span><b>${c.name}</b><small>${locked ? `🔒 ${cropLockReason(k)}` : seedsLeft(k) ? `🎁 ${seedsLeft(k)} free · ${fmtTime(c.grow / REQUEST_RULES.seedBoost)}` : `$${c.seed} · ${fmtTime(c.grow)}`}</small></button>`;
     }).join('');
     syncQuality();
     const Q = farmQuality();
@@ -930,6 +933,7 @@ function clearDebris(x, y) {
     playSound('clear');
     farmToast(`${d.tool} ${d.verb} the ${d.name}: +${d.amount} ${RESOURCES[d.gives].icon} ${RESOURCES[d.gives].name.toLowerCase()}`);
     maybeFindOrb();          // 🔮 something old might be buried here...
+    noteRequest('tidy');     // 📌
     addFarmXp(1);
     renderFarm();
 }
