@@ -113,12 +113,7 @@ function noteLessonDone(key) {
 
 /* ----- A little slide-in card (shares the Loop link pop-up) ----- */
 function storyPop(icon, title, text) {
-    const el = $('link-pop');
-    if (!el) { logMessage(`${icon} ${title}`); return; }
-    el.innerHTML = `<div class="lp-icons">${icon}</div><div><b>${title}</b><small>${text}</small></div>`;
-    el.classList.add('show');
-    clearTimeout(linkPopTimer);
-    linkPopTimer = setTimeout(() => el.classList.remove('show'), 5000);
+    queuePop(`<div class="lp-icons">${icon}</div><div><b>${title}</b><small>${text}</small></div>`);
 }
 
 /* ----- Fern's letter ----- */

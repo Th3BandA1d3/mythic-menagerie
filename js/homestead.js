@@ -455,13 +455,15 @@ function stylePerk(field) {
 }
 // Everything that changes guest tips: harmony and the Host style
 function tipPerks() { return (inHarmony() ? HARMONY.tipMult : 1) * stylePerk('tipMult'); }
-function levelBadge() {
+// withNotes: also show the harmony and Keeper style lines under the three levels
+function levelBadge(withNotes = true) {
     const st = STYLES[keeperStyle()];
     return `<div class="level-badge" title="Park, Explorer and Farm levels">
         <span>🏞️ Park <b>${parkLevel()}</b></span><span>🧭 Explorer <b>${explorerRank()}</b></span><span>🌾 Farm <b>${farmRank()}</b></span>
+        </div>${withNotes ? `<div class="level-notes">
         ${inHarmony() ? `<span class="harmony" title="All three levels within ${HARMONY.gap} of each other">🤝 In harmony: +${Math.round((HARMONY.tipMult - 1) * 100)}% tips, +${HARMONY.trustBonus} trust</span>`
             : '<span class="harmony off">Raise the lowest for 🤝 harmony</span>'}
-        ${st ? `<span class="kstyle">${st.icon} ${st.name} style: ${st.perk}</span>` : ''}</div>`;
+        ${st ? `<span class="kstyle">${st.icon} ${st.name} style: ${st.perk}</span>` : ''}</div>` : ''}`;
 }
 
 function tapBed(i) {
@@ -562,8 +564,22 @@ function farmToast(text) {
     farmToastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-function openFarm() {
+// The farm panel's tabs. openFarm('pantry') opens it on a certain one.
+const FARM_TABS = {
+    plant:   { icon: '🌱', name: 'Plant' },
+    pantry:  { icon: '🧺', name: 'Pantry' },
+    helpers: { icon: '🐝', name: 'Helpers' },
+    shelf:   { icon: '🏺', name: 'Shelf' }
+};
+let farmTab = 'plant';
+function showFarmTab(tab) {
+    farmTab = tab;
+    renderFarm();
+}
+
+function openFarm(tab) {
     if (menuOpen || expeditionOpen) return;
+    if (FARM_TABS[tab]) farmTab = tab;
     farmOpen = true;
     ensureYard(state.farm);       // fill in anything a brand-new or older farm is missing
     renderFarm();
@@ -594,6 +610,21 @@ function renderFarm() {
     const pantry = Object.entries(CROPS).filter(([, c]) => !c.bloom).map(([k, c]) => `<div class="pantry-item">
             <span class="pic">${art(c.art)}</span><div><b>${f.pantry[k]}</b> ${c.name}${qualityTag(k) ? ` <span class="q-tag">${qualityTag(k)}</span>` : ''}<small>${c.use}</small></div>
             <button class="mini-btn" onclick="sellExtras('${k}')" ${f.pantry[k] ? '' : 'disabled'}>Sell $${c.sell} ea</button></div>`).join('');
+    // One tab at a time, so the panel is a short page instead of a very long one
+    const pip = `<div class="pip-card ${f.pip ? 'hired' : ''}">
+                <span class="pic">${art('pip')}</span>
+                <div><b>Pip the farmhand</b><small>${f.pip ? `Hired · waters, harvests and replants · $${FARM.pipWage}/day` : `Waters, harvests and replants for you · $${FARM.pipHireCost} to hire, then $${FARM.pipWage}/day`}</small></div>
+                <button class="mini-btn" onclick="togglePip()">${f.pip ? 'Let go' : 'Hire'}</button>
+            </div>`;
+    const pages = {
+        plant: () => `${farmToolsHtml()}
+            <div class="farm-label">Seeds</div>
+            <div class="seed-row">${seeds}</div>
+            <button class="big-btn" onclick="closeFarm(); goToHomestead()">🏡 Go to the farmyard</button>`,
+        pantry: () => pantry + bagCard(),
+        helpers: () => pip + hiveCard() + potCard() + feastCard(),
+        shelf: () => shelfHtml()
+    };
     $('farm-body').innerHTML = `
         <div class="exp-card farm-card">
             <button class="farm-close" onclick="closeFarm()" aria-label="Back to the park">✕</button>
@@ -602,24 +633,9 @@ function renderFarm() {
             ${levelBadge()}
             ${seasonLine()}
             ${farmRankLine()}
-            <div class="farm-intro">Your farmyard is on the park map now, at the bottom of the valley. Pick a mode and a seed here, then close this and tap the farmyard: the Keeper walks over and does the job. Homegrown food refills troughs for free.</div>
-            <button class="big-btn" onclick="closeFarm(); goToHomestead()">🗺️ Show me the farmyard</button>
-            ${farmToolsHtml()}
-            <div class="farm-label">Seeds</div>
-            <div class="seed-row">${seeds}</div>
-            <div class="farm-label">🧺 Pantry</div>
-            ${pantry}
-            ${bagCard()}
-            ${hiveCard()}
-            ${potCard()}
-            ${feastCard()}
-            ${shelfHtml()}
-            <div class="pip-card ${f.pip ? 'hired' : ''}">
-                <span class="pic">${art('pip')}</span>
-                <div><b>Pip the farmhand</b><small>${f.pip ? `Hired · waters, harvests and replants · $${FARM.pipWage}/day` : `Waters, harvests and replants for you · $${FARM.pipHireCost} to hire, then $${FARM.pipWage}/day`}</small></div>
-                <button class="mini-btn" onclick="togglePip()">${f.pip ? 'Let go' : 'Hire'}</button>
-            </div>
-            <button class="big-btn" onclick="closeFarm()">Back to the park</button>
+            <div class="farm-tabs">${Object.entries(FARM_TABS).map(([k, t]) => `
+                <button class="${farmTab === k ? 'chosen' : ''}" onclick="showFarmTab('${k}')"><span>${t.icon}</span>${t.name}</button>`).join('')}</div>
+            ${pages[farmTab]()}
         </div>
         <div id="farm-toast"></div>`;
 }
@@ -1198,16 +1214,21 @@ function updateHomeBar() {
     const bar = $('home-bar');
     if (!bar || !state.farm) return;
     const show = homesteadInView() && !farmOpen;
-    if (show !== homeBarShown) { bar.classList.toggle('show', show); homeBarShown = show; }
+    if (show !== homeBarShown) {
+        bar.classList.toggle('show', show);
+        $('app').classList.toggle('at-farm', show);        // hides the park's build icons (see "at-farm" in style.css)
+        homeBarShown = show;
+    }
     if (!show) return;
     const f = state.farm;
-    const pick = f.mode === 'build' ? `${CRAFTS[f.craft].icon} ${CRAFTS[f.craft].name}` : `${CROPS[f.seed] ? CROPS[f.seed].icon : '🌱'} ${CROPS[f.seed] ? CROPS[f.seed].name : 'Seeds'}`;
+    const pick = f.mode === 'build' ? CRAFTS[f.craft].icon : CROPS[f.seed] ? CROPS[f.seed].icon : '🌱';
+    const pickName = f.mode === 'build' ? CRAFTS[f.craft].name : CROPS[f.seed] ? CROPS[f.seed].name : 'Seeds';
     const html = `
         <button class="hb-mode ${f.mode === 'tend' ? 'on' : ''}" onclick="setFarmMode('tend')">🧺<span>Tend</span></button>
         <button class="hb-mode ${f.mode === 'dig' ? 'on' : ''}" onclick="setFarmMode('dig')">⛏️<span>Dig ${f.beds.length}/${maxFields()}</span></button>
         <button class="hb-mode ${f.mode === 'build' ? 'on' : ''}" onclick="setFarmMode('build')">🔨<span>Build</span></button>
-        <button class="hb-pick" onclick="openFarm()" title="Change what you plant or build">${pick} ▾</button>
-        <button class="hb-farm" onclick="openFarm()" title="Seeds, pantry, Pip and more">🏡</button>`;
+        <button class="hb-pick" onclick="openFarm('plant')" title="Change what you plant or build">${pick}<span>${pickName} ▾</span></button>
+        <button class="hb-farm" onclick="openFarm('pantry')" title="Pantry, Pip, beehive and more">🏡<span>Farm</span></button>`;
     if (bar.innerHTML !== html) bar.innerHTML = html;
 }
 

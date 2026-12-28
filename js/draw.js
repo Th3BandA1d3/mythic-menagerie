@@ -438,7 +438,7 @@ function spawnFloatingText(x, y, text, color) {
 
 function updateUI() {
     refreshViewOverlay();
-    $('money').textContent = state.money.toLocaleString();
+    $('money').textContent = state.money >= 1000000 ? shortMoney(state.money) : state.money.toLocaleString();
     $('guests').textContent = state.guests.length;
     const avgMood = averageGuestMood();
     $('guest-mood').textContent = avgMood === null ? '👥' : moodFace(avgMood);
@@ -468,7 +468,7 @@ function updateUI() {
     $('income-rate').textContent = `+$${Math.round(recentTotal / span).toLocaleString()}/s`;
 
     const totalUpkeep = state.creatures.reduce((sum, c) => sum + upkeepOf(c), 0) + (state.farm && state.farm.pip ? FARM.pipWage : 0);
-    $('daily-upkeep').textContent = totalUpkeep.toLocaleString();
+    $('daily-upkeep').textContent = shortMoney(totalUpkeep);      // "13k"; tap the clock for the exact number
 
     // Show red prices on tools you can't afford right now
     document.querySelectorAll('.tool').forEach(btn => {
@@ -476,11 +476,41 @@ function updateUI() {
     });
 }
 
-let toastTimer = null;
+/* ----- The message bar at the top of the map -----
+   New messages used to replace the old one right away, so when three things
+   happened at once you only saw the last. Now each message stays up for at
+   least TOAST_MIN, and the next ones wait in a short line (toastQueue). */
+const TOAST_MIN = 1300;          // milliseconds
+let toastTimer = null, toastNextTimer = null;
+let toastQueue = [];
+let toastShownAt = 0;
+let toastHold = TOAST_MIN;       // how long the message on screen may not be replaced
 function logMessage(msg) {
+    const t = $('toast');
+    if (toastQueue.includes(msg)) return;                                   // already waiting its turn
+    const age = Date.now() - toastShownAt;                                  // how long the current one has been up
+    if (t.textContent !== msg && (toastQueue.length || age < toastHold)) {
+        toastQueue.push(msg);
+        if (toastQueue.length > 5) toastQueue.shift();                      // too many: drop the oldest
+        clearTimeout(toastNextTimer);
+        toastNextTimer = setTimeout(nextToast, Math.max(0, toastHold - age));
+        return;
+    }
+    showToast(msg);
+}
+// hold: a longer time for messages you asked for, so there's time to read them
+function showToast(msg, hold = TOAST_MIN) {
     const t = $('toast');
     t.textContent = msg;
     t.classList.add('show');
+    toastShownAt = Date.now();
+    toastHold = hold;
+    clearTimeout(toastNextTimer);
+    if (toastQueue.length) toastNextTimer = setTimeout(nextToast, hold);
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
+}
+function nextToast() {
+    if (!toastQueue.length) return;
+    showToast(toastQueue.shift());
 }

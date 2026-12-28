@@ -658,14 +658,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
     transform: translate(-50%, -8px);
     max-width: calc(100% - 24px);
     padding: 7px 14px;
-    border-radius: 999px;
-    background: rgba(16, 28, 21, 0.88);
+    border-radius: 18px;
+    background: rgba(16, 28, 21, 0.92);
     color: #fff;
     font-size: 13px;
     font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    width: max-content;              /* as wide as the words, up to max-width; then it wraps */
+    text-align: center;
+    line-height: 1.3;
+    z-index: 52;                     /* above the goal pill */
     box-shadow: 0 6px 18px rgba(0,0,0,0.3);
     opacity: 0;
     pointer-events: none;
@@ -942,7 +943,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #park-modal.show, #robot-modal.show, #land-modal.show, #rating-modal.show, #creature-modal.show, #animals-modal.show, #review-modal.show { display: flex; }
 /* 📰 The critic's review: a little newspaper clipping */
 .review-card { text-align: center; background: #fbf7ec; }
-.level-badge .kstyle { background: #efe6ff; color: #5b3fb0; border-radius: 999px; padding: 2px 8px; font-weight: 700; }
 .j-study { display: grid; grid-template-columns: auto 1fr; gap: 6px; align-items: center; font-size: 11px; margin-top: 4px; color: #5b3fb0; }
 .j-study i { display: block; height: 6px; border-radius: 3px; background: #ece6f7; overflow: hidden; }
 .j-study b { display: block; height: 100%; background: #7c5cff; }
@@ -974,13 +974,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .journal-open {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
     margin-top: 8px; min-height: 44px; padding: 8px 12px; border-radius: 12px;
-    border: 2px solid #c9a86a; background: #fff6dc; font: 700 15px/1.2 inherit; color: var(--ink); cursor: pointer;
+    border: 2px solid #c9a86a; background: #fff6dc; font: 700 15px/1.2 var(--font-body); color: var(--ink); cursor: pointer;
 }
 .journal-open small { font-size: 12px; font-weight: 600; color: var(--muted); }
-.journal-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.journal-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
 .journal-tabs button {
     min-height: 44px; border-radius: 12px; border: 2px solid var(--parchment-edge); background: #fff;
-    font: 700 14px/1 inherit; color: var(--muted); cursor: pointer;
+    font: 700 14px/1 var(--font-body); color: var(--muted); cursor: pointer;
 }
 .journal-tabs button.chosen { background: #2f8a57; border-color: #2f8a57; color: #fff; }
 .j-biome { margin: 12px 2px 2px; font-weight: 800; font-size: 14px; color: var(--ink); }
@@ -1613,7 +1613,7 @@ body.dev-on .dev-badge { display: block; }
     position: fixed; inset: 0; z-index: 96;
     display: none; flex-direction: column; align-items: center;
     overflow-y: auto;
-    padding: calc(10px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom));
+    padding: calc(10px + env(safe-area-inset-top) + var(--fern-space, 0px)) 10px calc(14px + env(safe-area-inset-bottom));   /* --fern-space: see fernPlace() */
     background:
         radial-gradient(ellipse at 20% 108%, #d9a55c 0 30%, transparent 31%),
         radial-gradient(ellipse at 85% 112%, #c99049 0 34%, transparent 35%),
@@ -1734,11 +1734,13 @@ body.dev-on .dev-badge { display: block; }
 .wild-view.t-night::after { background: radial-gradient(circle at 50% 50%, rgba(20, 30, 80, 0.15), rgba(15, 20, 60, 0.5)); }
 .pip-card .bed-bar.pot-bar { position: static; display: block; margin-top: 4px; width: 100%; left: auto; right: auto; bottom: auto; }
 /* Park / Explorer / Farm levels */
-.level-badge { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 4px; }
-.level-badge span { background: #fff7e6; border: 1.5px solid #e8c98f; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; color: var(--ink); }
+.level-badge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 8px 0 4px; }
+.level-badge span { background: #fff7e6; border: 1.5px solid #e8c98f; border-radius: 999px; padding: 2px 4px; text-align: center; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--ink); }
 .level-badge span b { font-family: var(--font-fun); font-size: 14px; }
-.level-badge .harmony { background: #e5f7ea; border-color: #8fd4a2; color: #1e6b3a; }
-.level-badge .harmony.off { background: #f5f1ea; border-color: #e1d8c8; color: #7a6b55; font-weight: 600; }
+.level-notes { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; font-size: 12px; font-weight: 600; }
+.level-notes .kstyle { color: #5b3fb0; }
+.level-notes .harmony { color: #1e6b3a; }
+.level-notes .harmony.off { color: var(--muted); }
 .farm-rank { margin-top: 4px; }
 .q-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: #fff1c2; color: #8a5a00; font-size: 11px; font-weight: 700; }
 /* Link pop-up */
@@ -1755,7 +1757,7 @@ body.dev-on .dev-badge { display: block; }
 .lp-icons i { font-style: normal; font-size: 14px; color: #8fb89a; }
 .season-line { margin: 4px 0; font-size: 13px; color: #5a4a30; }
 .day-ring { position: relative; }
-.season-icon { position: absolute; right: -6px; bottom: -6px; font-style: normal; font-size: 13px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.4)); }
+.season-icon, .weather-icon { font-style: normal; font-size: 11px; line-height: 1; }
 .rank-prize { margin-top: 6px; font-size: 12px; font-weight: 700; color: #5b4a8c; }
 .exp-time { margin: 8px 0 2px; padding: 8px 10px; border-radius: 12px; background: rgba(255,250,236,0.7); font-size: 13px; color: #6e4a1a; }
 .exp-naptime { display: block; font-weight: 700; color: #5b4a8c; }
@@ -2105,14 +2107,6 @@ body.dev-on .exp-dev { display: flex; }
 #home-layer .hcell .h-big { width: 200%; height: 200%; }
 #home-layer .hcell.h-bed { border-width: 1px; }
 .entity.at-home { display: none !important; }
-#home-bar { position: absolute; left: 50%; top: 98px; transform: translateX(-50%); z-index: 40; display: none; gap: 6px; align-items: center;
-    background: rgba(251, 246, 233, 0.96); border: 2px solid var(--parchment-edge); border-radius: 16px; padding: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.25); max-width: calc(100% - 24px); }
-#home-bar.show { display: flex; }
-#home-bar button { font: inherit; border: 2px solid rgba(0,0,0,0.08); background: #fff; border-radius: 12px; padding: 6px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; font-size: 18px; line-height: 1.1; color: var(--ink); }
-#home-bar button span { font-size: 11px; font-weight: 700; }
-#home-bar .hb-mode.on { background: var(--forest-700); color: #fff; border-color: var(--forest-800); }
-#home-bar .hb-pick { font-size: 12px; font-weight: 800; flex-direction: row; gap: 4px; white-space: nowrap; }
-#home-bar .hb-farm { font-size: 20px; }
 .travel-btn { position: absolute; left: 12px; top: 12px; padding: 6px 10px; border-radius: 999px; border: 2px solid var(--parchment-edge); background: #fff; font: 700 13px var(--font-fun); cursor: pointer; color: var(--ink); }
 .farm-card h2, .exp-card h2 { padding-left: 0; }
 .farm-card > h2, .exp-card > .travel-btn + h2 { margin-top: 34px; }
@@ -2405,7 +2399,7 @@ button.exp-dest.meadow b { color: #24461a; }
 .st-task small { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .st-reward { margin-top: 10px; padding: 8px; border-radius: 10px; background: #fff4d6; font-size: 13px; font-weight: 700; color: #6e4a1a; }
 .st-old { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: center; width: 100%; margin-top: 6px; min-height: 44px; padding: 8px 10px;
-    border-radius: 12px; border: 2px solid var(--parchment-edge); background: #fffaf0; text-align: left; font: 600 14px/1.2 inherit; color: var(--ink); cursor: pointer; }
+    border-radius: 12px; border: 2px solid var(--parchment-edge); background: #fffaf0; text-align: left; font: 600 14px/1.2 var(--font-body); color: var(--ink); cursor: pointer; }
 .st-old small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
 #btn-story { position: relative; }
 #btn-story.dot::after { content: ''; position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: #e5484d; border: 2px solid #fff; }
@@ -2464,7 +2458,6 @@ button.exp-dest.meadow b { color: #24461a; }
 .journal-entry.gold { border-color: #e0a82e; background: linear-gradient(135deg, #fffbe8, #fff3c4); box-shadow: 0 0 0 2px #f6d77a inset; }
 
 /* ----- 🏅 Mastery (js/mastery.js) ----- */
-.journal-tabs { grid-template-columns: 1fr 1fr 1fr; }
 .mastery-tag { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; color: #a07a20; letter-spacing: 1px; vertical-align: middle; }
 .mastery-tag.top { color: #e0a020; }
 .mastery-dots { font-size: 11px; color: #e0a020; letter-spacing: 1px; margin-left: 4px; }
@@ -2738,8 +2731,6 @@ button.exp-dest.meadow b { color: #24461a; }
     opacity: 0.6;
 }
 
-/* Today's weather icon on the day ring (the season icon is the other corner) */
-.weather-icon { position: absolute; left: -6px; bottom: -6px; font-style: normal; font-size: 13px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.4)); }
 @media (prefers-reduced-motion: reduce) {
     #weather-fx, #weather-fx::before, #weather-fx::after, #weather-fx i,
     .wild-view::before { animation: none !important; }
@@ -2756,3 +2747,169 @@ button.exp-dest.meadow b { color: #24461a; }
     filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25));
 }
 #season-banner .fern-line { font-style: italic; color: #4a6b3a; margin-top: 4px; }
+
+/* =====================================================================
+   MENU CLEAN-UP (v2.30.0)
+   Shared pieces that every menu uses, so all the screens match.
+   The matching code is in js/menus.js.
+   ===================================================================== */
+
+/* ----- Top bar: two rows on a phone ----- */
+@media (max-width: 759px) {
+    #hud { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; gap: 6px; }
+    .stats { gap: 5px; }
+    #species-checklist { display: none !important; }   /* the robot tracker keeps just its two numbers */
+    .stat { flex: 1 1 auto; padding: 4px 7px; gap: 5px; }
+    .stat.money { flex: 1.4 1 auto; }
+    .hud-buttons { gap: 6px; }
+    .hud-btn { min-width: 44px; height: 38px; }       /* a comfortable size for a thumb */
+}
+#hud { scroll-margin-top: env(safe-area-inset-top); }      /* not used for layout: safeTop() in js/ui.js reads the notch size from here */
+.stat.day b { font-size: 13px; }
+.stat.day small { opacity: 0.9; }
+.burger { display: grid; gap: 3px; width: 18px; }
+.burger i { display: block; height: 2.5px; border-radius: 2px; background: currentColor; }
+
+/* Fingers can pinch to zoom, so touch screens don't need + and - buttons */
+@media (pointer: coarse) { .zoom-step { display: none; } }
+
+/* ----- The ✕ on every card ----- */
+.card { position: relative; }
+.card-x {
+    position: sticky; top: 0; float: right; z-index: 5;      /* sticky: it stays put while a long card scrolls */
+    width: 40px; height: 40px; margin: -6px -6px 0 8px;
+    border-radius: 50%; border: 2px solid var(--parchment-edge);
+    background: #fff; color: var(--ink);
+    font: 700 15px/1 var(--font-body);
+    display: grid; place-items: center;
+}
+.card-x:active { transform: translateY(1px); }
+/* These cards scroll on the inside, so their ✕ simply sits in the corner */
+#animals-modal .card-x, #journal-modal .card-x, #story-modal .card-x { position: absolute; top: 12px; right: 12px; margin: 0; }
+.card-x.in-row { position: static; float: none; margin: 0; border-radius: 12px; }
+.cc-nav { grid-template-columns: 44px 1fr 44px 44px; }
+
+/* Buttons keep their full height, even when a card is squeezed */
+.big-btn { flex: none; height: auto; min-height: 48px; padding: 6px 12px; line-height: 1.2; }
+.card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.card-actions .big-btn { font-size: 15px; padding: 0 6px; white-space: nowrap; }
+
+/* ----- Tiles: small square buttons in a row ----- */
+.tile-row { display: grid; gap: 8px; margin-top: 12px; }
+.tile-row.two { grid-template-columns: 1fr 1fr; }
+.tile-row.three, .tile-row.settings { grid-template-columns: repeat(3, 1fr); }
+.menu-tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 62px; padding: 7px 4px;
+    border-radius: 14px; border: 2px solid var(--parchment-edge);
+    background: #fff; box-shadow: inset 0 -3px 0 var(--parchment-edge);
+    font: 600 13px/1.2 var(--font-body); color: var(--ink);
+}
+.menu-tile .e { font-size: 21px; line-height: 1.1; }
+.menu-tile small { font-size: 12px; font-weight: 700; color: var(--ok); }
+.menu-tile.off { background: #f4efe4; }
+.menu-tile.off small { color: var(--muted); }
+.menu-tile:active { transform: translateY(1px); }
+
+/* ----- Folding topics (<details>) ----- */
+.fold { margin-top: 8px; border: 2px solid var(--parchment-edge); border-radius: 12px; background: #fffdf6; padding: 0 12px; }
+.fold[open] { padding-bottom: 8px; }
+.fold summary {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 44px; cursor: pointer; list-style: none;
+    font-weight: 700; font-size: 14px; color: var(--ink);
+}
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: '\25BE'; color: var(--muted); font-size: 16px; transition: transform 0.15s; }
+.fold[open] summary::after { transform: rotate(180deg); }
+
+/* ----- "5 need help" filter in the animals list ----- */
+.needy-btn {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    margin-top: 6px; min-height: 44px; padding: 6px 12px; border-radius: 12px;
+    border: 2px solid #f0b8a0; background: #fff1ea; color: #a8380c; font: 700 14px/1.2 var(--font-body);
+}
+.needy-btn small { font-size: 12px; font-weight: 700; text-decoration: underline; }
+.needy-btn.on { background: #a8380c; border-color: #a8380c; color: #fff; }
+
+/* Journal: headings stay in view while you scroll, and Mastery text gets more room */
+#journal-body .j-biome { position: sticky; top: 0; z-index: 2; margin: 8px -4px 2px; padding: 5px 6px; background: var(--cream); }
+.j-jump { position: sticky; top: 0; z-index: 3; display: flex; gap: 5px; margin: 6px -4px 0; padding: 4px; background: var(--cream); }
+.j-jump button { flex: 1; min-width: 0; height: 40px; padding: 0; border-radius: 12px; border: 2px solid var(--parchment-edge); background: #fff; font-size: 19px; }
+#journal-body .j-jump ~ .j-biome { position: static; }      /* the jump buttons take that spot on this page */
+.mastery-row { grid-template-columns: 34px 1fr 18px; }
+.journal-tabs button { padding: 0 2px; font-size: 13px; white-space: nowrap; }
+/* The STARTER / EARLY tag moves into the corner, so the text can use the full width */
+.journal-entry { position: relative; grid-template-columns: 48px 1fr; }
+.journal-entry .j-tier { position: absolute; top: 8px; right: 8px; }
+.journal-entry > div > b { display: block; padding-right: 70px; }
+.bond-note { line-height: 1.5; }
+.bond-note .star-btn { margin-left: 8px; }
+
+/* ----- The farm bar: covers the park's tools while you're at the farm -----
+   It lies on top of the dock instead of pushing things around, so the map
+   never changes size and the view doesn't jump. */
+#dock { position: relative; }
+#home-bar {
+    position: absolute; inset: 0; z-index: 6;
+    display: none; gap: 6px; align-items: stretch; justify-content: center;
+    padding: 12px 10px calc(12px + env(safe-area-inset-bottom));
+    background: #eef6e2;
+}
+#home-bar.show { display: flex; }
+#home-bar button {
+    flex: 1 1 0; min-width: 0; max-width: 130px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    border: 2px solid var(--parchment-edge); border-radius: 16px; background: #fff;
+    box-shadow: 0 3px 0 var(--parchment-edge);
+    padding: 4px 2px; font: 400 24px/1.1 var(--font-body); color: var(--ink);
+}
+#home-bar button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 700; }
+#home-bar .hb-pick { flex-grow: 1.35; border-color: var(--gold); background: #fff6dc; }
+#home-bar .hb-mode.on { background: var(--forest-700); color: #fff; border-color: var(--forest-800); box-shadow: 0 3px 0 var(--forest-900); }
+/* If the tool bar is tucked away there's no room in the dock: float just above it */
+#dock.tucked #home-bar { inset: auto 0 100% 0; height: 92px; padding: 8px 10px; border-top: 3px solid var(--parchment-edge); }
+#app.at-farm:has(#dock.tucked) .mode-toggle, #app.at-farm:has(#dock.tucked) .zoom-controls { bottom: 102px; }
+/* The park's build icons aren't used on the farm */
+#app.at-farm .tool-rail, #app.at-farm #goal-pill { display: none; }
+#app.at-farm .mode-toggle { left: 10px; }
+
+/* ----- Homestead panel tabs ----- */
+.farm-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 8px; }
+.farm-tabs button {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; justify-content: center;
+    border-radius: 12px; border: 2px solid var(--parchment-edge); background: #fff;
+    font: 700 12.5px/1.1 var(--font-body); color: var(--muted);
+}
+.farm-tabs span { font-size: 19px; }
+.farm-tabs button.chosen { background: #2f8a57; border-color: #2f8a57; color: #fff; }
+.farm-close { width: 40px; height: 40px; }
+
+/* ----- Wildlands trailhead ----- */
+.exp-dest .mastery-tag { display: block; margin: 1px 0 2px; }
+.exp-dest .pic, .exp-dest .pic .art { width: 48px; height: 48px; }
+button.exp-dest { grid-template-columns: 48px 1fr; padding: 8px 10px; font-size: 13.5px; line-height: 1.35; }
+/* "Set off" stays at the bottom of the screen, so you never have to scroll to find it */
+.set-off-bar { position: sticky; bottom: calc(-14px - env(safe-area-inset-bottom)); z-index: 5; margin: 6px -16px -14px; padding: 4px 16px 14px; border-radius: 0 0 20px 20px; background: linear-gradient(transparent, var(--cream) 14px); }
+.set-off-bar .big-btn { margin-top: 8px; }
+
+/* Very small phones (like the first iPhone SE) */
+@media (max-width: 350px) {
+    .journal-tabs button { font-size: 11.5px; }
+    .cc-nav { grid-template-columns: 38px 1fr 38px 40px; gap: 5px; }
+    .cc-nav button.all { font-size: 12px; padding: 0 2px; }
+    .card-actions .big-btn { font-size: 13px; padding: 0 2px; }
+    .cc-stats div { padding: 6px; }
+}
+@media (max-height: 600px) { .rail-btn { height: 33px; } .tool-rail { gap: 1px; } }
+@media (max-width: 350px) { .brand .title { display: none; } }      /* keeps the top bar at two rows */
+
+/* A slide-in pop-up is showing? Then the message bar moves below it */
+#toast { transition: opacity 0.25s, transform 0.25s, top 0.25s; }
+body:has(#link-pop.show) #toast { top: 96px; }
+@media (max-width: 759px) { body:has(#link-pop.show) #toast { top: 58px; } }
+#park-modal .park-summary, .travel-map { margin-top: 18px; }
+
+/* With 30 creatures the bar is long: the ones you can buy come first, locked ones after */
+#toolbar .tool.locked { order: 1; }
+.tool .name { line-height: 1.05; }      /* two-line names like Glassback Skink fit */

@@ -198,6 +198,7 @@ function openAreaCard(key) {
         body = `<p>All clear! Connect a path, add a restroom, and build pens for ${areaGood(key)}.</p>`;
     }
     $('area-card').innerHTML = `
+        ${cardX('closeAreaCard()')}
         <div class="area-hero t-${areaTerrain(key)}">${a.icon}</div>
         <h2>${a.name}</h2>
         ${a.parent ? `<div class="area-parent">An expansion of <a onclick="openAreaCard('${a.parent}')">${AREAS[a.parent].icon} ${AREAS[a.parent].name}</a></div>` : ''}
@@ -206,7 +207,7 @@ function openAreaCard(key) {
         ${biomeSection(key)}
         ${expansionList(key)}
         ${state.stardust ? `<div class="area-dust">✨ Stardust found: ${state.stardust}</div>` : ''}
-        <button class="area-close" onclick="closeAreaCard()">Close</button>`;
+`;
     $('land-modal').classList.add('show');
 }
 // The list of an area's expansions at the bottom of its card (once you own the area)
