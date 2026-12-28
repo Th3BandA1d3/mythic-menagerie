@@ -184,6 +184,9 @@ const DIRS = [
     { name: 'Up',    view: 'back' },
 ];
 
+// True while a mirrored (facing right) frame is being drawn, so effects with writing can flip back.
+let fxMirrored = false;
+
 function drawFrame(key, poseName, frameIndex, dirName = 'Left') {
     const dir = DIRS.find(d => d.name === dirName);
     const base = RIGS[key];
@@ -199,8 +202,10 @@ function drawFrame(key, poseName, frameIndex, dirName = 'Left') {
     let out = `<ellipse cx="${rig.feet[0]}" cy="62" rx="${17 * shrink}" ry="${3 * shrink}" fill="${OUTLINE}" opacity="${0.22 * shrink}"/>`;
 
     const fxBehind = [], fxFront = [];
+    fxMirrored = !!dir.mirror;
     (f.fx || []).forEach(([name, ...args]) => {
-        (name === 'hole' ? fxBehind : fxFront).push(FX[name](...args));
+        (name === 'hole' || FX[name].behind ? fxBehind : fxFront)   // glows and moons go behind the creature
+            .push(FX[name](...args));
     });
     out += fxBehind.join('');
 
