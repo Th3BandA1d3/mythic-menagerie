@@ -56,7 +56,7 @@ function weatherLovedSpecies() {
 function weatherCardNote(c) {
     if (!weatherLoves(c)) return '';
     const w = weatherNow();
-    return `<div class="cc-note season-note in">${w.icon} <b>${w.name}!</b> ${c.name}s love this weather: +${Math.round(WEATHER_RULES.lovedAppeal * 100)}% appeal today.</div>`;
+    return `<div class="cc-note season-note in">${w.icon} <b>${w.name}!</b> ${plural(c.name)} love this weather: +${Math.round(WEATHER_RULES.lovedAppeal * 100)}% appeal today.</div>`;
 }
 
 // Rain waters every planted field square on the farm (called by tickFarm each game second)

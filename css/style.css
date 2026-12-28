@@ -1311,7 +1311,9 @@ body.dev-on .dev-badge { display: block; }
 /* Creatures, guests and robots on the map */
 .entity .sprite .art { width: 34px; height: 34px; }
 .creature.c-gnome .sprite .art, .creature.c-jackalope .sprite .art,
-.creature.c-fairy .sprite .art, .creature.c-imp .sprite .art { width: 33px; height: 33px; }
+.creature.c-kappa .sprite .art, .creature.c-fairy .sprite .art, .creature.c-imp .sprite .art { width: 33px; height: 33px; }
+.creature.c-snowlion .sprite .art, .creature.c-griffin .sprite .art, .creature.c-kelpie .sprite .art,
+.creature.c-sphinx .sprite .art, .creature.c-golem .sprite .art, .creature.c-pegasus .sprite .art,
 .creature.c-unicorn .sprite .art, .creature.c-yeti .sprite .art,
 .creature.c-centaur .sprite .art, .creature.c-dragon .sprite .art { width: 42px; height: 42px; margin-top: -6px; }
 .creature.egg .sprite .art { width: 24px; height: 24px; margin-top: 4px; }
