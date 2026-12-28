@@ -1988,7 +1988,8 @@ body.dev-on .exp-dev { display: flex; }
 @keyframes targetSpin { to { transform: rotate(360deg); } }
 .mode-toggle button#mode-work.active { background: #2f7fb8; }   /* blue = "doing chores, not building" */
 #viewport.mode-work { cursor: pointer; }
-#toolbar.resting .tool { opacity: 0.6; }
+/* Work mode: no tool is in your hand, so none looks picked. Tap one to build. */
+#toolbar.resting .tool.active { border-color: var(--parchment-edge); background: #fff; transform: none; box-shadow: 0 3px 0 var(--parchment-edge); }
 
 
 /* ----- Captive breeding: M/F badges, nest eggs, incubators ----- */
@@ -3079,11 +3080,11 @@ body:has(#puzzle) #tour-card { visibility: hidden; }      /* Fern keeps quiet wh
 #app[data-tour="controls"] :is(#dock, .tool-rail, .zoom-controls),
 #app:is([data-tour="build"], [data-tour="explore"]) :is(.zoom-controls, .rail-btn:not(.rail-clear)) { display: none; }
 #app[data-tour="controls"] .mode-toggle { left: 10px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-/* Fern's card covers the bottom corner, so the shovel and Build / Move wait at the top left */
+/* Fern's card covers the bottom corner, so the shovel and Build / Work wait at the top left */
 #app[data-tour="explore"] :is(.tool-rail, .mode-toggle) { display: none; }      /* they would sit on top of the Trailhead */
 #app:is([data-tour="build"], [data-tour="explore"]) .tool-rail { top: 64px; bottom: auto; }
 #app:is([data-tour="build"], [data-tour="explore"]) .mode-toggle { left: 10px; top: 116px; bottom: auto; flex-direction: column; }
-#app:is([data-tour="build"], [data-tour="explore"]) :is(#mode-remodel, #mode-work, .mode-toggle .lbl) { display: none; }
+#app:is([data-tour="build"], [data-tour="explore"]) :is(#mode-remodel, #mode-move, .mode-toggle .lbl) { display: none; }
 #app:is([data-tour="build"], [data-tour="explore"]) .rail-clear { margin: 0; }
 #app:is([data-tour="build"], [data-tour="explore"]) .rail-clear::before { display: none; }
 #toolbar .tool.not-yet { display: none; }

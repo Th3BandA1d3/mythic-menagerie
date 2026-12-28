@@ -106,7 +106,8 @@ let state = {
     dayTimer: 0,
     dayDuration: 15 * 60, // seconds per in-game day (15 real minutes)
     selectedTool: 'fence',
-    inputMode: 'build', // 'build' = one finger builds, 'move' = one finger slides the map,
+    inputMode: 'work',  // 'work' = taps walk the Keeper (every park opens like this),
+                        // 'build' = one finger builds, 'move' = one finger slides the map,
                         // 'remodel' = like build, but allowed to replace what's already there
     gameSpeed: 1,      // 0 = paused, 1 = normal, 2 = fast
     soundEnabled: true,
@@ -296,6 +297,7 @@ function init() {
     updateCatchPill();
     applySpeedUI();
     setTool('fence');
+    setInputMode('work', true);     // nothing gets built until you pick a tool
     addCardCloseButtons();      // the ✕ on every pop-up card (js/menus.js)
     updateUI();
     if (loaded) {
@@ -1103,7 +1105,8 @@ function showGhost(tile) {
 
 function hideGhost() { $('ghost').classList.remove('show'); }
 
-function setInputMode(mode) {
+// quiet = true: the game switched by itself, so don't pop up a message about it
+function setInputMode(mode, quiet = false) {
     const was = state.inputMode;
     state.inputMode = mode;
     $('mode-build').classList.toggle('active', mode === 'build');
@@ -1116,8 +1119,8 @@ function setInputMode(mode) {
     $('ghost').classList.toggle('remodel', mode === 'remodel');
     if (mode === 'move' || mode === 'work') hideGhost();
     if (mode === 'work' && was !== 'work') {
-        $('tool-hint').innerHTML = `${art('keeper')} Work <em>· tap to walk the Keeper · tap a trough, restroom or litter to do the chore</em>`;
-        logMessage('🧹 Work: tap anywhere to walk your Keeper. Tap a trough, restroom or litter and the Keeper goes and does it.');
+        $('tool-hint').innerHTML = `${art('keeper')} Work <em>· tap to walk · pick a tool to build</em>`;
+        if (!quiet) logMessage('🧹 Work: tap anywhere to walk your Keeper. Tap a trough, restroom or litter and the Keeper goes and does it.');
     } else if (was === 'work' && mode !== 'work') {
         setTool(state.selectedTool);      // put the tool hint back
     }

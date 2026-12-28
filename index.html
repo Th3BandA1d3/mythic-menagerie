@@ -22,7 +22,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.33.1">
+    <link rel="stylesheet" href="css/style.css?v=2.33.2">
 </head>
 <body>
 
@@ -1540,7 +1540,7 @@
         <button id="catch-pill" class="map-ui" onclick="tapCatchPill()" title="Let your caught creature out"></button>
 
         <div class="map-ui mode-toggle" role="group" aria-label="Touch mode">
-            <button id="mode-build" class="active" onclick="setInputMode('build')"><span class="emo">🔨</span><span class="lbl">Build</span></button>
+            <button id="mode-build" onclick="setInputMode('build')"><span class="emo">🔨</span><span class="lbl">Build</span></button>
             <button id="mode-move" onclick="setInputMode('move')"><span class="emo">✋</span><span class="lbl">Move</span></button>
             <button id="mode-remodel" onclick="setInputMode('remodel')" title="Remodel: build over fences, paths and buildings"><span class="emo">🔁</span><span class="lbl">Remodel</span></button>
             <button id="mode-work" onclick="setInputMode('work')" title="Work: walk the Keeper and do chores"><span class="emo">🧹</span><span class="lbl">Work</span></button>
@@ -1607,7 +1607,7 @@
             <details class="fold">
                 <summary>☝️ Controls</summary>
                 <ul>
-                <li><span class="e">☝️</span><div><b>One finger</b> builds. Drag it to paint fences and paths.</div></li>
+                <li><span class="e">☝️</span><div><b>One finger</b> walks your Keeper (tap) or slides the map (drag). After you pick a tool, it builds: drag to paint fences and paths.</div></li>
                 <li><span class="e">✌️</span><div><b>Two fingers</b> move the map. Pinch to zoom.</div></li>
                 <li><span class="e">🖱️</span><div>On a computer: <b>scroll wheel</b> zooms, <b>right-drag</b> or <b>Space + drag</b> moves.</div></li>
                 </ul>
@@ -1615,10 +1615,10 @@
             <details class="fold">
                 <summary>🔨 The four modes (bottom left)</summary>
                 <ul>
-                <li><span class="e">🔨</span><div><b>Build</b> only builds on empty ground, so you can't wreck things by accident.</div></li>
+                <li><span class="e">🔨</span><div><b>Build</b> turns on when you pick a tool. It only builds on empty ground, so you can't wreck things by accident.</div></li>
                 <li><span class="e">✋</span><div><b>Move</b> slides the map with one finger.</div></li>
                 <li><span class="e">🔁</span><div><b>Remodel</b> builds over fences, paths and buildings, and gives back half of what the old thing cost.</div></li>
-                <li><span class="e">🧹</span><div><b>Work</b> lets you walk your <b>Keeper</b> (the explorer in the sun hat). Tap anywhere to walk there, or tap a trough, restroom or litter and the Keeper goes and does the chore. The Keeper can't climb fences, so pens need a 🚪 Gate.</div></li>
+                <li><span class="e">🧹</span><div><b>Work</b> is on whenever you open your park. It lets you walk your <b>Keeper</b> (the explorer in the sun hat). Tap anywhere to walk there, or tap a trough, restroom or litter and the Keeper goes and does the chore. The Keeper can't climb fences, so pens need a 🚪 Gate.</div></li>
                 </ul>
             </details>
             <details class="fold">
@@ -2015,68 +2015,68 @@
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
 <!-- Animated sprites: the drawing engine + every creature and person (see sprites/README.md) -->
-<script src="sprites/rigs.js?v=2.33.1"></script>
-<script src="sprites/rigs-real.js?v=2.33.1"></script>
-<script src="sprites/rigs-views.js?v=2.33.1"></script>
-<script src="sprites/creatures/fairy.js?v=2.33.1"></script>
-<script src="sprites/creatures/dryad.js?v=2.33.1"></script>
-<script src="sprites/creatures/frostling.js?v=2.33.1"></script>
-<script src="sprites/creatures/cinderbeetle.js?v=2.33.1"></script>
-<script src="sprites/creatures/mushling.js?v=2.33.1"></script>
-<script src="sprites/creatures/wisp.js?v=2.33.1"></script>
-<script src="sprites/creatures/skink.js?v=2.33.1"></script>
-<script src="sprites/creatures/miragefox.js?v=2.33.1"></script>
-<script src="sprites/creatures/shellsprite.js?v=2.33.1"></script>
-<script src="sprites/creatures/selkie.js?v=2.33.1"></script>
-<script src="sprites/creatures/hob.js?v=2.33.1"></script>
-<script src="sprites/creatures/puca.js?v=2.33.1"></script>
-<script src="sprites/creatures/unicorn.js?v=2.33.1"></script>
-<script src="sprites/creatures/imp.js?v=2.33.1"></script>
-<script src="sprites/creatures/yeti.js?v=2.33.1"></script>
-<script src="sprites/creatures/centaur.js?v=2.33.1"></script>
-<script src="sprites/creatures/dragon.js?v=2.33.1"></script>
-<script src="sprites/creatures/kraken.js?v=2.33.1"></script>
-<script src="sprites/creatures/shared-bodies.js?v=2.33.1"></script>
-<script src="sprites/creatures/snowlion.js?v=2.33.1"></script>
-<script src="sprites/creatures/griffin.js?v=2.33.1"></script>
-<script src="sprites/creatures/kelpie.js?v=2.33.1"></script>
-<script src="sprites/creatures/kappa.js?v=2.33.1"></script>
-<script src="sprites/creatures/phoenix.js?v=2.33.1"></script>
-<script src="sprites/creatures/sphinx.js?v=2.33.1"></script>
-<script src="sprites/creatures/moonmoth.js?v=2.33.1"></script>
-<script src="sprites/creatures/barghest.js?v=2.33.1"></script>
-<script src="sprites/creatures/golem.js?v=2.33.1"></script>
-<script src="sprites/creatures/pegasus.js?v=2.33.1"></script>
-<script src="sprites/people/person.js?v=2.33.1"></script>
-<script src="sprites/people/keeper.js?v=2.33.1"></script>
-<script src="sprites/people/fern.js?v=2.33.1"></script>
-<script src="sprites/people/guests.js?v=2.33.1"></script>
-<script src="js/rig-sprites.js?v=2.33.1"></script>
-<script src="js/data.js?v=2.33.1"></script>
+<script src="sprites/rigs.js?v=2.33.2"></script>
+<script src="sprites/rigs-real.js?v=2.33.2"></script>
+<script src="sprites/rigs-views.js?v=2.33.2"></script>
+<script src="sprites/creatures/fairy.js?v=2.33.2"></script>
+<script src="sprites/creatures/dryad.js?v=2.33.2"></script>
+<script src="sprites/creatures/frostling.js?v=2.33.2"></script>
+<script src="sprites/creatures/cinderbeetle.js?v=2.33.2"></script>
+<script src="sprites/creatures/mushling.js?v=2.33.2"></script>
+<script src="sprites/creatures/wisp.js?v=2.33.2"></script>
+<script src="sprites/creatures/skink.js?v=2.33.2"></script>
+<script src="sprites/creatures/miragefox.js?v=2.33.2"></script>
+<script src="sprites/creatures/shellsprite.js?v=2.33.2"></script>
+<script src="sprites/creatures/selkie.js?v=2.33.2"></script>
+<script src="sprites/creatures/hob.js?v=2.33.2"></script>
+<script src="sprites/creatures/puca.js?v=2.33.2"></script>
+<script src="sprites/creatures/unicorn.js?v=2.33.2"></script>
+<script src="sprites/creatures/imp.js?v=2.33.2"></script>
+<script src="sprites/creatures/yeti.js?v=2.33.2"></script>
+<script src="sprites/creatures/centaur.js?v=2.33.2"></script>
+<script src="sprites/creatures/dragon.js?v=2.33.2"></script>
+<script src="sprites/creatures/kraken.js?v=2.33.2"></script>
+<script src="sprites/creatures/shared-bodies.js?v=2.33.2"></script>
+<script src="sprites/creatures/snowlion.js?v=2.33.2"></script>
+<script src="sprites/creatures/griffin.js?v=2.33.2"></script>
+<script src="sprites/creatures/kelpie.js?v=2.33.2"></script>
+<script src="sprites/creatures/kappa.js?v=2.33.2"></script>
+<script src="sprites/creatures/phoenix.js?v=2.33.2"></script>
+<script src="sprites/creatures/sphinx.js?v=2.33.2"></script>
+<script src="sprites/creatures/moonmoth.js?v=2.33.2"></script>
+<script src="sprites/creatures/barghest.js?v=2.33.2"></script>
+<script src="sprites/creatures/golem.js?v=2.33.2"></script>
+<script src="sprites/creatures/pegasus.js?v=2.33.2"></script>
+<script src="sprites/people/person.js?v=2.33.2"></script>
+<script src="sprites/people/keeper.js?v=2.33.2"></script>
+<script src="sprites/people/fern.js?v=2.33.2"></script>
+<script src="sprites/people/guests.js?v=2.33.2"></script>
+<script src="js/rig-sprites.js?v=2.33.2"></script>
+<script src="js/data.js?v=2.33.2"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.33.1"></script>
-<script src="js/draw.js?v=2.33.1"></script>
-<script src="js/park.js?v=2.33.1"></script>
-<script src="js/events.js?v=2.33.1"></script>
-<script src="js/areas.js?v=2.33.1"></script>
-<script src="js/expeditions.js?v=2.33.1"></script>
-<script src="js/wildlands.js?v=2.33.1"></script>
-<script src="js/homestead.js?v=2.33.1"></script>
-<script src="js/seasons.js?v=2.33.1"></script>
-<script src="js/weather.js?v=2.33.1"></script>
-<script src="js/journal.js?v=2.33.1"></script>
-<script src="js/finds.js?v=2.33.1"></script>
-<script src="js/story.js?v=2.33.1"></script>
-<script src="js/legends.js?v=2.33.1"></script>
-<script src="js/puzzles.js?v=2.33.1"></script>
-<script src="js/requests.js?v=2.33.1"></script>
-<script src="js/bond.js?v=2.33.1"></script>
-<script src="js/mastery.js?v=2.33.1"></script>
-<script src="js/pacing.js?v=2.33.1"></script>
-<script src="js/ui.js?v=2.33.1"></script>
-<script src="js/menus.js?v=2.33.1"></script>
+<script src="js/core.js?v=2.33.2"></script>
+<script src="js/draw.js?v=2.33.2"></script>
+<script src="js/park.js?v=2.33.2"></script>
+<script src="js/events.js?v=2.33.2"></script>
+<script src="js/areas.js?v=2.33.2"></script>
+<script src="js/expeditions.js?v=2.33.2"></script>
+<script src="js/wildlands.js?v=2.33.2"></script>
+<script src="js/homestead.js?v=2.33.2"></script>
+<script src="js/seasons.js?v=2.33.2"></script>
+<script src="js/weather.js?v=2.33.2"></script>
+<script src="js/journal.js?v=2.33.2"></script>
+<script src="js/finds.js?v=2.33.2"></script>
+<script src="js/story.js?v=2.33.2"></script>
+<script src="js/legends.js?v=2.33.2"></script>
+<script src="js/puzzles.js?v=2.33.2"></script>
+<script src="js/requests.js?v=2.33.2"></script>
+<script src="js/bond.js?v=2.33.2"></script>
+<script src="js/mastery.js?v=2.33.2"></script>
+<script src="js/pacing.js?v=2.33.2"></script>
+<script src="js/ui.js?v=2.33.2"></script>
+<script src="js/menus.js?v=2.33.2"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {

@@ -33,6 +33,7 @@ function closeMainMenu() {
     menuOpen = false;
     $('main-menu').classList.remove('show');
     lastFrameTime = null;      // so the clock doesn't jump forward by the time spent in the menu
+    setInputMode('work', true);     // new game or Continue: start by walking around, not building
 }
 
 function renderMainMenu() {
@@ -472,12 +473,14 @@ const FERN_PLAN = {
     restroom: { x: 9, y: 13 }
 };
 
+// Is this the tool you're building with right now? (In Work mode your hands are free.)
+const inHand = tool => state.selectedTool === tool && ['build', 'remodel'].includes(state.inputMode);
 const isTouch = () => window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 const toolSel = tool => `#tool-${tool}`;
 
 // Point at a tool button until it's picked, then at nothing (the map marks take over)
 function toolOrMap(tool) {
-    return () => state.selectedTool === tool ? null : $(`tool-${tool}`);
+    return () => inHand(tool) ? null : $(`tool-${tool}`);
 }
 
 const FERN_STEPS = [
@@ -492,13 +495,13 @@ const FERN_STEPS = [
     {
         id: 'controls', chapter: 'build', screen: 'park', target: '.mode-toggle',
         say: () => isTouch()
-            ? "<b>One finger</b> builds. <b>Two fingers</b> slide the map and pinch to zoom. To slide with one finger, tap <b>✋ Move</b>."
-            : "Quick tip first. <b>Click</b> to build, and drag to paint. <b>Scroll</b> to zoom, and <b>right-drag</b> (or Space + drag) to slide the map. <b>✋ Move</b> lets you slide with a normal drag too.",
+            ? "You start in 🧹 <b>Work</b>: <b>tap</b> to walk your Keeper, <b>drag</b> to slide the map, <b>pinch</b> to zoom. Pick a tool and you're in 🔨 <b>Build</b>, where one finger builds."
+            : "You start in 🧹 <b>Work</b>: <b>click</b> to walk your Keeper, <b>drag</b> to slide the map, <b>scroll</b> to zoom. Pick a tool and you're in 🔨 <b>Build</b>, where a click builds and <b>right-drag</b> slides.",
         next: 'Got it'
     },
     {
         id: 'path', chapter: 'build', screen: 'park', target: toolOrMap('path'),
-        say: () => state.selectedTool !== 'path'
+        say: () => !inHand('path')
             ? "Guests come in through the ⛩️ <b>gate</b> and follow paths. Pick the <b>Path</b> tool down below."
             : `Now ${isTouch() ? 'drag your finger' : 'drag'} along the glowing squares to lay a path. Each square is $5. <small>(${fernCount('path')}/6 squares)</small>`,
         marks: () => fernPlanMarks(FERN_PLAN.path, 'path'),
@@ -508,9 +511,9 @@ const FERN_STEPS = [
     },
     {
         id: 'fence', chapter: 'build', screen: 'park', target: toolOrMap('fence'),
-        say: () => state.selectedTool !== 'fence'
+        say: () => !inHand('fence')
             ? "Next, a pen! Creatures need a fence <b>all the way around</b>. Pick the <b>Fence</b> tool."
-            : 'Paint fence over every glowing square. A pen only works when it\'s <b>fully closed</b>. Made a mistake? The shovel on the left clears it.',
+            : 'Paint fence over every glowing square. A pen only works when it\'s <b>fully closed</b>. Made a mistake? The shovel on the left clears it. Tap 🧹 to stop building.',
         marks: () => fernPlanMarks(fernPenRing(), 'fence', ['pengate']),
         goal: () => fernPens().some(p => p.length >= 6),
         frame: () => fernPenRing().concat(FERN_PLAN.path),
@@ -518,7 +521,7 @@ const FERN_STEPS = [
     },
     {
         id: 'gate', chapter: 'build', screen: 'park', target: toolOrMap('pengate'),
-        say: () => state.selectedTool !== 'pengate'
+        say: () => !inHand('pengate')
             ? 'Every pen needs a <b>gate</b> so keepers and robots can get in to feed and clean. Pick the <b>Gate</b> tool.'
             : 'Tap a fence square to turn it into a gate. The glowing one opens right onto your path. (Creatures can\'t open gates, don\'t worry!)',
         marks: () => { const g = fernGateSpot(); return g ? [{ ...g, kind: 'gate' }] : []; },
@@ -528,7 +531,7 @@ const FERN_STEPS = [
     },
     {
         id: 'trough', chapter: 'build', screen: 'park', target: toolOrMap('food'),
-        say: () => state.selectedTool !== 'food'
+        say: () => !inHand('food')
             ? 'A hungry creature is a grumpy creature. Pick <b>Food</b> 🍎. It\'s a fruit trough, and jackalopes love fruit.'
             : 'Tap a square <b>inside</b> the pen to set the trough down.',
         marks: () => { const t = fernTroughSpot(); return t ? [{ ...t, kind: 'spot' }] : []; },
@@ -615,7 +618,7 @@ const FERN_STEPS = [
     },
     {
         id: 'restroom', chapter: 'care', screen: 'park', target: toolOrMap('restroom'),
-        say: () => state.selectedTool !== 'restroom'
+        say: () => !inHand('restroom')
             ? 'Guests will need a restroom! Pick <b>Restroom</b> 🚻 ($150).'
             : 'Put it <b>right next to a path</b>, or guests can\'t reach it.',
         marks: () => { const r = fernRestroomSpot(); return r ? [{ ...r, kind: 'spot' }] : []; },
@@ -625,7 +628,7 @@ const FERN_STEPS = [
     },
     {
         id: 'clean', chapter: 'care', screen: 'park', target: '#mode-work',
-        say: 'Every visit makes a restroom a little dirtier, and guests sometimes drop litter on paths. <b>Tap a restroom or litter</b> and your Keeper goes and cleans it. Switch to 🧹 <b>Work</b> mode to walk the Keeper anywhere with a tap. Later on, Robot Workers can do these chores for you.',
+        say: 'Every visit makes a restroom a little dirtier, and guests sometimes drop litter on paths. <b>Tap a restroom or litter</b> and your Keeper goes and cleans it. In 🧹 <b>Work</b> mode, a tap walks the Keeper anywhere. Later on, Robot Workers can do these chores for you.',
         next: 'Got it'
     },
     {
