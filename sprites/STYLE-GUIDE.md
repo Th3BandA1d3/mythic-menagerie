@@ -49,10 +49,10 @@ Sprites are always drawn as a full-size **adult filling the frame**. The game wi
 
 | Size | Height | Creatures |
 |---|---|---|
-| Tiny | 0.5 | Gnome, Fairy, Mushling, Wisp, Glassback Skink, Shellsprite, Hob |
+| Tiny | 0.5 | Gnome, Fairy, Mushling, Wisp, Glassback Skink, Shellsprite, Hob, Kappa |
 | Small | 0.7 | Jackalope, Cinder Beetle, Frostling, Imp, Mirage Fox |
 | Medium | 1.0 | Dryad, Selkie, Púca |
-| Large | 1.5 | Unicorn, Yeti, Centaur, Snow Lion, Griffin |
+| Large | 1.5 | Unicorn, Yeti, Centaur, Snow Lion, Griffin, Kelpie |
 | Huge | 2.4 | Dragon, Kraken |
 
 **Age** (multiplied by the adult size):
