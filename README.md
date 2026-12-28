@@ -31,6 +31,8 @@ Open `index.html` in any modern browser. You don't need to install anything.
 - Every creature needs a **big enough pen** (Gnome 4 squares ... Dragon 20). A cramped creature shows 😣 and guests won't be impressed.
 - Reach **⭐ 3.5 and $20,000** and the map grows into new land: ❄️ **Frostpeak** (Yetis), 🔥 **Cinder Flats** (Imps) and 🌾 **Wild Meadow** (Centaurs need a 20-square pen).
 
+- **30 creatures** live in the Wildlands. Each zone has its own, and rarer ones (Moonmoth, Sphinx, Griffin, Snow Lion, Phoenix, Pegasus...) appear as your Explorer rank grows. Befriend 3 of a kind and the shop sells it too.
+
 ## Running a real park
 
 - **Eggs:** new creatures arrive as 🥚 eggs and hatch after a short wait (8 seconds for a Gnome, up to 50 for a Centaur).

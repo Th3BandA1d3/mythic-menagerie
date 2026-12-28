@@ -46,7 +46,8 @@ function zoneStats(key) {
     };
     return { z, parts, friends, total: roster.length, points: parts.trips + parts.treasure + parts.species + parts.explore };
 }
-function zoneMastery(key) { return levelFrom(zoneStats(key).points, MASTERY.zone.levels); }
+// A zone you've mastered stays mastered, even when an update adds new species to find there
+function zoneMastery(key) { return mastery().prized[`zone:${key}`] !== undefined ? 5 : levelFrom(zoneStats(key).points, MASTERY.zone.levels); }
 
 // finishTrip(): count the trip, its treasure, and how much of the map you saw
 function noteZoneTrip(d) {

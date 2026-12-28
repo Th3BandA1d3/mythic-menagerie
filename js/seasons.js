@@ -40,7 +40,7 @@ function seasonNote(c) {
     const s = lovedSeason(c.name);
     if (!s) return '';
     if (s.key === seasonOf().key) {
-        return `<div class="cc-note season-note in">${s.icon} <b>In season!</b> ${c.name}s love ${s.name.toLowerCase()}: +${Math.round(SEASON_RULES.lovedAppeal * 100)}% appeal.</div>`;
+        return `<div class="cc-note season-note in">${s.icon} <b>In season!</b> ${plural(c.name)} love ${s.name.toLowerCase()}: +${Math.round(SEASON_RULES.lovedAppeal * 100)}% appeal.</div>`;
     }
     return `<div class="cc-note season-note">${s.icon} Favorite season: <b>${s.name}</b> (+${Math.round(SEASON_RULES.lovedAppeal * 100)}% appeal then)</div>`;
 }

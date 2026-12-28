@@ -346,7 +346,8 @@ const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b336
              stars: park rating, guests: total visitors ever, area: a park area you must own
    hatch   = seconds its egg takes to hatch
    strong  = true if it's big enough to smash a fence when stressed
-   art     = which drawing to use (see the <symbol id="art-..."> list near the top of <body>)
+   art     = which drawing to use: a sprite in sprites/creatures/ (older creatures also have a
+             <symbol id="art-..."> in index.html; newer ones get theirs made by js/rig-sprites.js)
    egg     = [shell color, spot color] for its egg
    emoji   = still used in little text messages
    diet    = 'meat' for meat-eaters (everyone else eats fruit)
@@ -404,6 +405,27 @@ const CREATURES = [
       biome: 'frostpeak', tier: 'mid', favoriteBait: 'savoryBites', activeAt: 'any', companionSkill: 'guard', lore: 'Fern says: big, gentle, and always hungry.' },
     { name: 'Centaur',   cost: 11000, emoji: '🏇', art: 'centaur',   egg: ['#f0d6bf', '#9c5a2e'], appeal: 220, upkeep: 2700, minPen: 20, habitat: 'meadow', unlock: { area: 'wildmeadow' }, hatch: 50, strong: true,
       biome: 'meadow', tier: 'late', favoriteBait: 'oats', activeAt: 'day', companionSkill: null, lore: 'Fern says: a centaur needs room to run, and an audience to run for.' },
+    // Ten new friends (v2.31.0): one or two for every zone, for explorers of rank 5 and up
+    { name: 'Moonmoth', cost: 2400, emoji: '🦋', art: 'moonmoth', egg: ['#ece4ff', '#f6d365'], appeal: 42, upkeep: 560, minPen: 6, habitat: 'forest', unlock: { caught: 'Moonmoth', count: CATCHES_TO_BUY }, hatch: 18, strong: false,
+      biome: 'woods', tier: 'mid', favoriteBait: 'honey', activeAt: 'night', companionSkill: 'soothingGlow', lore: 'Fern says: put out your lantern and wait. The moonmoth is the one light that comes to you.' },
+    { name: 'Sphinx', cost: 6000, emoji: '🦁', art: 'sphinx', egg: ['#f6dca8', '#3d7be0'], appeal: 130, upkeep: 1600, minPen: 12, habitat: 'sand', unlock: { caught: 'Sphinx', count: CATCHES_TO_BUY }, hatch: 36, strong: true, diet: 'meat',
+      biome: 'dunes', tier: 'late', favoriteBait: 'savoryBites', activeAt: 'day', companionSkill: null, lore: 'Fern says: it asks everyone the same riddle. The trick is to laugh at the answer.' },
+    { name: 'Barghest', cost: 3800, emoji: '🐺', art: 'barghest', egg: ['#4a4658', '#ff9f43'], appeal: 72, upkeep: 900, minPen: 10, habitat: 'forest', unlock: { caught: 'Barghest', count: CATCHES_TO_BUY }, hatch: 26, strong: true, diet: 'meat',
+      biome: 'woods', tier: 'mid', favoriteBait: 'savoryBites', activeAt: 'night', companionSkill: null, lore: 'Fern says: people run from the big black dog of the woods. Nobody ever stops to throw it a stick.' },
+    { name: 'Griffin', cost: 8500, emoji: '🦅', art: 'griffin', egg: ['#fff3d6', '#9c5a2e'], appeal: 175, upkeep: 2200, minPen: 16, habitat: 'meadow', unlock: { caught: 'Griffin', count: CATCHES_TO_BUY }, hatch: 44, strong: true, diet: 'meat',
+      biome: 'meadow', tier: 'late', favoriteBait: 'savoryBites', activeAt: 'day', companionSkill: null, lore: 'Fern says: bow first. If the griffin bows back, you have a friend for life. And a newspaper, apparently.' },
+    { name: 'Snow Lion', cost: 6500, emoji: '🐯', art: 'snowlion', egg: ['#ffffff', '#5ec4d6'], appeal: 140, upkeep: 1750, minPen: 12, habitat: 'snow', unlock: { caught: 'Snow Lion', count: CATCHES_TO_BUY }, hatch: 38, strong: true, diet: 'meat',
+      biome: 'frostpeak', tier: 'late', favoriteBait: 'savoryBites', activeAt: 'day', companionSkill: 'guard', lore: 'Fern says: its roar can move a cloud. It mostly uses it to say good morning.' },
+    { name: 'Crystal Golem', cost: 9000, emoji: '💎', art: 'golem', egg: ['#c9c4cc', '#b49bff'], appeal: 185, upkeep: 2200, minPen: 12, habitat: 'snow', unlock: { caught: 'Crystal Golem', count: CATCHES_TO_BUY }, hatch: 46, strong: true,
+      biome: 'frostpeak', tier: 'late', favoriteBait: 'frostroot', activeAt: 'any', companionSkill: null, lore: 'Fern says: I once sat down on a nice warm boulder for my lunch. It very politely asked for a sandwich.' },
+    { name: 'Kappa', cost: 3000, emoji: '🐢', art: 'kappa', egg: ['#dff5c8', '#5fb84a'], appeal: 54, upkeep: 680, minPen: 6, habitat: 'shore', unlock: { caught: 'Kappa', count: CATCHES_TO_BUY }, hatch: 22, strong: false,
+      biome: 'coast', tier: 'mid', favoriteBait: 'dewpea', activeAt: 'any', companionSkill: null, lore: 'Fern says: bow to a kappa and it always bows back. Mind the water on its head!' },
+    { name: 'Phoenix', cost: 12000, emoji: '🐦', art: 'phoenix', egg: ['#ffd98a', '#e5484d'], appeal: 235, upkeep: 2700, minPen: 12, habitat: 'ember', unlock: { caught: 'Phoenix', count: CATCHES_TO_BUY }, hatch: 52, strong: false,
+      biome: 'cinder', tier: 'late', favoriteBait: 'lanternfruit', activeAt: 'day', companionSkill: 'emberGlow', lore: 'Fern says: do not cry when a phoenix burns out. Count to three, and say hello again.' },
+    { name: 'Pegasus', cost: 10000, emoji: '🐎', art: 'pegasus', egg: ['#e2f3ff', '#ffd34d'], appeal: 205, upkeep: 2500, minPen: 16, habitat: 'meadow', unlock: { caught: 'Pegasus', count: CATCHES_TO_BUY }, hatch: 48, strong: true,
+      biome: 'meadow', tier: 'late', favoriteBait: 'oats', activeAt: 'day', companionSkill: null, lore: 'Fern says: never saddle a pegasus. Ask nicely, hold on to the mane, and do not look down.' },
+    { name: 'Kelpie', cost: 7000, emoji: '🌊', art: 'kelpie', egg: ['#c8f0ea', '#2b8a7a'], appeal: 150, upkeep: 1900, minPen: 12, habitat: 'water', unlock: { caught: 'Kelpie', count: CATCHES_TO_BUY }, hatch: 40, strong: true,
+      biome: 'coast', tier: 'late', favoriteBait: 'berry', activeAt: 'dusk', companionSkill: null, lore: 'Fern says: a kelpie will offer you a ride. Say yes only if you brought a towel.' },
     // A legend: the shop sells Dragons only after Fern's lesson "The Dragon's Return" (js/legends.js).
     // Parks that unlocked it the old way (Cinder Flats, 4 stars, 600 guests) keep it.
     { name: 'Dragon',    cost: 20000, emoji: '🐉', art: 'dragon',    egg: ['#d9f7e3', '#3fbf6b'], appeal: 320, upkeep: 1800, minPen: 20, habitat: 'any', unlock: { quest: 'dragon' }, hatch: 60, strong: true, diet: 'meat',
@@ -930,6 +952,9 @@ const PACE_TARGETS = {
     // Act 3: days 140 to 280
     'area:saltglass': 150, 'explorerRank:8': 160, 'creature:Shellsprite': 168, 'lesson:promises': 200,
     'explorerRank:9': 205, 'creature:Selkie': 215,
+    // the ten new friends of v2.31.0 are spread over acts 2 and 3
+    'creature:Moonmoth': 90, 'creature:Sphinx': 116, 'creature:Barghest': 138, 'creature:Griffin': 145, 'creature:Snow Lion': 155,
+    'creature:Crystal Golem': 175, 'creature:Kappa': 185, 'creature:Phoenix': 225, 'creature:Pegasus': 240, 'creature:Kelpie': 265, 'explorerRank:10': 250,
     // Act 4: days 280 to 400
     'lesson:dragon': 300, 'creature:Dragon': 300, 'lesson:kraken': 350, 'creature:Kraken': 350, 'lesson:journal': 400
 };
@@ -1197,6 +1222,187 @@ const WILD_SPECIES = {
             curious:  { icon: '😏', text: '<b>Grinning.</b> It\'s curious about you.' },
             sniffing: { icon: '👃', text: '<b>Sniffing.</b> It wants your Savory Bites. Badly.' },
             nervous:  { icon: '💢', text: '<b>Hissing!</b> It\'s upset. Don\'t rush it.' }
+        }
+    },
+    // Ten new friends (v2.31.0)
+    'Moonmoth': {
+        dest: 'woods', rank: 5, weight: 1,
+        names: ['Luna', 'Lace', 'Velvet', 'Dusty', 'Crescent', 'Silk', 'Halo', 'Tansy', 'Pearl', 'Nocturne'],
+        variant: { wild: 'Silver', rare: 'Full Moon' },
+        nerveStart: 36, humChance: 1.2,
+        hum: 'Its feathery antennae sway to your tune', flee: 'flutters up into the dark branches',
+        words: {
+            start: '✨ A trail of silvery dust sparkles between the trees. Something with big soft wings flew low here.',
+            spot: '👀 Two glowing moons on a pair of wings... a Moonmoth! Walk up next to it.',
+            asleep: '💤 It\'s asleep with its wings folded, like a big lilac leaf.',
+            appear: 'A huge, fluffy moth lands without a sound and tilts its feathery antennae at you...'
+        },
+        moods: {
+            curious:  { icon: '🌙', text: '<b>Wings glowing.</b> It\'s curious about you.' },
+            sniffing: { icon: '🍯', text: '<b>Antennae twitching.</b> It can smell your honey!' },
+            nervous:  { icon: '💢', text: '<b>Wings trembling.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Sphinx': {
+        dest: 'dunes', rank: 6, weight: 1,
+        names: ['Cleo', 'Enigma', 'Ozzy', 'Amun', 'Nefi', 'Ramses', 'Question', 'Pharaoh', 'Isis', 'Topaz'],
+        variant: { wild: 'Desert', rare: 'Golden' },
+        nerveStart: 32, humChance: 0.8,
+        hum: 'It nods along, as if the tune were a clever answer', flee: 'stalks off behind a dune, tail held high',
+        words: {
+            start: '🐾 Big, tidy lion prints in the sand, set down very carefully. Someone important walked here.',
+            spot: '👀 A lion in a striped headdress, sitting very straight... a Sphinx! Walk up next to it.',
+            asleep: '💤 It\'s napping like a statue. Only its tail tip moves.',
+            appear: 'A proud sphinx looks you over as if you were a crossword puzzle...'
+        },
+        moods: {
+            curious:  { icon: '❔', text: '<b>One eyebrow up.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Pretending not to look.</b> It has noticed your carrots.' },
+            nervous:  { icon: '💢', text: '<b>Tail thumping the sand.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Barghest': {
+        dest: 'woods', rank: 7, weight: 1, fierce: true,
+        names: ['Grim', 'Soot', 'Midnight', 'Bramble', 'Howler', 'Shade', 'Cinders', 'Fang', 'Biscuit', 'Raven'],
+        variant: { wild: 'Moor', rare: 'Ghostlight' },
+        nerveStart: 45, humChance: 0.8,
+        hum: 'It tips back its head and joins in with a soft howl', flee: 'melts away into the shadows',
+        words: {
+            start: '✨ Huge dog prints between the trees, each one a little scorched. A barghest is prowling tonight.',
+            spot: '👀 Two orange eyes in the dark... a Barghest! Walk up next to it. Slowly.',
+            asleep: '💤 It\'s curled up asleep, one paw twitching. It must be chasing something.',
+            appear: 'A great black dog steps out of the shadows and growls! It\'s fierce. You\'ll need a companion to calm it.'
+        },
+        moods: {
+            curious:  { icon: '🐾', text: '<b>Tail giving one small wag.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Nose working.</b> Even scary dogs like honey.' },
+            nervous:  { icon: '💢', text: '<b>Growling!</b> It\'s upset. Don\'t rush it.' }
+        }
+    },
+    'Griffin': {
+        dest: 'meadow', rank: 7, weight: 1,
+        names: ['Talon', 'Gale', 'Marigold', 'Baron', 'Swift', 'Aurelia', 'Crest', 'Gazette', 'Rook', 'Saffron'],
+        variant: { wild: 'Highland', rare: 'Royal' },
+        nerveStart: 38, humChance: 0.85,
+        hum: 'It ruffles its feathers in time with your tune', flee: 'leaps into the air and glides off over the hedges',
+        words: {
+            start: '🐾 Eagle claws in front, lion paws behind. Only one creature leaves tracks like that!',
+            spot: '👀 Golden wings above the tall grass... a Griffin! Walk up next to it.',
+            asleep: '💤 It\'s dozing with its beak tucked under one wing.',
+            appear: 'A griffin folds its great wings and stares straight at you. It seems to be waiting for good manners...'
+        },
+        moods: {
+            curious:  { icon: '🪶', text: '<b>Head tilted like an owl.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Beak lifted.</b> It smells your oats.' },
+            nervous:  { icon: '💢', text: '<b>Feathers all puffed up!</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Snow Lion': {
+        dest: 'frostpeak', rank: 7, weight: 1,
+        names: ['Tashi', 'Pema', 'Roary', 'Tundra', 'Frostmane', 'Summit', 'Jade', 'Sherpa', 'Snowpaw', 'Everest'],
+        variant: { wild: 'Peak', rare: 'Turquoise' },
+        nerveStart: 36, humChance: 1,
+        hum: 'It purrs along, and little snowflakes dance around it', flee: 'bounds away from peak to peak',
+        words: {
+            start: '🐾 Wide, round paw prints, with a huge leap between each one. A snow lion is out playing.',
+            spot: '👀 A curly turquoise mane against the snow... a Snow Lion! Walk up next to it.',
+            asleep: '💤 It\'s asleep in its ice cave, wrapped in its own fluffy tail.',
+            appear: 'A snow lion shakes the frost from its mane and gives a cheerful little roar...'
+        },
+        moods: {
+            curious:  { icon: '❄️', text: '<b>Mane fluffed up.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Sniffing the cold air.</b> It smells your frostroot!' },
+            nervous:  { icon: '💢', text: '<b>Ears flat.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Crystal Golem': {
+        dest: 'frostpeak', rank: 8, weight: 1,
+        names: ['Boulder', 'Geode', 'Pebble', 'Quartz', 'Amethyst', 'Rocky', 'Flint', 'Gemma', 'Opal', 'Cobble'],
+        variant: { wild: 'Mountain', rare: 'Diamond' },
+        nerveStart: 20, humChance: 1.15,
+        hum: 'Its crystals ring softly, like glasses at a party', flee: 'sits down and turns into a very ordinary boulder',
+        words: {
+            start: '🐾 Deep, square footprints, and a sparkle in each one. Something very heavy came past.',
+            spot: '👀 That boulder has a smile... a Crystal Golem! Walk up next to it.',
+            asleep: '💤 It\'s sound asleep in its ice cave. A flower is growing on its shoulder.',
+            appear: 'A boulder slowly stands up, brushes off the snow and blinks two kind eyes at you...'
+        },
+        moods: {
+            curious:  { icon: '💎', text: '<b>Crystals glowing.</b> It\'s curious about you.' },
+            sniffing: { icon: '🪨', text: '<b>Leaning closer, very slowly.</b> It would like your frostroot.' },
+            nervous:  { icon: '💢', text: '<b>Creaking and grinding.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Kappa': {
+        dest: 'coast', rank: 8, weight: 1,
+        names: ['Kyu', 'Puddle', 'Taro', 'Splash', 'Lily', 'Ripple', 'Sumo', 'Mizu', 'Pickle', 'Pond'],
+        variant: { wild: 'River', rare: 'Jade' },
+        nerveStart: 30, humChance: 0.95,
+        hum: 'It claps its webbed hands along, carefully, so nothing spills', flee: 'plops back into a rock pool',
+        words: {
+            start: '🐾 Webbed footprints, with a drip of water next to every step. A kappa is taking a stroll.',
+            spot: '👀 A little green face with a bowl of water on its head... a Kappa! Walk up next to it.',
+            asleep: '💤 It\'s asleep sitting up, so its water doesn\'t spill.',
+            appear: 'A kappa waddles out of a rock pool, stops, and gives you a small, very polite bow...'
+        },
+        moods: {
+            curious:  { icon: '💧', text: '<b>Standing on tiptoe.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Beak clicking.</b> It would love your moonberries.' },
+            nervous:  { icon: '💢', text: '<b>Its water is wobbling!</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Phoenix': {
+        dest: 'cinder', rank: 9, weight: 0.5,
+        names: ['Ember', 'Blaze', 'Sol', 'Ash', 'Scarlet', 'Sunny', 'Cinder', 'Dawn', 'Flare', 'Rosie'],
+        variant: { wild: 'Ember', rare: 'Sunrise' },
+        nerveStart: 40, humChance: 1.1,
+        hum: 'It sings the next line back to you', flee: 'bursts into sparks and lands farther away',
+        words: {
+            start: '🐾 Bird tracks with tiny flames still flickering in them. They\'re warm, but they don\'t burn.',
+            spot: '👀 A bird as bright as a sunrise... a Phoenix! Walk up next to it.',
+            asleep: '💤 It\'s asleep on a warm vent, glowing like the last coal of a campfire.',
+            appear: 'A bird made of sunset colors lands in front of you, and the ash turns warm and golden...'
+        },
+        moods: {
+            curious:  { icon: '✨', text: '<b>Tail feathers glowing.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Hopping closer.</b> It wants a taste of your Savory Bites.' },
+            nervous:  { icon: '💢', text: '<b>Sparks flying!</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Pegasus': {
+        dest: 'meadow', rank: 9, weight: 1,
+        names: ['Zephyr', 'Cirrus', 'Breeze', 'Nimbus', 'Skye', 'Feather', 'Comet', 'Aurora', 'Bolt', 'Cloudy'],
+        variant: { wild: 'Sky', rare: 'Golden' },
+        nerveStart: 42, humChance: 1.1,
+        hum: 'Its wings lift a little with every high note', flee: 'gallops three steps and takes off into the clouds',
+        words: {
+            start: '🐾 Hoofprints that stop in the middle of the field. Then, much farther on, they start again...',
+            spot: '👀 White wings and a golden mohawk... a Pegasus! Walk up next to it.',
+            asleep: '💤 It\'s dozing with one wing over its nose, like a blanket.',
+            appear: 'A winged horse trots down out of a low cloud and shakes its golden mohawk at you...'
+        },
+        moods: {
+            curious:  { icon: '☁️', text: '<b>Wings half open.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Ears forward.</b> It smells your oats.' },
+            nervous:  { icon: '💢', text: '<b>Stamping and flapping.</b> It\'s nervous. Don\'t rush it.' }
+        }
+    },
+    'Kelpie': {
+        dest: 'coast', rank: 10, weight: 1,
+        names: ['Loch', 'Morag', 'Brook', 'Tide', 'Kelpy', 'Eddy', 'Fergus', 'Willow', 'Current', 'Skye'],
+        variant: { wild: 'Loch', rare: 'Deepwater' },
+        nerveStart: 44, humChance: 1.15,
+        hum: 'It tosses its dripping mane in time with your song', flee: 'dives into the surf with a splash',
+        words: {
+            start: '🐾 Wet hoofprints going round and round along the beach. They smell of seaweed.',
+            spot: '👀 A horse with seaweed for a mane, standing in the shallows... a Kelpie! Walk up next to it.',
+            asleep: '💤 It\'s asleep in the shallows, with only its nose above the water.',
+            appear: 'A sea-green horse rises out of the waves, dripping, and looks at you with a very cheeky smile...'
+        },
+        moods: {
+            curious:  { icon: '🌊', text: '<b>Pawing at the water.</b> It\'s curious about you.' },
+            sniffing: { icon: '👃', text: '<b>Nostrils wide.</b> It smells your moonberries.' },
+            nervous:  { icon: '💢', text: '<b>Backing into the waves.</b> It\'s nervous. Don\'t rush it.' }
         }
     },
     // 🐉 A legend: only met through Fern's lesson, with a Dragon's Feast in the pack (js/legends.js)

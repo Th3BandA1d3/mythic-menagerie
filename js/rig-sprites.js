@@ -36,6 +36,23 @@ function rigSetup() {
     rigDefsBox = holder.querySelector('#rig-frames');
 }
 
+/* Menus, eggs, the journal and the Wildlands draw creatures with <use href="#art-gnome">.
+   The first 20 have a hand-made <symbol> in index.html. Newer creatures don't need one:
+   this makes it from the first Idle frame of their sprite. */
+function rigMakeSymbols() {
+    if (typeof RIGS === 'undefined') return;
+    rigSetup();
+    const box = rigDefsBox.parentNode;
+    Object.keys(RIGS).filter(k => !k.endsWith('-real') && !document.getElementById(`art-${k}`)).forEach(k => {
+        const s = document.createElementNS('http://www.w3.org/2000/svg', 'symbol');
+        s.id = `art-${k}`;
+        s.setAttribute('viewBox', '-2 -2 68 68');       // a little room for wing tips
+        s.innerHTML = drawFrame(k, 'Idle', 0, 'Down');
+        box.appendChild(s);
+    });
+}
+rigMakeSymbols();
+
 // Which drawing to use: 'gnome' or 'gnome-real' (falls back to cute if a realistic one is missing)
 function rigKey(base) {
     if (typeof RIGS === 'undefined' || !RIGS[base]) return null;

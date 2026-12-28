@@ -39,8 +39,9 @@ const PUZZLE_RULES = {
 /* likes / dislikes: 'carrot' (offer whatever food this zone uses), 'sit' or 'hum'. null = none.
    title = the puzzle button, clue = Fern's hint under it, how = the instructions, win = when it works.
    tune:  pads, four of [icon, color]
-   spot:  pic (what they all look like), n (how many to start with), tell (a class in style.css, .tell-...)
-   creep: safe / watch, what you see while it's safe to move, and while it's looking
+   spot:  pic (what they all look like), n (how many to start with), tell (a class in style.css, .tell-...),
+          hiding (for tell 'peek': the creature that peeks out)
+   creep: safe / watch, what you see while it's safe to move, and while it's looking, and step (words on the button, if not "Step closer")
    gift:  pairs, at least four of [what it does, icon, the right answer]. Wrong answers come from the other pairs. */
 const PUZZLES = {
     'Jackalope': {
@@ -175,6 +176,93 @@ const PUZZLES = {
         how: 'Step forward while the wave slides out. Stop when one rolls in.',
         safe: ['🏖️', 'The wave slides out...'], watch: ['🌊', 'A wave rolls in! Wait!'],
         win: 'You meet right where the sand turns wet, and it rests its chin on your knee'
+    },
+    /* ----- The ten creatures from v2.31.0 ----- */
+    'Moonmoth': {
+        likes: 'sit', dislikes: null, kind: 'spot',
+        title: 'Which moon fluttered?', clue: 'Put out your lantern and wait. One of those moons is a wing.',
+        how: 'One of these moons is the Moonmoth. Watch for a flutter, then tap it.',
+        pic: () => '🌕', n: 4, tell: 'wobble',
+        win: 'It floats down and lands on your sleeve, soft as a sigh'
+    },
+    'Barghest': {
+        likes: 'carrot', dislikes: 'sit', kind: 'gift',
+        title: 'Be its best friend', clue: 'It\'s a big scary dog. But mostly, it\'s a dog.',
+        how: 'What does the barghest want?',
+        pairs: [
+            ['It drops a stick on your boot and stares at it.', '🪵', 'Throw the stick'],
+            ['It rolls over with all four paws in the air.', '🤚', 'A belly rub'],
+            ['It carries over its bowl and turns it upside down.', '🍖', 'Some dinner'],
+            ['It tips back its head and waits for you to join in.', '🌕', 'Howl at the moon'],
+            ['It pants, with its tongue hanging right out.', '💧', 'A cool drink'],
+            ['It yawns and walks in circles on one spot.', '🛏️', 'A soft blanket']
+        ],
+        win: 'Its tail wags so hard that it knocks over a small tree'
+    },
+    'Sphinx': {
+        likes: 'sit', dislikes: null, kind: 'gift',
+        title: 'Answer its riddles', clue: 'Think it through. It loves a clever answer.',
+        how: 'Can you answer the sphinx?',
+        pairs: [
+            ['"What has hands, but can\'t clap?"', '🕰️', 'A clock'],
+            ['"What gets wetter the more it dries you?"', '🛁', 'A towel'],
+            ['"What has teeth, but never bites?"', '🪮', 'A comb'],
+            ['"What has a neck, but no head?"', '🍾', 'A bottle'],
+            ['"What goes up, but never comes down?"', '🎂', 'Your age'],
+            ['"What has keys, but opens no doors?"', '🎹', 'A piano']
+        ],
+        win: 'It laughs a deep, dusty laugh and says you may pass. You weren\'t going anywhere, but it\'s nice to know'
+    },
+    'Griffin': {
+        likes: 'sit', dislikes: 'hum', kind: 'creep',
+        title: 'Bow to it', clue: 'Good manners: bow when it nods, hold still when it stares.',
+        how: 'Bow while the griffin nods. Hold still while it stares.',
+        step: '🙇 Bow',
+        safe: ['🪶', 'It dips its head...'], watch: ['🦅', 'It\'s staring! Hold still!'],
+        win: 'It bows back, very low. You have a friend for life'
+    },
+    'Pegasus': {
+        likes: 'hum', dislikes: 'sit', kind: 'creep',
+        title: 'Go for a ride', clue: 'Hold on to the mane when the wind blows, and don\'t look down.',
+        how: 'Fly higher while the sky is calm. Hold on when the wind blows.',
+        step: '☁️ Fly higher',
+        safe: ['🌤️', 'Calm sky...'], watch: ['🌬️', 'A big gust! Hold on!'],
+        win: 'You burst out above the clouds, and it whinnies with joy'
+    },
+    'Snow Lion': {
+        likes: 'carrot', dislikes: 'sit', kind: 'tune',
+        title: 'Say good morning', clue: 'It says hello with roars and purrs. Say it back the same way.',
+        how: 'Listen to its hello, then say it back.',
+        pads: [['🦁', '#f2c078'], ['😽', '#f7b8c4'], ['💨', '#bcd3e8'], ['❄️', '#93c9f5']],
+        win: 'You roar together, and a little cloud moves out of the way'
+    },
+    'Crystal Golem': {
+        likes: 'hum', dislikes: null, kind: 'spot',
+        title: 'Which rock is it?', clue: 'One of those boulders is holding its breath. It can\'t do it for long.',
+        how: 'One of these rocks is the Golem. Watch for the one that moves, then tap it.',
+        pic: () => '🪨', n: 4, tell: 'wobble',
+        win: 'It stands up, delighted, and shows you the flower on its shoulder'
+    },
+    'Kappa': {
+        likes: 'carrot', dislikes: null, kind: 'tune',
+        title: 'Bow back politely', clue: 'Copy its bows exactly. It takes manners very seriously.',
+        how: 'Watch how the kappa bows, then copy it.',
+        pads: [['👈', '#a8dba0'], ['👉', '#93c9f5'], ['🙇', '#f6d365'], ['👏', '#f7b8c4']],
+        win: 'It gives you its very best bow and doesn\'t spill a single drop'
+    },
+    'Kelpie': {
+        likes: 'hum', dislikes: 'sit', kind: 'spot', swap: true,
+        title: 'Find it in the waves', clue: 'It ducks under a wave and grins. Follow that wave.',
+        how: 'The kelpie is hiding under one wave. Watch it, then tap it after the waves move.',
+        pic: () => '🌊', hiding: () => art('kelpie'), n: 3, tell: 'peek',
+        win: 'It pops up with a splash. You\'re soaked, and it\'s very pleased'
+    },
+    'Phoenix': {
+        likes: 'hum', dislikes: null, kind: 'spot', swap: true,
+        title: 'Wait for it to return', clue: 'Don\'t cry when it burns out. Watch which flame it\'s hiding in.',
+        how: 'The phoenix is hiding in one flame. Watch it, then tap it after the flames move.',
+        pic: () => '🔥', hiding: () => art('phoenix'), n: 3, tell: 'peek',
+        win: 'It bursts out of the flame, brand new, and sings you a hello'
     },
     // The legends' puzzle is their feast (js/legends.js), but they have favorites too
     'Dragon': { likes: 'carrot', dislikes: null },
@@ -324,7 +412,7 @@ const PUZZLE_KINDS = {
             g.slot = Array.from({ length: g.n }, (_, i) => i);      // which place each one stands in
             g.shape = Array.from({ length: g.n }, (_, i) => i);
         },
-        html: g => `<div class="pz-row">${g.slot.map((s, i) => `<button class="pz-one" data-one="${i}" style="left:${(s + 0.5) * 100 / g.n}%;width:${Math.min(76, 330 / g.n)}px" onclick="tapSpot(${i})" aria-label="Number ${s + 1}"><span class="pz-pic">${spotPic(g, i)}</span></button>`).join('')}</div>`,
+        html: g => `<div class="pz-row">${g.slot.map((s, i) => `<button class="pz-one" data-one="${i}" style="left:${(s + 0.5) * 100 / g.n}%;width:${Math.min(76, 330 / g.n)}px" onclick="tapSpot(${i})" aria-label="Number ${s + 1}"><span class="pz-pic">${spotPic(g, i)}</span>${g.P.hiding && i === g.real ? `<span class="pz-hiding">${g.P.hiding()}</span>` : ''}</button>`).join('')}</div>`,
         play(g) {
             const one = i => document.querySelector(`[data-one="${i}"]`);
             const tell = on => one(g.real).classList.toggle(`tell-${g.P.tell}`, on);
@@ -356,7 +444,7 @@ const PUZZLE_KINDS = {
     creep: {
         setup(g) { g.need = 3 + (g.level > 1 ? 1 : 0); g.steps = 0; g.safe = false; g.stepped = false; },
         html: g => `<div class="pz-look" id="pz-look"></div><div class="pz-dots" id="pz-dots">${'<i></i>'.repeat(g.need)}💛</div>
-            <button class="pz-step" onclick="tapStep()">👣 Step closer</button>`,
+            <button class="pz-step" onclick="tapStep()">${g.P.step || '👣 Step closer'}</button>`,
         play(g) {
             const turn = safe => {
                 g.safe = safe; g.stepped = false; g.since = Date.now();
@@ -365,7 +453,7 @@ const PUZZLE_KINDS = {
                 $('pz-look').innerHTML = `<span>${icon}</span>${text}`;
                 pzLater(g, safe ? 1500 - g.level * 200 + rnd(900) : 1000 + rnd(1100), () => turn(!safe));
             };
-            pzSay('One step each time it\'s safe.');
+            pzSay('Once each time it\'s safe.');
             turn(false);
         }
     },
