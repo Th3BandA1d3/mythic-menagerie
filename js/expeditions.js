@@ -180,7 +180,7 @@ function renderPacking() {
             ${companionPicker()}
             ${warnings.map(w => `<div class="exp-warn">${w}</div>`).join('')}
             <div class="exp-note">The park pauses while you're away.${devFreeTrips ? ' <b>DEV: free trips on.</b>' : ''}</div>
-            <div class="set-off-bar"><button class="big-btn" ${state.money < cost ? 'disabled' : ''} onclick="setOff()">${D.icon} Set off for ${D.name} · ${cost ? '$' + cost : 'Free'}</button></div>
+            <div class="set-off-bar"><button class="big-btn" ${state.money < cost ? 'disabled' : ''} onclick="setOff()">${D.icon} Set off · ${cost ? '$' + cost : 'Free'}</button></div>
         </div>`;
 }
 
