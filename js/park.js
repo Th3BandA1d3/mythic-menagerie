@@ -2456,6 +2456,8 @@ function keeperTapTile(x, y) {
     if (chore) { sendKeeper(chore); return; }
     const here = state.creatures.find(c => c.x === x && c.y === y);
     if (here) { openCreatureCard(here.id); return; }
+    // Land you haven't bought yet shows its deed, just like in Build mode
+    if (state.grid[y][x].type === 'brush' && !areaOwnedAt(x, y)) { openAreaCard(areaOf(x, y)); return; }
     if (!keeperCanEnter(x, y)) {
         spawnFloatingText(x, y, "Can't walk there", '#ef4444');
         playSound('error');

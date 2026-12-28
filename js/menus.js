@@ -135,15 +135,16 @@ function calmScreen() {
     if ((app.dataset.tour || '') !== stage) {
         if (stage) app.dataset.tour = stage; else delete app.dataset.tour;
         applyView();                 // the map may have just changed size
+        if (stage === 'explore') setInputMode('work', true);     // pen finished: put the tools down and go exploring
     }
     // While building, a tool appears when Fern gets to it
-    const early = stage === 'build' || stage === 'explore';
+    const early = ['controls', 'build', 'explore'].includes(stage);
     const next = TOUR_TOOLS.findIndex(([step]) => !state.tour || !state.tour.done.includes(step));
     const ready = TOUR_TOOLS.slice(0, next === -1 ? TOUR_TOOLS.length : next + 1).map(([, tool]) => `tool-${tool}`);
     document.querySelectorAll('#toolbar .tool').forEach(b => b.classList.toggle('not-yet', early && !ready.includes(b.id)));
     // Holding a tool Fern hasn't shown yet? Then a stray tap shouldn't build with it.
     const held = $(`tool-${state.selectedTool}`);
-    app.classList.toggle('tour-wait', early && state.inputMode === 'build' && !!held && held.classList.contains('not-yet'));
+    app.classList.toggle('tour-wait', early && ['build', 'remodel'].includes(state.inputMode) && !!held && held.classList.contains('not-yet'));
 }
 
 // 850 -> "850", 13044 -> "13k", 1250000 -> "1.3M" (for tight spots)
