@@ -73,7 +73,6 @@ function makeGolem(st) {
     const arm = (id, x, y, dx, fill, extra = {}) => ({ id, pivot: [x, y], svg: `<path d="M${x - 3.4} ${y - 2} L${x + 3.4} ${y - 2} L${x + 3.6 + dx * 0.5} ${y + 9} H${x - 3.6 + dx * 0.5} Z" fill="${fill}"/>
         <path d="M${x + dx - 4} ${y + 7.4} L${x + dx + 3.4} ${y + 7} L${x + dx + 6} ${y + 11} L${x + dx + 5} ${y + 17} L${x + dx} ${y + 19} L${x + dx - 5} ${y + 17} L${x + dx - 6} ${y + 11.6} Z" fill="${fill}"/>`, over: st.armMark(x + dx, y), ...extra });
     const core = (x, y, s = 1) => ({ id: 'core', parent: 'body', pivot: [x, y], svg: `<circle cx="${x}" cy="${y}" r="${7.4 * s}" fill="${st.coreGlow}" opacity=".35" stroke="none"/><path d="M${x} ${y - 5.6 * s} L${x + 4.4 * s} ${y - 1.4 * s} L${x} ${y + 5.8 * s} L${x - 4.4 * s} ${y - 1.4 * s} Z" fill="${B}"/><path d="M${x} ${y - 4.4 * s} L${x - 3 * s} ${y - 1.4 * s} L${x} ${y - 1.4 * s} Z" fill="#fff" opacity=".7" stroke="none"/><path d="M${x - 4 * s} ${y - 1.4 * s} H${x + 4 * s}" stroke-width="${st.facet}" fill="none" opacity=".6"/>` });
-    const moss = (d) => `<path d="${d}" fill="${st.moss}"/>`;
     const flower = (x, y) => `<g stroke="${L}" stroke-width="${st.facet}">${[0, 72, 144, 216, 288].map(a => `<circle transform="rotate(${a} ${x} ${y})" cx="${x}" cy="${y - 2.1}" r="1.5" fill="#ffb8d8"/>`).join('')}<circle cx="${x}" cy="${y}" r="1.2" fill="#ffd34d"/></g>`;
     const headF = [[26.6, 13.4, -20, 10, 2.6, 1], [37.4, 13.4, 20, 10, 2.6, 1], [32, 12.4, 0, 14, 3.2, 0]];
     const shoulders = [[17.4, 29, -34, 13, 3, 0], [22.6, 26.4, -16, 9, 2.3, 1], [46.6, 29, 34, 13, 3, 0], [41.4, 26.4, 16, 9, 2.3, 1]];
@@ -89,7 +88,7 @@ function makeGolem(st) {
                 { id: 'body', pivot: [32, 53], svg: torsoF, over: crack('M20 34 L23.6 37 L22.6 40.6 M44 44 L40.6 46 L41 49.6 M27 50 L29 47.6') },
                 { id: 'shards', parent: 'body', behind: true, pivot: [32, 30], svg: cluster(shoulders) }, lit('litBody', 'body', shoulders, true),
                 core(32, 41),
-                { id: 'mossy', parent: 'body', pivot: [43, 28], svg: moss('M39 25 C42 23.6 46.6 26.6 48.6 32.4 C46.6 34.4 45.4 32 44 33 C42.6 33.6 42.4 30.6 40.8 30.6 C39 30.4 38 27 39 25 Z'), over: flower(43.6, 28.4) },
+                { id: 'flower', parent: 'body', pivot: [43, 28], svg: flower(43.6, 28.4) },
                 arm('armL', 14.6, 33, -1.6, st.rock), arm('armR', 49.4, 33, 1.6, st.rock),
                 { id: 'head', pivot: [32, 28], svg: `<path d="M21.4 17 L25.4 12 H38.6 L42.6 17 L42 25.6 L37.6 30 H26.4 L22 25.6 Z" fill="${st.rock}"/>`,
                   over: crack('M37 12.8 L36 15.4 L38 17') + `<path d="M29 25.4 Q32 27.8 35 25.4" stroke="${L}" stroke-width="${st.thin}" fill="none" stroke-linecap="round"/>${st.faceFront}`,
@@ -104,7 +103,7 @@ function makeGolem(st) {
                 { id: 'body', pivot: [33, 53], svg: `<path d="M18.6 34 L23.6 26 L34 24 L43.4 28 L47.4 36 L46 46.6 L40 53 L24.6 53 L19 46 Z" fill="${st.rock}"/>`, over: crack('M41 45 L38 47 L38.6 50.4 M42.6 33 L40 35.6 L41 38.6') },
                 { id: 'shards', parent: 'body', behind: true, pivot: [40, 32], svg: cluster(spine) }, lit('litBody', 'body', spine, true),
                 core(22.4, 41.6, 0.8),
-                { id: 'mossy', parent: 'body', pivot: [37, 27], svg: moss('M32 24.4 C36 22.8 42 25.6 44.6 30.6 C42.4 32.4 41.4 30.4 39.8 31.2 C38 32 37.6 29 35.8 29.2 C33.6 29.4 32 27 32 24.4 Z'), over: flower(38.4, 27.6) },
+                { id: 'flower', parent: 'body', pivot: [37, 27], svg: flower(38.4, 27.6) },
                 leg('legL', 27.6, st.rock),
                 { id: 'head', pivot: [27, 28], svg: `<path d="M14.6 18 L19 12.6 L31 12 L36.4 17 L36.6 25 L32 30 L19 30 L14.4 25.6 Z" fill="${st.rock}"/>`,
                   over: crack('M31 13 L29.6 16 L31.6 18') + `<path d="M15.4 25.6 Q18 27.2 20.8 25.8" stroke="${L}" stroke-width="${st.thin}" fill="none" stroke-linecap="round"/>${st.faceSide}`,
@@ -122,7 +121,6 @@ function makeGolem(st) {
                 { id: 'body', pivot: [32, 53], svg: torsoF, over: crack('M19.6 40 L22.6 42 L21.6 45 M44.6 38 L42 40.6') },
                 { id: 'shardsUp', parent: 'body', behind: true, pivot: [32, 30], svg: cluster(shoulders) },
                 { id: 'shards', parent: 'body', pivot: [32, 42], svg: cluster(backCluster) }, lit('litBody', 'body', backCluster),
-                ...(st.real ? [{ id: 'mossy', parent: 'body', pivot: [32, 50], svg: moss('M21.6 48 C24.6 45.6 28 47.6 31 46.4 C34.6 45.2 39 46.6 42.6 48 C43 50.6 42 53.6 40 53 C38 52.6 37 55 34.6 53.6 C32 52.6 30.6 55.4 28 53.6 C25.6 52.4 23 54.4 22 52 Z') }] : []),   // only the realistic golem has moss on its back
                 arm('armL', 14.6, 33, -1.6, st.rock), arm('armR', 49.4, 33, 1.6, st.rock),
             ],
         },
@@ -133,7 +131,7 @@ function makeGolem(st) {
 const GOLC = '#2b2140';
 RIGS.golem = { name: 'Crystal Golem', color: '#5a9ab8', special: 'Shine', feet: [32, 59], parts: [], poses: GOLEM_SIDE };
 RIGS.golem.views = makeGolem({
-    line: GOLC, real: false, rock: 'url(#v-8f8a94)', far: 'url(#v-6b5560)', cryA: 'url(#v-7fd0ff)', cryB: 'url(#v-b49bff)', moss: 'url(#v-8fdc5a)', coreGlow: '#c8b0ff',
+    line: GOLC, real: false, rock: 'url(#v-8f8a94)', far: 'url(#v-6b5560)', cryA: 'url(#v-7fd0ff)', cryB: 'url(#v-b49bff)', coreGlow: '#c8b0ff',
     facet: 1, thin: 1.6, crackCol: '#5a5560', crackW: 1.5, eyeCol: GOLC,
     eye: (x, y) => `<circle cx="${x}" cy="${y}" r="2.7" fill="${GOLC}"/><circle cx="${x - 0.8}" cy="${y - 0.9}" r="1.1" fill="#aef4ff"/><circle cx="${x + 0.9}" cy="${y + 0.9}" r=".6" fill="#aef4ff"/>`,
     faceFront: `<circle cx="25" cy="24.6" r="2" fill="#ff9fb0" opacity=".7"/><circle cx="39" cy="24.6" r="2" fill="#ff9fb0" opacity=".7"/>`,
@@ -145,7 +143,7 @@ const GOLR = '#2c1d18';
 RIGS['golem-real'] = { name: 'Crystal Golem', style: 'Realistic', color: '#5c565e', special: 'Shine', outline: GOLR, stroke: 1.6, feet: [32, 59], parts: [], poses: GOLEM_SIDE };
 const GOLEM_CHIP = (d) => `<path d="${d}" stroke="#d8d2d4" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".65"/>`;
 RIGS['golem-real'].views = makeGolem({
-    line: GOLR, real: true, rock: 'url(#r-golrock)', far: 'url(#r-golfar)', cryA: 'url(#r-golcry)', cryB: 'url(#r-golcry2)', moss: '#6a8a3c', coreGlow: '#b08ae8',
+    line: GOLR, real: true, rock: 'url(#r-golrock)', far: 'url(#r-golfar)', cryA: 'url(#r-golcry)', cryB: 'url(#r-golcry2)', coreGlow: '#b08ae8',
     facet: 0.6, thin: 1, crackCol: '#3a343c', crackW: 0.9, eyeCol: '#aef4ff',
     // deep-set glowing eyes
     eye: (x, y) => `<path d="M${x - 3.4} ${y - 2} L${x + 3.4} ${y - 2} L${x + 2.6} ${y + 2.4} L${x - 2.6} ${y + 2.4} Z" fill="#241c22"/><ellipse cx="${x}" cy="${y + 0.2}" rx="1.9" ry="1.6" fill="#8fe8ff"/><ellipse cx="${x}" cy="${y + 0.2}" rx=".9" ry=".8" fill="#fff"/>`,
