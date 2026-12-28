@@ -300,7 +300,7 @@ function init() {
     updateUI();
     if (loaded) {
         logMessage(`👋 Welcome back, Keeper! Your park is just how you left it (Day ${state.day}).`);
-    } else {
+    } else if (!(state.tour && state.tour.active)) {      // Fern does the welcoming when she's here
         logMessage("Welcome! Build a pen with a gate, then tap the 🧭 Wildlands Trailhead by the entrance to find your first creature.");
     }
 
