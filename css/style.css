@@ -2956,4 +2956,6 @@ body:has(#puzzle) #tour-card { visibility: hidden; }      /* Fern keeps quiet wh
 .pz-hiding { position: absolute; inset: 0 0 26px; opacity: 0; transform: translateY(18px) scale(.7); transition: opacity .2s, transform .2s; }
 .pz-hiding .art { width: 100%; height: 100%; }
 .pz-one.tell-peek .pz-hiding { opacity: 1; transform: translateY(-2px); }
-#exp-body { width: 100%; }      /* so a short line of text never makes the card narrower */
+/* So a short line of text never makes a card narrower (and it stays centered on a computer) */
+#exp-body:has(> .exp-card) { width: 100%; }
+#exp-body > .exp-card { margin-left: auto; margin-right: auto; }
