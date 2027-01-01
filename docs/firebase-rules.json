@@ -1,0 +1,50 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "online": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name', 'park', 'at']) && newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('park').isString() && newData.child('park').val().length <= 40 && newData.child('at').isNumber()"
+      }
+    },
+    "knocks": {
+      "$host": {
+        ".read": "auth != null && auth.uid === $host",
+        ".write": "auth != null && auth.uid === $host",
+        "$visitor": {
+          ".write": "auth != null && auth.uid === $visitor",
+          ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('at').isNumber()"
+        }
+      }
+    },
+    "answers": {
+      "$visitor": {
+        ".read": "auth != null && auth.uid === $visitor",
+        ".write": "auth != null && (auth.uid === $visitor || (newData.child('host').val() === auth.uid && root.child('knocks').child(auth.uid).child($visitor).exists()))"
+      }
+    },
+    "parks": {
+      "$host": {
+        ".read": "auth != null && (auth.uid === $host || data.child('visitors').child(auth.uid).exists())",
+        ".write": "auth != null && auth.uid === $host",
+        "snap": { ".validate": "newData.isString() && newData.val().length < 200000" },
+        "live": { ".validate": "newData.isString() && newData.val().length < 60000" },
+        "visitors": {
+          "$visitor": {
+            ".write": "auth != null && auth.uid === $visitor && !newData.exists()",
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "stickers": {
+          "$id": {
+            ".write": "auth != null && !data.exists() && newData.child('from').val() === auth.uid && root.child('parks').child($host).child('visitors').child(auth.uid).exists()",
+            ".validate": "newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() < 6"
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

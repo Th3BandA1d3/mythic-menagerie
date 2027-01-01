@@ -22,7 +22,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.33.2">
+    <link rel="stylesheet" href="css/style.css?v=2.34.0">
 </head>
 <body>
 
@@ -1912,6 +1912,7 @@
             <button class="menu-tile" onclick="saveGame(true)"><span class="e">💾</span>Save now</button>
             <button class="menu-tile" onclick="openMainMenu()"><span class="e">🏠</span>Main menu</button>
         </div>
+        <button class="big-btn online-btn" onclick="toggleParkModal(false); toggleOnlineModal(true)">🌍 Online parks <small>See who's playing and visit their parks</small></button>
         <div class="save-note" id="save-note">Not saved yet</div>
         <h3>Next goals</h3>
         <div class="goal-list" id="goal-list"></div>
@@ -1919,6 +1920,66 @@
         <div class="tile-row settings"></div>
         <button class="big-btn danger-btn" id="btn-new-park" onclick="startNewPark()">🌱 Start a new park</button>
     </div>
+</div>
+
+<!-- ===== 🌍 Online parks: your name, the Go online switch and who's playing (js/online.js) ===== -->
+<div id="online-modal" onclick="if (event.target === this) toggleOnlineModal(false)">
+    <div class="card">
+        <h2>🌍 Online parks</h2>
+        <div class="on-intro">Visit other keepers' parks while you're both online. Visitors can look around and send stickers, but can't change anything.</div>
+        <div class="on-test" id="on-test">🧪 Test mode: this tab can see other tabs of this browser that are in test mode too.</div>
+        <h3>Your name</h3>
+        <div class="on-pick">
+            <select id="on-word" onchange="onlinePicked()" aria-label="Name word"></select>
+            <select id="on-creature" onchange="onlinePicked()" aria-label="Name creature"></select>
+            <select id="on-num" onchange="onlinePicked()" aria-label="Name number"></select>
+            <button class="on-dice" onclick="onlineDice()" title="Pick a random name">🎲</button>
+        </div>
+        <h3>Your park's name</h3>
+        <div class="on-pick">
+            <select id="on-park1" onchange="onlinePicked()" aria-label="Park name word"></select>
+            <select id="on-park2" onchange="onlinePicked()" aria-label="Park name place"></select>
+        </div>
+        <div class="on-preview" id="on-preview"></div>
+        <label class="on-switch-row">
+            <span><b id="on-state">You're offline</b><small>Others only see you while this is on</small></span>
+            <input type="checkbox" id="on-switch" onchange="onlineSwitch(this.checked)">
+            <i class="on-toggle"></i>
+        </label>
+        <label class="on-visitors-row">Visitors
+            <select id="on-visitors" onchange="onlinePicked()">
+                <option value="ask">Ask me each time</option>
+                <option value="closed">Closed</option>
+            </select>
+        </label>
+        <h3>Playing now</h3>
+        <div id="on-list"></div>
+        <div class="on-safe">🛡️ Names come from word lists, so nobody can type anything mean. Only your name, park name, stars and park map are shared, never your money or pantry.</div>
+    </div>
+</div>
+
+<!-- ===== 🔔 Someone knocking at your gate ===== -->
+<div id="knock-card" role="dialog" aria-live="polite">
+    <div class="kn-text">🔔 <b class="kn-who"></b> wants to visit <b class="kn-park"></b>.</div>
+    <div class="kn-buttons">
+        <button class="kn-no" onclick="knockReply(false)">Not now</button>
+        <button class="kn-yes" onclick="knockReply(true)">Let them in</button>
+    </div>
+</div>
+<div id="host-pill" onclick="toggleOnlineModal(true)"></div>
+
+<!-- ===== 👀 Looking around a friend's park (look-only) ===== -->
+<div id="visit-view">
+    <div class="visit-top">
+        <div class="visit-names"><b id="visit-title"></b><span id="visit-sub"></span><small id="visit-stats"></small></div>
+        <button class="visit-home" onclick="leaveVisit()">🏠 Go home</button>
+    </div>
+    <div id="visit-scroll">
+        <div id="visit-size"><div id="visit-world"><div id="visit-grid"></div><div id="visit-entities"></div></div></div>
+    </div>
+    <div class="visit-zoom"><button onclick="zoomVisit(1)" aria-label="Zoom in">＋</button><button onclick="zoomVisit(-1)" aria-label="Zoom out">－</button></div>
+    <div class="visit-note" id="visit-note"></div>
+    <div id="visit-stickers"></div>
 </div>
 
 <!-- ===== Today: tap the clock (filled in by renderToday in js/menus.js) ===== -->
@@ -2015,68 +2076,69 @@
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
 <!-- Animated sprites: the drawing engine + every creature and person (see sprites/README.md) -->
-<script src="sprites/rigs.js?v=2.33.2"></script>
-<script src="sprites/rigs-real.js?v=2.33.2"></script>
-<script src="sprites/rigs-views.js?v=2.33.2"></script>
-<script src="sprites/creatures/fairy.js?v=2.33.2"></script>
-<script src="sprites/creatures/dryad.js?v=2.33.2"></script>
-<script src="sprites/creatures/frostling.js?v=2.33.2"></script>
-<script src="sprites/creatures/cinderbeetle.js?v=2.33.2"></script>
-<script src="sprites/creatures/mushling.js?v=2.33.2"></script>
-<script src="sprites/creatures/wisp.js?v=2.33.2"></script>
-<script src="sprites/creatures/skink.js?v=2.33.2"></script>
-<script src="sprites/creatures/miragefox.js?v=2.33.2"></script>
-<script src="sprites/creatures/shellsprite.js?v=2.33.2"></script>
-<script src="sprites/creatures/selkie.js?v=2.33.2"></script>
-<script src="sprites/creatures/hob.js?v=2.33.2"></script>
-<script src="sprites/creatures/puca.js?v=2.33.2"></script>
-<script src="sprites/creatures/unicorn.js?v=2.33.2"></script>
-<script src="sprites/creatures/imp.js?v=2.33.2"></script>
-<script src="sprites/creatures/yeti.js?v=2.33.2"></script>
-<script src="sprites/creatures/centaur.js?v=2.33.2"></script>
-<script src="sprites/creatures/dragon.js?v=2.33.2"></script>
-<script src="sprites/creatures/kraken.js?v=2.33.2"></script>
-<script src="sprites/creatures/shared-bodies.js?v=2.33.2"></script>
-<script src="sprites/creatures/snowlion.js?v=2.33.2"></script>
-<script src="sprites/creatures/griffin.js?v=2.33.2"></script>
-<script src="sprites/creatures/kelpie.js?v=2.33.2"></script>
-<script src="sprites/creatures/kappa.js?v=2.33.2"></script>
-<script src="sprites/creatures/phoenix.js?v=2.33.2"></script>
-<script src="sprites/creatures/sphinx.js?v=2.33.2"></script>
-<script src="sprites/creatures/moonmoth.js?v=2.33.2"></script>
-<script src="sprites/creatures/barghest.js?v=2.33.2"></script>
-<script src="sprites/creatures/golem.js?v=2.33.2"></script>
-<script src="sprites/creatures/pegasus.js?v=2.33.2"></script>
-<script src="sprites/people/person.js?v=2.33.2"></script>
-<script src="sprites/people/keeper.js?v=2.33.2"></script>
-<script src="sprites/people/fern.js?v=2.33.2"></script>
-<script src="sprites/people/guests.js?v=2.33.2"></script>
-<script src="js/rig-sprites.js?v=2.33.2"></script>
-<script src="js/data.js?v=2.33.2"></script>
+<script src="sprites/rigs.js?v=2.34.0"></script>
+<script src="sprites/rigs-real.js?v=2.34.0"></script>
+<script src="sprites/rigs-views.js?v=2.34.0"></script>
+<script src="sprites/creatures/fairy.js?v=2.34.0"></script>
+<script src="sprites/creatures/dryad.js?v=2.34.0"></script>
+<script src="sprites/creatures/frostling.js?v=2.34.0"></script>
+<script src="sprites/creatures/cinderbeetle.js?v=2.34.0"></script>
+<script src="sprites/creatures/mushling.js?v=2.34.0"></script>
+<script src="sprites/creatures/wisp.js?v=2.34.0"></script>
+<script src="sprites/creatures/skink.js?v=2.34.0"></script>
+<script src="sprites/creatures/miragefox.js?v=2.34.0"></script>
+<script src="sprites/creatures/shellsprite.js?v=2.34.0"></script>
+<script src="sprites/creatures/selkie.js?v=2.34.0"></script>
+<script src="sprites/creatures/hob.js?v=2.34.0"></script>
+<script src="sprites/creatures/puca.js?v=2.34.0"></script>
+<script src="sprites/creatures/unicorn.js?v=2.34.0"></script>
+<script src="sprites/creatures/imp.js?v=2.34.0"></script>
+<script src="sprites/creatures/yeti.js?v=2.34.0"></script>
+<script src="sprites/creatures/centaur.js?v=2.34.0"></script>
+<script src="sprites/creatures/dragon.js?v=2.34.0"></script>
+<script src="sprites/creatures/kraken.js?v=2.34.0"></script>
+<script src="sprites/creatures/shared-bodies.js?v=2.34.0"></script>
+<script src="sprites/creatures/snowlion.js?v=2.34.0"></script>
+<script src="sprites/creatures/griffin.js?v=2.34.0"></script>
+<script src="sprites/creatures/kelpie.js?v=2.34.0"></script>
+<script src="sprites/creatures/kappa.js?v=2.34.0"></script>
+<script src="sprites/creatures/phoenix.js?v=2.34.0"></script>
+<script src="sprites/creatures/sphinx.js?v=2.34.0"></script>
+<script src="sprites/creatures/moonmoth.js?v=2.34.0"></script>
+<script src="sprites/creatures/barghest.js?v=2.34.0"></script>
+<script src="sprites/creatures/golem.js?v=2.34.0"></script>
+<script src="sprites/creatures/pegasus.js?v=2.34.0"></script>
+<script src="sprites/people/person.js?v=2.34.0"></script>
+<script src="sprites/people/keeper.js?v=2.34.0"></script>
+<script src="sprites/people/fern.js?v=2.34.0"></script>
+<script src="sprites/people/guests.js?v=2.34.0"></script>
+<script src="js/rig-sprites.js?v=2.34.0"></script>
+<script src="js/data.js?v=2.34.0"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.33.2"></script>
-<script src="js/draw.js?v=2.33.2"></script>
-<script src="js/park.js?v=2.33.2"></script>
-<script src="js/events.js?v=2.33.2"></script>
-<script src="js/areas.js?v=2.33.2"></script>
-<script src="js/expeditions.js?v=2.33.2"></script>
-<script src="js/wildlands.js?v=2.33.2"></script>
-<script src="js/homestead.js?v=2.33.2"></script>
-<script src="js/seasons.js?v=2.33.2"></script>
-<script src="js/weather.js?v=2.33.2"></script>
-<script src="js/journal.js?v=2.33.2"></script>
-<script src="js/finds.js?v=2.33.2"></script>
-<script src="js/story.js?v=2.33.2"></script>
-<script src="js/legends.js?v=2.33.2"></script>
-<script src="js/puzzles.js?v=2.33.2"></script>
-<script src="js/requests.js?v=2.33.2"></script>
-<script src="js/bond.js?v=2.33.2"></script>
-<script src="js/mastery.js?v=2.33.2"></script>
-<script src="js/pacing.js?v=2.33.2"></script>
-<script src="js/ui.js?v=2.33.2"></script>
-<script src="js/menus.js?v=2.33.2"></script>
+<script src="js/core.js?v=2.34.0"></script>
+<script src="js/draw.js?v=2.34.0"></script>
+<script src="js/park.js?v=2.34.0"></script>
+<script src="js/events.js?v=2.34.0"></script>
+<script src="js/areas.js?v=2.34.0"></script>
+<script src="js/expeditions.js?v=2.34.0"></script>
+<script src="js/wildlands.js?v=2.34.0"></script>
+<script src="js/homestead.js?v=2.34.0"></script>
+<script src="js/seasons.js?v=2.34.0"></script>
+<script src="js/weather.js?v=2.34.0"></script>
+<script src="js/journal.js?v=2.34.0"></script>
+<script src="js/finds.js?v=2.34.0"></script>
+<script src="js/story.js?v=2.34.0"></script>
+<script src="js/legends.js?v=2.34.0"></script>
+<script src="js/puzzles.js?v=2.34.0"></script>
+<script src="js/requests.js?v=2.34.0"></script>
+<script src="js/bond.js?v=2.34.0"></script>
+<script src="js/mastery.js?v=2.34.0"></script>
+<script src="js/pacing.js?v=2.34.0"></script>
+<script src="js/ui.js?v=2.34.0"></script>
+<script src="js/menus.js?v=2.34.0"></script>
+<script src="js/online.js?v=2.34.0"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {
