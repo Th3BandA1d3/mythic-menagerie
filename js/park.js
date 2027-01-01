@@ -2317,6 +2317,7 @@ function sendKeeper(task, quiet = false) {
         logMessage(msg);
         return false;
     }
+    if (task.kind !== 'farm' && typeof clearHomeJobs === 'function') clearHomeJobs();   // 🏡 a park chore instead: forget the farm to-do list
     keeper.task = task;
     keeper.working = 0;
     $('keeper-el').classList.remove('working');

@@ -333,7 +333,7 @@ const SAVE_VERSION = 8;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.33.2';
+const GAME_VERSION = 'v2.34.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -799,7 +799,9 @@ const HOMESTEAD = {
     // Where the first field squares go (and where an older farm's beds move to)
     oldBeds: [4, 5, 6, 7, 8, 9].map(x => ({ x, y: 5 })).concat([4, 5, 6, 7, 8, 9].map(x => ({ x, y: 7 }))),
     cellPx: 38,                          // size of one farmyard square, in pixels
-    stepMs: 170
+    stepMs: 170,
+    maxJobs: 12,                         // v2.34.0: how many taps the Keeper's to-do list holds
+    jobPauseMs: 160                      // a short breath between two jobs, so the tool swing shows
 };
 
 /* Digging fields and clearing the farmyard (v2.16.0)
