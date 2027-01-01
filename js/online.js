@@ -590,7 +590,7 @@ function openVisit(host, name, park) {
         }
         visitView.snapText = text;
         visitView.park = p;
-        if (!seenMap) centerVisitView();
+        if (!seenMap) centerVisitView(visitStartSpot(p));   // their gate, which may not be where ours is (v2.39.0)
         if (!seenMap) startWalk(`parks/${host}`, visitStartSpot(p), visitWalkable(p));
         seenMap = true;
         drawVisitTiles(p);

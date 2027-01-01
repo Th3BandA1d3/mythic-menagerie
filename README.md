@@ -41,6 +41,8 @@ Open `index.html` in any modern browser. You don't need to install anything.
 - **Eggs:** new creatures arrive as 🥚 eggs and hatch after a short wait (8 seconds for a Gnome, up to 50 for a Centaur).
 - **Breakouts:** big creatures (Unicorn, Dragon, Imp, Yeti, Centaur) get 😤 stressed when they're starving or their pen is wrong. If it lasts too long they smash a fence! An alarm sounds, and guests run for the exit. Tap the escaped creature to recapture it (costs 10% of its price), then fix the fence with the Fence tool. Or set a robot to **🛡️ Ranger** and it handles both for free.
 - **Rating breakdown:** tap the ⭐ to see your rating split into Creatures, Guests, Facilities and Safety, with tips.
+- **📦 Relocate (v2.39.0):** the box button on the left side (above 🧹 Clear) moves things for free. Tap something you've built to pick it up (its square glows), then tap an empty square to set it down. It works on fences, gates, paths, troughs (the food comes too), ponds, restrooms, incubators (when empty), shops, decorations, pen props, the 🏡 Keeper's Cottage and the 🧭 Wildlands Trailhead. Drop a gate onto a fence and they swap places, so the pen stays closed. Tap the glowing square again to put it back. Creatures still move from their card.
+- **⛩️ The Park Entrance** sits on the left edge of the map and can't be moved or removed. Parks saved before v2.39.0 get their gate moved out to the edge when they load, with a path from the edge to where the gate used to be.
 - **Remodel:** in normal 🔨 Build mode you can only build on empty ground, so dragging a path can't wipe out a fence. Switch to **🔁 Remodel** (bottom left) to replace things (you get half the old price back).
 
 ## 🌍 Online parks (v2.37.0)

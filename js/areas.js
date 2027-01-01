@@ -17,6 +17,7 @@
 // Which area a square belongs to (the layout is drawn in AREAS, js/data.js)
 function areaOf(x, y) {
     if (isLaneSquare(x, y)) return 'lane';
+    if (isGateWalk(x, y)) return 'greenhollow';      // the path from the map edge to the old gate is always yours
     // The old map (before v2.28) sits inside the new ring, moved MAP_SHIFT squares
     const ox = x - MAP_SHIFT.x, oy = y - MAP_SHIFT.y;
     if (ox >= 0 && oy >= 0 && ox < OLD_FULL_MAP.w && oy < OLD_FULL_MAP.h) return oldAreaOf(ox, oy);
@@ -25,6 +26,10 @@ function areaOf(x, y) {
 // 🛤️ Is this square part of the Farm Lane?
 function isLaneSquare(x, y) {
     return (x === LANE.x && y >= LANE.top && y <= LANE.row) || (y === LANE.row && x >= LANE.x && x <= LANE.end.x);
+}
+// ⛩️ Is this square on the gate walk, the short path from the entrance on the map edge to where the gate used to be?
+function isGateWalk(x, y) {
+    return y === OLD_ENTRANCE_POS.y && x >= 0 && x < OLD_ENTRANCE_POS.x;
 }
 // Areas you always own, which don't count as "new land"
 const STARTING_AREAS = ['greenhollow', 'homestead', 'lane'];

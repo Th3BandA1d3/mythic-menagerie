@@ -104,7 +104,14 @@ const BIOME_CHANGE = {
 // Robots unlock when all 4 starter species are fenced in AND you've earned this much
 // in total (every dollar ever earned counts, even if you've spent it since).
 const ROBOT_UNLOCK_EARNINGS = 30000;
-const ENTRANCE_POS = shiftPos({ x: 0, y: 7 });     // the park gate, on the left (it was on the map edge before v2.28)
+/* ⛩️ The Park Entrance sits on the left edge of the map (v2.39.0), the same row
+   as before. A short path, the "gate walk", runs from it to where the gate used
+   to be (OLD_ENTRANCE_POS). The gate walk's squares are always yours (see areaOf
+   in js/areas.js). The entrance can't be moved or removed. Older parks have
+   their gate moved out to the edge when they load (placeEntranceAtEdge in js/park.js),
+   and ENTRANCE_POS is updated to wherever the gate really is. */
+const OLD_ENTRANCE_POS = shiftPos({ x: 0, y: 7 });  // where the gate stood from v2.28 to v2.38
+const ENTRANCE_POS = { x: 0, y: OLD_ENTRANCE_POS.y }; // x and y get updated when a park loads
 
 const TOOLS = {
     fence:  { name: 'Fence',        cost: 10,    icon: '🧱', art: 'fence' },
@@ -132,6 +139,7 @@ const TOOLS = {
     lavarock:   { name: 'Lava rock',     cost: 90, icon: '🌋', art: 'lavarock' },
     bigshell:   { name: 'Giant shell',   cost: 90, icon: '🐚', art: 'bigshell' },
     clear:  { name: 'Clear',        cost: 0,     icon: '🧹', art: 'clear' },
+    relocate: { name: 'Relocate',   cost: 0,     icon: '📦', art: 'relocate' },   // pick something up and set it down somewhere else, free (v2.39.0)
     worker: { name: 'Robot',        cost: 10000, icon: '🤖', art: 'robot' }
 };
 
@@ -194,6 +202,9 @@ const TOOL_GROUPS = [
 ];
 // Compost: every few trough refills (pen chores) make 1 compost. Planting uses 1 automatically: that crop grows faster.
 const COMPOST = { refillsPer: 3, growBoost: 1.25 };
+// 📦 Things the Relocate tool can pick up (plus every shop, decoration and pen prop).
+// The Park Entrance is missing on purpose: it always stays on the edge of the park.
+const MOVABLE_TYPES = ['fence', 'pengate', 'path', 'food', 'pond', 'restroom', 'incubator', 'tent', 'cottage'];
 // Anything that sits on a square and blocks walking: shops, decorations and pen props
 function isProp(type) { return !!(SHOPS[type] || DECOR[type] || (DRESSING[type] && type !== 'bonus' && type !== 'maxKinds')); }
 
@@ -333,7 +344,7 @@ const SAVE_VERSION = 8;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.38.0';
+const GAME_VERSION = 'v2.39.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';

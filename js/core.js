@@ -269,9 +269,9 @@ function init() {
     updateStoryButton();         // 📜 Fern's lessons (hidden during the tour)
     if (!loaded) {
         // Starter gate & a short path so the player sees how guests enter
+        // (the gate is on the left edge of the map, and the path runs in to the starting meadow)
         state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x].type = 'entrance';
-        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 1].type = 'path';
-        state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x + 2].type = 'path';
+        for (let x = ENTRANCE_POS.x + 1; x <= OLD_ENTRANCE_POS.x + 2; x++) state.grid[ENTRANCE_POS.y][x].type = 'path';
     }
     ensureTent();       // every park has a Wildlands Trailhead (older saves get one too)
     ensureCottage();    // ...and a Keeper's Cottage
@@ -303,6 +303,7 @@ function init() {
     updateUI();
     if (loaded) {
         logMessage(`👋 Welcome back, Keeper! Your park is just how you left it (Day ${state.day}).`);
+        if (entranceJustMoved) setTimeout(() => logMessage('⛩️ Your Park Entrance moved to the edge of the park, with a path in to where it used to be. Tap 📦 Relocate to rearrange your park for free.'), 1800);
     } else if (!(state.tour && state.tour.active)) {      // Fern does the welcoming when she's here
         logMessage("Welcome! Build a pen with a gate, then tap the 🧭 Wildlands Trailhead by the entrance to find your first creature.");
     }
@@ -425,9 +426,11 @@ function buildToolbar() {
         <button type="button" class="rail-btn" id="group-${g.id}" data-group="${g.id}" title="${g.name}" aria-label="${g.name}">
             ${art(g.art)}<span class="new-dot"></span>
         </button>`).join('') + `
+        <button type="button" class="rail-btn rail-relocate" id="tool-relocate" title="Relocate: pick something up and put it somewhere else (free)" aria-label="Relocate">${art('relocate')}</button>
         <button type="button" class="rail-btn rail-clear" id="tool-clear" title="Clear: remove things (50% refund)" aria-label="Clear">${art('clear')}</button>`;
     rail.querySelectorAll('[data-group]').forEach(btn => btn.addEventListener('click', () => tapToolGroup(btn.dataset.group)));
     $('tool-clear').addEventListener('click', () => setTool('clear'));
+    $('tool-relocate').addEventListener('click', () => setTool('relocate'));
     showToolGroup(openToolGroup);
 }
 
@@ -459,6 +462,7 @@ function updateToolRail() {
         btn.classList.toggle('holds-tool', btn.dataset.group === toolGroupOf(state.selectedTool));
     });
     $('tool-clear')?.classList.toggle('active', state.selectedTool === 'clear');
+    $('tool-relocate')?.classList.toggle('active', state.selectedTool === 'relocate');
 }
 
 // Put a little dot on a side icon when something new appears in that group
@@ -1099,6 +1103,11 @@ function showGhost(tile) {
     // Red outline = you can't build here (too expensive, the gate, or protected outside Remodel)
     const type = state.grid[tile.y][tile.x].type;
     const tool = state.selectedTool;
+    if (tool === 'relocate') {       // 📦 red where the thing can't be picked up (or can't go)
+        g.classList.toggle('bad', relocating ? !!relocateProblem(tile.x, tile.y) && !(relocating.x === tile.x && relocating.y === tile.y)
+                                             : !canRelocate(type));
+        return;
+    }
     const protectedSquare = TOOLS[tool] && tool !== 'clear' && tool !== 'worker' && type !== 'grass' && type !== tool
         && !(type === 'broken' && tool === 'fence') && !(tool === 'pengate' && (type === 'fence' || type === 'broken'))
         && !(type === 'food' && tool === 'meat')
@@ -1120,7 +1129,7 @@ function setInputMode(mode, quiet = false) {
     $('viewport').classList.toggle('mode-work', mode === 'work');
     $('toolbar').classList.toggle('resting', mode === 'work');     // tools fade while you work (tap one to build again)
     $('ghost').classList.toggle('remodel', mode === 'remodel');
-    if (mode === 'move' || mode === 'work') hideGhost();
+    if (mode === 'move' || mode === 'work') { hideGhost(); cancelRelocate(); }
     if (mode === 'work' && was !== 'work') {
         $('tool-hint').innerHTML = `${art('keeper')} Work <em>· tap to walk · pick a tool to build</em>`;
         if (!quiet) logMessage('🧹 Work: tap anywhere to walk your Keeper. Tap a trough, restroom or litter and the Keeper goes and does it.');
@@ -1142,6 +1151,7 @@ function setInputMode(mode, quiet = false) {
    JSON.parse. Saves stay on this device and this browser only.
    ========================================================================= */
 let lastSaveTime = null;
+let entranceJustMoved = false;   // true when this load moved an older park's gate out to the map edge (v2.39.0)
 let resettingPark = false;     // true while starting a new park, so nothing re-saves the old one
 
 function saveGame(manual = false) {
@@ -1457,6 +1467,9 @@ function loadGame() {
     state.playSeconds = Number(data.playSeconds) || 0;
     state.lastGrantDay = Number(data.lastGrantDay) || 0;
     state.penRule = data.penRule || 0;
+
+    // ⛩️ v2.39.0: the Park Entrance belongs on the edge of the map (older parks get theirs moved)
+    entranceJustMoved = placeEntranceAtEdge();
 
     // Make sure new things never reuse an old id
     const maxId = Math.max(0, ...state.creatures.map(c => c.id), ...state.workers.map(w => w.id), ...state.nestEggs.map(e => e.id));

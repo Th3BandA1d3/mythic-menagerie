@@ -228,6 +228,7 @@ function renderTile(x, y) {
     }
 
     if (showViewOverlay && !visibleTiles.has(`${x},${y}`)) cls += ' out-of-view';
+    if (relocating && relocating.x === x && relocating.y === y) cls += ' relocate-from';   // 📦 picked up with the Relocate tool
     el.className = cls;
     el.innerHTML = html;
 }

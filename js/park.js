@@ -36,6 +36,7 @@ function setTool(tool) {
         return;
     }
 
+    if (tool !== 'relocate') cancelRelocate();     // switching tools puts down anything that's held
     state.selectedTool = tool;
     document.querySelectorAll('.tool').forEach(btn => btn.classList.remove('active'));
     // Open the group this tool lives in (so Fern, or a shortcut, can pick any tool)
@@ -63,9 +64,11 @@ function setTool(tool) {
         how = `pen ${creature.minPen}+ squares${creature.habitat === 'any' ? '' : ` of ${hab.icon} ${hab.name}`}`;
         if (creature.diet === 'meat') how += ' · eats 🍖 meat';
     }
-    const price = tool === 'clear' ? '50% refund' : giftsLeft(tool) ? `🎁 ${giftsLeft(tool)} free` : `$${info.cost.toLocaleString()}`;
+    if (tool === 'relocate') how = 'tap something you\'ve built, then tap where it goes';
+    const price = tool === 'clear' ? '50% refund' : tool === 'relocate' ? 'free' : giftsLeft(tool) ? `🎁 ${giftsLeft(tool)} free` : `$${info.cost.toLocaleString()}`;
     $('tool-hint').innerHTML = `${info.icon} ${info.name} · ${price} <em>· ${how}</em>`;
     $('ghost').innerHTML = `<span>${info.icon}</span>`;
+    showRelocateHint();      // shows what's held, if anything
 }
 
 /* Tapping a trough: refill it, or (with the other food tool) swap its food.
@@ -108,6 +111,8 @@ function handleTileInteract(x, y, opts = {}) {
     const tile = state.grid[y][x];
     if (transfer && transfer.step === 'pick' && !dragging) { chooseTransferSpot(x, y); return; }
     if (placingCatch && !dragging) { placeCaught(x, y); return; }
+    // 📦 RELOCATE: pick something up, then set it down somewhere else (see THE RELOCATE TOOL below)
+    if (state.selectedTool === 'relocate') { if (!dragging) relocateTap(x, y); return; }
     // 🏡 THE HOMESTEAD: its squares belong to the farmyard, so the farm handles the tap
     if (isHomeSquare(x, y)) { if (!dragging) tapHomeFromPark(x, y); return; }
     // 🛤️ THE FARM LANE: kept clear for the Keeper. A tap walks them there.
@@ -3102,4 +3107,194 @@ function comfortScores(c) {
         water: Math.round(100 - (c.thirst || 0)),
         hasPond
     };
+}
+
+/* =========================================================================
+   📦 THE RELOCATE TOOL (v2.39.0)
+   Pick up something you've built and set it down somewhere else, for free.
+   Step 1: tap the thing (a fence, gate, path, trough, pond, restroom,
+           incubator, shop, decoration, pen prop, the Keeper's Cottage or the
+           Wildlands Trailhead). Its square glows.
+   Step 2: tap an empty square of ground. The thing moves there and
+           everything it held comes along (a trough's food, a restroom's dirt).
+           Tap the glowing square again to put it back down where it was.
+   A Gate can also be dropped onto a Fence: the two swap places, so the pen
+   stays closed. The Park Entrance never moves (see placeEntranceAtEdge below).
+   Nothing changes on the map until step 2, so a save in between is always safe.
+   ========================================================================= */
+let relocating = null;           // { x, y } of the square that's picked up, or null
+
+function canRelocate(type) { return MOVABLE_TYPES.includes(type) || isProp(type); }
+
+// Someone standing on the square? (Troughs can go under a creature, like when building.)
+function relocateBlocked(x, y, type) {
+    if (type === 'food') return false;
+    return state.creatures.some(c => c.x === x && c.y === y) || !!nestEggAt(x, y);
+}
+
+// Can the thing that's held go on this square? Gives back a reason it can't, or '' if it can.
+function relocateProblem(x, y) {
+    if (!relocating) return 'Pick something up first.';
+    const from = state.grid[relocating.y][relocating.x];
+    const tile = state.grid[y][x];
+    if (isHomeSquare(x, y)) return "🏡 That's the farmyard. Pick a square in the park.";
+    if (tile.type === 'lane') return '🛤️ The Farm Lane has to stay clear for the Keeper.';
+    if (tile.type === 'brush') return areaOwnedAt(x, y) ? '🧹 Clear the brush there first.' : "🔒 You don't own that land yet.";
+    if (tile.type === 'entrance') return '⛩️ The Park Entrance stays where it is.';
+    const gateOnFence = from.type === 'pengate' && tile.type === 'fence';
+    if (tile.type !== 'grass' && !gateOnFence) return `🔒 There's a ${buildingName(tile.type)} there. Pick an empty square.`;
+    if (relocateBlocked(x, y, from.type)) return "⚠️ Someone's standing there. Pick another square.";
+    return '';
+}
+
+// One tap with the Relocate tool
+function relocateTap(x, y) {
+    const tile = state.grid[y][x];
+    const nope = (msg, text = '🚫') => { logMessage(msg); spawnFloatingText(x, y, text, '#ef4444'); playSound('error'); };
+
+    // STEP 1: pick something up
+    if (!relocating) {
+        if (tile.type === 'entrance') return nope('⛩️ The Park Entrance stays on the edge of the park. Everything else can move!', '⛩️ Stays');
+        if (tile.type === 'broken') return nope('🧱 Fix this fence with the Fence tool first, then you can move it.');
+        if (tile.type === 'incubator' && tile.incubating) return nope("🥚 There's an egg inside! Wait for it to hatch before moving the incubator.", '🥚 Busy');
+        if (!canRelocate(tile.type)) {
+            const here = state.creatures.find(c => c.x === x && c.y === y && !(c.escaped && !c.sedatedFor));
+            if (here) { openCreatureCard(here.id); logMessage('🚚 To move a creature, tap Move on its card.'); return; }
+            return nope('📦 Tap something you\'ve built to pick it up.', '📦 ?');
+        }
+        relocating = { x, y };
+        renderTile(x, y);
+        playSound('build');
+        const name = buildingName(tile.type);
+        showRelocateHint();
+        logMessage(`📦 Picked up the ${name}. Tap an empty square to set it down${tile.type === 'pengate' ? ' (or tap a fence to swap places with it)' : ''}. Tap it again to put it back.`);
+        return;
+    }
+
+    // Tapping the glowing square again puts it back
+    if (relocating.x === x && relocating.y === y) {
+        cancelRelocate();
+        logMessage('📦 Put it back where it was.');
+        return;
+    }
+
+    // STEP 2: set it down
+    const problem = relocateProblem(x, y);
+    if (problem) return nope(problem);
+    moveTile(relocating.x, relocating.y, x, y);
+}
+
+/* Move whatever is on square (fx, fy) to square (tx, ty). The old square
+   becomes grass (or a fence, when a gate swaps places with one). Free. */
+function moveTile(fx, fy, tx, ty) {
+    const from = state.grid[fy][fx];
+    const to = state.grid[ty][tx];
+    const type = from.type;
+    const swapWithFence = type === 'pengate' && to.type === 'fence';
+    // Everything that belongs to the thing comes along. The ground (terrain) stays with the square.
+    Object.assign(to, { type, foodLevel: from.foodLevel || 0, foodKind: from.foodKind || 'fruit', dirt: from.dirt || 0,
+                        litter: from.litter || 0, incubating: from.incubating || null });
+    Object.assign(from, { type: swapWithFence ? 'fence' : 'grass', foodLevel: 0, dirt: 0, litter: 0, incubating: null });
+    relocating = null;
+    renderAround(fx, fy);
+    renderAround(tx, ty);
+    popTile(tx, ty);
+    recheckAllEnclosures();
+    playSound('build');
+    spawnFloatingText(tx, ty, '📦 Moved', '#10b981');
+    const name = buildingName(type);
+    const nextToPath = getNeighbors(tx, ty).some(n => state.grid[n.y][n.x].type === 'path');
+    let msg = `📦 Moved the ${name}${swapWithFence ? ' (the fence took its old spot)' : ''}. Moving is free!`;
+    if ((type === 'restroom' || SHOPS[type]) && !nextToPath) msg += ` Guests only use a ${name} right next to a path.`;
+    if (DECOR[type] && !decorNearPath(tx, ty)) msg += ` Guests only enjoy decorations within ${DECOR.range} squares of a path.`;
+    logMessage(msg);
+    showRelocateHint();
+    updateUI();
+}
+
+function showRelocateHint() {
+    if (state.selectedTool !== 'relocate') return;
+    const held = relocating && state.grid[relocating.y][relocating.x];
+    $('tool-hint').innerHTML = held
+        ? `${art('relocate')} Holding the ${buildingName(held.type)} <em>· tap an empty square to set it down · tap it again to put it back</em>`
+        : `${art('relocate')} Relocate · free <em>· tap something you've built to pick it up</em>`;
+}
+
+// Put the held thing back down (nothing moved, so there's nothing to undo)
+function cancelRelocate() {
+    if (!relocating) return;
+    const { x, y } = relocating;
+    relocating = null;
+    if (state.grid[y] && state.grid[y][x]) renderTile(x, y);
+    showRelocateHint();
+}
+
+/* =========================================================================
+   ⛩️ THE PARK ENTRANCE ON THE EDGE (v2.39.0)
+   The gate lives on the left edge of the map. Parks saved before v2.39 had it
+   a few squares in, so when they load we lay a path from the old gate out to
+   the edge and put the gate there. The old gate's square becomes path, so
+   every path that joined the old gate still leads guests in.
+   Usually the path runs straight out along the same row (those squares are
+   always yours, see isGateWalk). If something's built in the way, it takes
+   the shortest way round over open ground you own. If there's no way out at
+   all, the gate stays where it was, so nothing ever breaks.
+   Gives back true if the gate moved.
+   ========================================================================= */
+function placeEntranceAtEdge() {
+    const gates = [];
+    forEachTileXY((t, x, y) => { if (t.type === 'entrance') gates.push({ x, y }); });
+    const onEdge = gates.find(p => p.x === 0);
+    const keep = onEdge || gates[0];
+    gates.filter(p => p !== keep).forEach(p => { state.grid[p.y][p.x].type = 'path'; });    // only ever one gate
+    if (onEdge) { ENTRANCE_POS.x = onEdge.x; ENTRANCE_POS.y = onEdge.y; return false; }
+
+    const old = keep || { ...OLD_ENTRANCE_POS };
+    const route = gateWalkRoute(old);
+    if (!route) {
+        if (keep) { ENTRANCE_POS.x = keep.x; ENTRANCE_POS.y = keep.y; }
+        else state.grid[ENTRANCE_POS.y][ENTRANCE_POS.x].type = 'entrance';   // no gate at all (shouldn't happen): a fresh one on the edge
+        return false;
+    }
+    const oldTile = state.grid[old.y][old.x];
+    if (keep || ['grass', 'brush', 'path'].includes(oldTile.type)) Object.assign(oldTile, { type: 'path', foodLevel: 0, dirt: 0, incubating: null });
+    route.forEach((p, i) => {
+        const t = state.grid[p.y][p.x];
+        const gate = i === route.length - 1;
+        Object.assign(t, { type: gate ? 'entrance' : 'path', foodLevel: 0, dirt: 0, incubating: null, litter: gate ? 0 : (t.type === 'path' ? t.litter || 0 : 0) });
+    });
+    const end = route[route.length - 1];
+    ENTRANCE_POS.x = end.x; ENTRANCE_POS.y = end.y;
+    return true;
+}
+
+// The shortest walk from the old gate to the left edge of the map, over open ground (or null)
+function gateWalkRoute(from) {
+    const open = (x, y) => {
+        const t = state.grid[y][x];
+        if (isLaneSquare(x, y) || isHomeSquare(x, y) || !areaOwnedAt(x, y)) return false;
+        if (!['grass', 'brush', 'path'].includes(t.type)) return false;
+        return !state.creatures.some(c => c.x === x && c.y === y) && !nestEggAt(x, y) && !state.workers.some(w => w.x === x && w.y === y);
+    };
+    const cameFrom = new Map([[`${from.x},${from.y}`, null]]);
+    const queue = [from];
+    while (queue.length) {
+        const p = queue.shift();
+        if (p.x === 0 && (p.x !== from.x || p.y !== from.y)) {
+            const route = [];
+            for (let k = `${p.x},${p.y}`; k !== `${from.x},${from.y}`; k = cameFrom.get(k)) {
+                const [x, y] = k.split(',').map(Number);
+                route.unshift({ x, y });
+            }
+            return route;
+        }
+        // Left first, so a clear row gives a straight path
+        for (const n of [{ x: p.x - 1, y: p.y }, { x: p.x, y: p.y - 1 }, { x: p.x, y: p.y + 1 }, { x: p.x + 1, y: p.y }]) {
+            const k = `${n.x},${n.y}`;
+            if (n.x < 0 || n.y < 0 || n.x >= GRID_SIZE.w || n.y >= GRID_SIZE.h || cameFrom.has(k) || !open(n.x, n.y)) continue;
+            cameFrom.set(k, `${p.x},${p.y}`);
+            queue.push(n);
+        }
+    }
+    return null;
 }
