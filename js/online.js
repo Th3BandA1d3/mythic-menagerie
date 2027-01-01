@@ -712,6 +712,7 @@ function visitEntityEl(kind, picture) {
 function visitCreatureEl(c) {
     const el = visitEntityEl('creature', '');
     el.classList.add(`c-${c.def.art}`);
+    el.style.setProperty('--size', creatureSize(c.def));     // same sizes as in your own park
     if (c.wild) el.classList.add(c.golden ? 'golden' : 'wild');
     el.style.setProperty('--egg', c.def.egg[0]);
     el.style.setProperty('--spot', c.def.egg[1]);

@@ -28,6 +28,7 @@ Open `index.html` in any modern browser. You don't need to install anything.
 - A new park starts with **$1,500**, no creatures and no guests. Guests start coming once they can see a creature from a path (the gate shows **Opening soon** until then).
 - Your first creature comes from an **expedition**. Tap the 🏕️ **Explorer's Tent** next to the gate, pack water and carrots, and explore the **Whispering Dunes**: follow paw tracks to the right burrow, then win the jackalope's 💛 trust before its 💨 nerve runs out. Wild creatures get +25% appeal (rare Golden-Antler ones +50%) and you get to name them.
 - Your first catch unlocks **Gnomes** and **Jackalopes** in the shop. Other creatures **unlock** as your ⭐ rating and total guests grow (tap a locked 🔒 creature to see what it needs, or check **Next goals** in the ☰ menu).
+- **Creature sizes (v2.38.0):** creatures are drawn next to people at their real size. The smallest (Gnome, Fairy, Wisp...) stand half as tall as a guest, and Dragons and the Kraken tower at three people tall. To change one, edit `CREATURE_SIZES` in `js/data.js`.
 - Every creature needs a **big enough pen** (Gnome 4 squares ... Dragon 20). A cramped creature shows 😣 and guests won't be impressed.
 - Reach **⭐ 3.5 and $20,000** and the map grows into new land: ❄️ **Frostpeak** (Yetis), 🔥 **Cinder Flats** (Imps) and 🌾 **Wild Meadow** (Centaurs need a 20-square pen).
 

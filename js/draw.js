@@ -328,7 +328,8 @@ function setBubble(el, icon) {
 function createCreatureDOM(creature) {
     const def = CREATURES.find(c => c.name === creature.name);
     const el = makeEntityEl(`creature-${creature.id}`, 'creature', '');
-    el.classList.add(`c-${def.art}`);                        // lets CSS size each creature
+    el.classList.add(`c-${def.art}`);
+    el.style.setProperty('--size', creatureSize(def));       // how many people tall (js/data.js), CSS does the rest
     if (creature.wild) el.classList.add(creature.golden ? 'golden' : 'wild');   // wild ones get a sandy (or golden) coat
     const sexWord = creature.sex === 'F' ? 'female' : 'male';
     if (creature.bred) el.title = `${creature.nickname}, a park-born ${sexWord} ${creature.name}`;

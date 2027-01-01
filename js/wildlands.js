@@ -235,7 +235,7 @@ function renderExplore() {
         <div class="exp-hint" id="exp-hint"></div>
         <div class="wild-view ${d.D.theme || ''} t-${d.time || 'day'} weather-${weatherKey()}" id="wild-view">
             <div class="desert ${d.D.theme || ''}" id="desert" style="--w:${d.W};--h:${d.H}">${cells}
-                <div class="dwild" id="dwild" onclick="tapCreature()">${art(d.D.art)}<span class="dwild-bubble"></span></div>
+                <div class="dwild" id="dwild" style="--size:${creatureSize(CREATURES.find(c => c.art === d.D.art))}" onclick="tapCreature()">${art(d.D.art)}<span class="dwild-bubble"></span></div>
                 <div class="dkeeper" id="dkeeper">${art('keeper')}</div>
             </div>
         </div>

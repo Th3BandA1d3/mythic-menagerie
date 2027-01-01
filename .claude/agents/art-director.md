@@ -31,7 +31,7 @@ Your job: make sure **all Cute creatures look good together and all Realistic cr
 
 Give a short verdict per creature: **Fits**, **Small fixes**, or **Out of place**. For each problem, give the exact fix: the file, the part id, and the value to change (for example "fairy-real `wand`: use `url(#r-star)` instead of `url(#v-ffe066)`").
 
-Also check sizes. Sprites are drawn as full-size adults filling the frame. Real-world size comes later from `CREATURE_SIZE` × `AGE_SCALE` in `style-rules.js` (baby 0.3, child 0.5, teen 0.75, adult 1.0; a baby Dragon is about an adult Jackalope). Flag a new creature that is missing from `CREATURE_SIZE`.
+Also check sizes. Sprites are drawn as full-size adults filling the frame. Real-world size comes from `CREATURE_SIZE` in `style-rules.js` (people tall, a copy of `CREATURE_SIZES` in `js/data.js`, which the game uses) × the planned `AGE_SCALE` (baby 0.3, child 0.5, teen 0.75, adult 1.0). Flag a new creature that is missing from either size table.
 
 If a rule itself should change (because the approved creatures all break it the same way), say so and propose the new rule for both `STYLE-GUIDE.md` and `style-rules.js`. Don't change the rules on your own.
 

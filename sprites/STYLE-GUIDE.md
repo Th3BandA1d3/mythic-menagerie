@@ -41,19 +41,19 @@ The `art-director` agent (`.claude/agents/art-director.md`) uses this file, `sty
 - **Light** comes from the **top left**.
 - **Keep it original:** no copying characters from other games or shows.
 
-## 4. Sizes and ages (planned, not built yet)
+## 4. Sizes and ages (sizes built in v2.38.0, ages still planned)
 
-Sprites are always drawn as a full-size **adult filling the frame**. The game will scale them when drawing, using two numbers:
+Sprites are always drawn as a full-size **adult filling the frame**. The game scales them when drawing, using two numbers:
 
-**Adult size** (how tall it stands, in map squares):
+**Adult size** (how tall it stands, in **people**: 1 = a guest). The game reads `CREATURE_SIZES` in `js/data.js`; `style-rules.js` keeps a copy for the checker.
 
 | Size | Height | Creatures |
 |---|---|---|
 | Tiny | 0.5 | Gnome, Fairy, Mushling, Wisp, Glassback Skink, Shellsprite, Hob, Kappa |
-| Small | 0.7 | Jackalope, Cinder Beetle, Frostling, Imp, Mirage Fox |
+| Small | 0.75 | Jackalope, Cinder Beetle, Frostling, Imp, Mirage Fox |
 | Medium | 1.0 | Dryad, Selkie, Púca, Phoenix, Moonmoth, Barghest |
-| Large | 1.5 | Unicorn, Yeti, Centaur, Snow Lion, Griffin, Kelpie, Sphinx, Crystal Golem, Pegasus |
-| Huge | 2.4 | Dragon, Kraken |
+| Large | 1.6 | Unicorn, Yeti, Centaur, Snow Lion, Griffin, Kelpie, Sphinx, Crystal Golem, Pegasus |
+| Huge | 3.0 | Dragon, Kraken |
 
 **Age** (multiplied by the adult size):
 
@@ -64,6 +64,6 @@ Sprites are always drawn as a full-size **adult filling the frame**. The game wi
 | Teen | 0.75 | Close to adult, lankier |
 | Adult | 1.00 | As drawn |
 
-So a baby Dragon is 2.4 × 0.30 = **0.72** squares, about the same as an adult Jackalope (0.7), and an adult Dragon is more than 3 times bigger.
+So a baby Dragon would be 3 × 0.30 = **0.9** people, a little bigger than an adult Jackalope (0.75), and an adult Dragon is 6 times bigger than a Gnome.
 
 Notes for later: babies may get their own drawings (bigger heads), and Huge creatures may need 256 px frames so they stay sharp when drawn big.

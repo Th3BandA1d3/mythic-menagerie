@@ -333,7 +333,7 @@ const SAVE_VERSION = 8;
        printf '%s' 'mythic-menagerie:NEWCODE' | sha256sum
    (A short code could still be guessed by a determined person, so this is
    a lock for curious players, not real security.) */
-const GAME_VERSION = 'v2.37.0';
+const GAME_VERSION = 'v2.38.0';
 const DEV_TAPS_NEEDED = 7;
 const DEV_PASSCODE_SALT = 'mythic-menagerie:';
 const DEV_PASSCODE_HASH = 'f2bec920ee5c03df84ff860ee941bee40a80d104a48395678b33643d4f826ef1';
@@ -434,6 +434,34 @@ const CREATURES = [
     { name: 'Kraken',    cost: 24000, emoji: '🐙', art: 'kraken',    egg: ['#e3dcff', '#7b5cd6'], appeal: 340, upkeep: 1900, minPen: 20, habitat: 'water', unlock: { quest: 'kraken' }, hatch: 60, strong: true, diet: 'meat',
       biome: 'coast', tier: 'legend', favoriteBait: 'deepseaFeast', activeAt: 'night', companionSkill: null, lore: 'Fern says: on still nights the kraken sings the whole lagoon to sleep. Hum along, softly.' }
 ];
+/* ----- CREATURE SIZES (v2.38.0) -----
+   How tall each creature stands, measured in PEOPLE: 1 = as tall as a guest or the Keeper.
+   Trevor's rule: the smallest creatures are half a person tall, and dragons are 3 people tall.
+   Everyone else fits in between. To make a creature bigger or smaller, change its number here
+   (the key is its art name from the list above). Missing creatures are drawn 1 person tall. */
+const SIZE_TIERS = { tiny: 0.5, small: 0.75, medium: 1, large: 1.6, huge: 3 };
+const CREATURE_SIZES = {
+    // Tiny: half a person
+    gnome: SIZE_TIERS.tiny, fairy: SIZE_TIERS.tiny, mushling: SIZE_TIERS.tiny, wisp: SIZE_TIERS.tiny,
+    skink: SIZE_TIERS.tiny, shellsprite: SIZE_TIERS.tiny, hob: SIZE_TIERS.tiny, kappa: SIZE_TIERS.tiny,
+    // Small: about a child
+    jackalope: SIZE_TIERS.small, cinderbeetle: SIZE_TIERS.small, frostling: SIZE_TIERS.small,
+    imp: SIZE_TIERS.small, miragefox: SIZE_TIERS.small,
+    // Medium: about a person
+    dryad: SIZE_TIERS.medium, selkie: SIZE_TIERS.medium, puca: SIZE_TIERS.medium,
+    phoenix: SIZE_TIERS.medium, moonmoth: SIZE_TIERS.medium, barghest: SIZE_TIERS.medium,
+    // Large: bigger than a person, about a horse
+    unicorn: SIZE_TIERS.large, yeti: SIZE_TIERS.large, centaur: SIZE_TIERS.large, snowlion: SIZE_TIERS.large,
+    griffin: SIZE_TIERS.large, kelpie: SIZE_TIERS.large, sphinx: SIZE_TIERS.large, golem: SIZE_TIERS.large,
+    pegasus: SIZE_TIERS.large,
+    // Huge: three people tall
+    dragon: SIZE_TIERS.huge, kraken: SIZE_TIERS.huge,
+};
+// A creature's size in people (def = its entry in CREATURES)
+function creatureSize(def) {
+    return (def && CREATURE_SIZES[def.art]) || 1;
+}
+
 // The four starter species must all be enclosed to unlock Robot Workers
 const STARTER_CREATURES = CREATURES.filter(c => ['Gnome', 'Jackalope', 'Fairy', 'Unicorn'].includes(c.name));
 

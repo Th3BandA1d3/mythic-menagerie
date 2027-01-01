@@ -1420,12 +1420,17 @@ body.dev-on .dev-badge { display: block; }
 
 /* Creatures, guests and robots on the map */
 .entity .sprite .art { width: 34px; height: 34px; }
-.creature.c-gnome .sprite .art, .creature.c-jackalope .sprite .art,
-.creature.c-kappa .sprite .art, .creature.c-fairy .sprite .art, .creature.c-imp .sprite .art { width: 33px; height: 33px; }
-.creature.c-snowlion .sprite .art, .creature.c-griffin .sprite .art, .creature.c-kelpie .sprite .art,
-.creature.c-sphinx .sprite .art, .creature.c-golem .sprite .art, .creature.c-pegasus .sprite .art,
-.creature.c-unicorn .sprite .art, .creature.c-yeti .sprite .art,
-.creature.c-centaur .sprite .art, .creature.c-dragon .sprite .art { width: 42px; height: 42px; margin-top: -6px; }
+/* CREATURE SIZES (v2.38.0). The code gives every creature --size: how many people tall it is
+   (the table is CREATURE_SIZES in js/data.js). --person is the picture size that draws a creature
+   as tall as a guest. The picture grows UP from its feet, so big ones tower over their square
+   instead of sinking into the one below. 34px was the old picture size, so the math keeps the
+   feet where they always were. */
+.creature { --person: 23px; --cs: calc(var(--person) * var(--size, 1.5)); }
+.creature.egg { --cs: 34px; }      /* eggs keep their old size and spots */
+.creature .sprite .art { width: var(--cs); height: var(--cs); margin-top: calc(34px - var(--cs)); }
+.entity.creature .shadow { left: calc(50% - var(--cs) * 0.36); right: calc(50% - var(--cs) * 0.36); height: calc(3px + var(--cs) * 0.15); }
+.entity.creature .bubble { top: calc(26px - var(--cs)); right: calc(11px - var(--cs) / 2); }
+.entity.creature .sex { left: calc(19px - var(--cs) * 0.3); }    /* stays by its feet */
 .creature.egg .sprite .art { width: 24px; height: 24px; margin-top: 4px; }
 .guest .sprite .art { width: 25px; height: 25px; margin-top: -2px; }
 .worker .sprite { filter: none; }
@@ -1816,11 +1821,11 @@ body.dev-on .dev-badge { display: block; }
 /* The wild creature: hidden until its square has been explored */
 .dwild { z-index: 2; display: none; pointer-events: auto; cursor: pointer; transition: left .24s linear, top .24s linear; }
 .dwild.show { display: block; }
-.dwild .art { position: absolute; inset: -6% 2% 6% 2%; width: 96%; height: 100%; filter: drop-shadow(1px 3px 1px rgba(0,0,0,0.3)); }
+.dwild .art { position: absolute; inset: -6% 2% 6% 2%; width: 96%; height: 100%; filter: drop-shadow(1px 3px 1px rgba(0,0,0,0.3)); transform-origin: 50% 94%; scale: var(--size, 1); }   /* --size: people tall (js/data.js) */
 .dwild.flip .art { transform: scaleX(-1); }
 .dwild.st-wander .art { animation: hopWalk .5s ease-in-out infinite; }
 .dwild.st-flee .art { animation: hopWalk .25s ease-in-out infinite; }
-.dwild.st-sleep .art { filter: drop-shadow(1px 3px 1px rgba(0,0,0,0.3)) saturate(.8); transform-origin: 50% 90%; scale: 1 .9; }
+.dwild.st-sleep .art { filter: drop-shadow(1px 3px 1px rgba(0,0,0,0.3)) saturate(.8); transform-origin: 50% 94%; scale: var(--size, 1) calc(var(--size, 1) * .9); }
 .dwild-bubble { position: absolute; right: -10%; top: -22%; font-size: calc(var(--cell, 40px) * .38); line-height: 1; }
 .dwild-bubble:empty { display: none; }
 /* The joystick under the map */

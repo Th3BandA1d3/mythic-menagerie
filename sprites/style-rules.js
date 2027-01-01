@@ -20,14 +20,15 @@ const STYLE_RULES = {
     framesPerMove: 4,
 };
 
-// Planned sizes (not used by the game yet). Adult height in map squares, and age scales.
+// Adult sizes, in PEOPLE tall (1 = a guest). The game uses these now: keep them the same as
+// CREATURE_SIZES in js/data.js (that table is the one the game reads). Age scales are still planned.
 const CREATURE_SIZE = {
     gnome: 0.5, fairy: 0.5, mushling: 0.5, wisp: 0.5, skink: 0.5, shellsprite: 0.5, hob: 0.5, kappa: 0.5,
-    jackalope: 0.7, cinderbeetle: 0.7, frostling: 0.7, imp: 0.7, miragefox: 0.7,
+    jackalope: 0.75, cinderbeetle: 0.75, frostling: 0.75, imp: 0.75, miragefox: 0.75,
     dryad: 1.0, selkie: 1.0, puca: 1.0, phoenix: 1.0, moonmoth: 1.0, barghest: 1.0,
-    unicorn: 1.5, yeti: 1.5, centaur: 1.5,
-    snowlion: 1.5, griffin: 1.5, kelpie: 1.5, sphinx: 1.5, golem: 1.5, pegasus: 1.5,
-    dragon: 2.4, kraken: 2.4,
+    unicorn: 1.6, yeti: 1.6, centaur: 1.6,
+    snowlion: 1.6, griffin: 1.6, kelpie: 1.6, sphinx: 1.6, golem: 1.6, pegasus: 1.6,
+    dragon: 3, kraken: 3,
 };
 const AGE_SCALE = { baby: 0.3, child: 0.5, teen: 0.75, adult: 1.0 };
 
