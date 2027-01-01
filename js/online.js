@@ -181,8 +181,8 @@ function localNet() {
     return {
         kind: 'local',
         async start() {
-            uid = sessionStorage.getItem('mm-net-uid');
-            if (!uid) { uid = 'tab' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('mm-net-uid', uid); }
+            try { uid = sessionStorage.getItem('mm-net-uid'); } catch (e) {}
+            if (!uid) { uid = 'tab' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('mm-net-uid', uid); } catch (e) {} }
             window.addEventListener('storage', onStorage);
             window.addEventListener('pagehide', onLeave);
             return uid;
