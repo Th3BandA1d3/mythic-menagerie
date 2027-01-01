@@ -26,9 +26,17 @@
    Firebase gives you a little block of settings called the "web config"
    when you add a web app to your project. Paste it here, between the { }.
    (It is safe to be public: the safety rules in docs/firebase-rules.json
-   decide who may read and write what.) Leave it as null to keep online
-   play switched off. */
-const FIREBASE_CONFIG = null;
+   decide who may read and write what.) Set it to null to switch online
+   play off. */
+const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyDhbqaDnwJOYZvxA7CPB1ONC-AgtsRRfho',
+    authDomain: 'mythic-menagerie-4a644.firebaseapp.com',
+    databaseURL: 'https://mythic-menagerie-4a644-default-rtdb.firebaseio.com',
+    projectId: 'mythic-menagerie-4a644',
+    storageBucket: 'mythic-menagerie-4a644.firebasestorage.app',
+    messagingSenderId: '910942423926',
+    appId: '1:910942423926:web:14c4c1ddddacdbe60f4857'
+};
 const FIREBASE_VERSION = '13.5.1';      // the Firebase library version we load from Google
 
 const ONLINE = {
