@@ -8,9 +8,12 @@
    2. You tap Visit next to someone. Their game asks them "Let them in?".
    3. If they say yes, their game sends a packed-up copy of their map, and
       then, every 2 seconds, where their creatures, guests and Keeper are.
-   4. Your game shows that in a look-only window. Your own park pauses
+   4. Your game shows that in a visit window. Your own park pauses
       while you're away, and nothing in your save changes.
-   5. When either of you leaves or goes offline, the visit ends.
+   5. (v2.36.0) Visitors walk around by tapping the ground, and everyone
+      can say friendly phrases picked from a list (see section 11).
+   6. When either of you leaves or goes offline, the visit ends.
+   Fern's Grove, Fern's own perfect park, lives in js/grove.js.
 
    The messages travel through Firebase Realtime Database, a free Google
    service that passes small bits of data between phones. The game only
@@ -361,6 +364,7 @@ async function goOnline() {
         writeMyListing();
     }));
     online.stops.push(net.watch('online', list => { online.players = list || {}; renderOnlineList(); }));
+    if ($('online-modal').classList.contains('show')) watchGroveCount(true);
     online.stops.push(net.watch(`knocks/${me}`, k => { online.knocks = k || {}; checkKnocks(); }));
     online.stops.push(net.watch(`parks/${me}/visitors`, v => visitorsChanged(v || {})));
     online.heartbeatTimer = setInterval(writeMyListing, ONLINE.heartbeat);
@@ -381,6 +385,7 @@ function goOffline() {
     clearInterval(online.heartbeatTimer);
     stopHosting();
     hideKnockCard();
+    watchGroveCount(false);
     online.on = false;
     online.players = {};
     online.knocks = {};
@@ -482,15 +487,19 @@ function startHosting() {
             showToast(`${sticker[0]} ${name}: ${sticker[1]}`);
         });
     });
+    startHostWalkers();
 }
 
 function stopHosting(clean) {
     clearInterval(online.liveTimer); clearInterval(online.mapTimer);
     online.liveTimer = online.mapTimer = null;
     if (online.stickerStop) { online.stickerStop(); online.stickerStop = null; }
+    stopHostWalkers();
     if (clean && online.on) {
         online.net.set(`parks/${online.me}/snap`, null);
         online.net.set(`parks/${online.me}/live`, null);
+        online.net.set(`parks/${online.me}/walkers`, null);
+        online.net.set(`parks/${online.me}/chat`, null);
     }
 }
 
@@ -498,11 +507,12 @@ function stopHosting(clean) {
 function renderHostPill() {
     const ids = Object.keys(online.visitors);
     const pill = $('host-pill');
-    if (!ids.length) { pill.classList.remove('show'); return; }
+    if (!ids.length) { pill.classList.remove('show'); toggleHostChat(false); return; }
     const first = online.players[ids[0]];
     const name = first && validPlayerName(first.name) ? first.name : 'A visitor';
-    pill.textContent = ids.length === 1 ? `👀 ${name} is visiting` : `👀 ${ids.length} visitors in your park`;
+    pill.textContent = (ids.length === 1 ? `👀 ${name} is visiting` : `👀 ${ids.length} visitors in your park`) + '  ·  💬 Say hi';
     pill.classList.add('show');
+    if ($('host-chat').classList.contains('show')) renderHostVisitors();
 }
 
 /* =========================================================================
@@ -552,6 +562,7 @@ function openVisit(host, name, park) {
     const net = online.net, me = online.me;
     online.visiting = { host, name, park };
     net.dropOnDisconnect(`parks/${host}/visitors/${me}`);
+    $('visit-view').classList.remove('in-grove');
     toggleOnlineModal(false);
     visitOpen = true;                    // pauses your own park (see gameFrame in core.js)
     $('visit-title').textContent = park;
@@ -580,6 +591,7 @@ function openVisit(host, name, park) {
         visitView.snapText = text;
         visitView.park = p;
         if (!seenMap) centerVisitView();
+        if (!seenMap) startWalk(`parks/${host}`, visitStartSpot(p), visitWalkable(p));
         seenMap = true;
         drawVisitTiles(p);
         $('visit-stats').textContent = `⭐ ${p.stars.toFixed(1)}`;
@@ -591,19 +603,23 @@ function openVisit(host, name, park) {
         if (live) updateVisitEntities(live);
     }));
     visitView.frame = requestAnimationFrame(visitFrame);
-    renderStickerBar();
+    renderPhraseBar();
 }
 
 // Tapped "Go home" (or the visit ended by itself)
 function leaveVisit(quiet) {
     if (!online.visiting) return;
-    const { host } = online.visiting;
+    const { host, grove: inGrove } = online.visiting;
+    stopWalk();                          // takes you off the map for everyone else first
+    if (inGrove) stopGroveScene();
     online.visitStops.forEach(stop => { try { stop(); } catch (e) {} });
     online.visitStops = [];
-    if (online.on) online.net.set(`parks/${host}/visitors/${online.me}`, null);
+    if (online.on && !inGrove) online.net.set(`parks/${host}/visitors/${online.me}`, null);
     online.visiting = null;
     cancelAnimationFrame(visitView.frame);
-    $('visit-view').classList.remove('show');
+    $('visit-view').classList.remove('show', 'in-grove');
+    closeWalkerCard();
+    $('visit-log').innerHTML = '';
     $('visit-grid').innerHTML = '';
     $('visit-entities').innerHTML = '';
     visitView.tiles = []; visitView.els = {}; visitView.from = {}; visitView.to = {}; visitView.snapText = ''; visitView.park = null;
@@ -713,6 +729,7 @@ function visitGuestEl(g) {
 function visitKeeperEl() {
     const el = visitEntityEl('keeper', art('keeper'));
     useRig(el, 'keeper');
+    el.insertAdjacentHTML('beforeend', '<span class="say"></span>');      // the host's phrases show here
     return el;
 }
 
@@ -753,13 +770,14 @@ function setVisitZoom(scale) {
 }
 function zoomVisit(step) { setVisitZoom(visitView.scale * (step > 0 ? 1.25 : 0.8)); }
 // Start looking at the park gate, where a real guest would walk in
-function centerVisitView() {
-    const box = $('visit-scroll');
-    box.scrollLeft = (ENTRANCE_POS.x + 6) * TILE * visitView.scale - box.clientWidth / 2;
-    box.scrollTop = ENTRANCE_POS.y * TILE * visitView.scale - box.clientHeight / 2;
+function centerVisitView(spot) {
+    const box = $('visit-scroll'), at = spot || ENTRANCE_POS;
+    box.scrollLeft = (at.x + 6) * TILE * visitView.scale - box.clientWidth / 2;
+    box.scrollTop = at.y * TILE * visitView.scale - box.clientHeight / 2;
 }
 
-/* ----- Stickers: the only thing a visitor can send ----- */
+/* ----- Stickers (v2.35.0). Since v2.36.0 visitors say phrases instead (section 11),
+   but a friend on the older version can still send you a sticker. ----- */
 function renderStickerBar() {
     $('visit-stickers').innerHTML = STICKERS.map(([e, words], i) =>
         `<button class="sticker" onclick="sendSticker(${i})" title="${words}">${e}<small>${words}</small></button>`).join('');
@@ -783,6 +801,7 @@ function sendSticker(i) {
 function toggleOnlineModal(show) {
     $('online-modal').classList.toggle('show', show);
     if (show) { renderOnline(); $('online-modal').querySelector('.card').scrollTop = 0; }
+    watchGroveCount(show);
 }
 
 // Fills the three name dropdowns and two park dropdowns (once)
@@ -874,6 +893,7 @@ function renderOnlineList() {
             box.appendChild(row);
         });
     }
+    box.prepend(groveListRow());
     if (hiddenCount) {
         const undo = document.createElement('button');
         undo.className = 'on-unhide';
@@ -882,3 +902,495 @@ function renderOnlineList() {
         box.appendChild(undo);
     }
 }
+
+/* =========================================================================
+   11. WALK AND TALK (v2.36.0)
+   -------------------------------------------------------------------------
+   In any park you visit (a friend's, or Fern's Grove):
+   - Tap the ground and your keeper walks there along paths and grass.
+     Your spot is shared about twice a second while you walk, so everyone
+     else in that park sees you stroll around.
+   - Tap 💬 phrases to say something. Messages are picked from the list
+     below, so nobody can type anything mean, share an address or bully
+     anyone. Each player has just ONE message spot online, which gets
+     replaced by their next one, so nothing piles up.
+   - Tap another keeper to mute them: they vanish for you, with their
+     messages. The park's owner can also send a visitor home.
+   Where it lives online:  parks/<host>/walkers/<player>  and  .../chat/<player>
+   (or grove/walkers and grove/chat in Fern's Grove).
+   ========================================================================= */
+
+// The phrases anyone can say. The number is what gets sent, so NEVER change the order
+// or remove one: only add new ones at the end (and raise the limit in docs/firebase-rules.json).
+const PHRASES = [
+    '👋 Hi!', '😊 Hello, friend!', '❤️ Love your park!', '⭐ Amazing park!', '😍 So cute!',
+    '🐉 Cool creatures!', '🌸 Pretty paths!', '👀 Come look at this!', '➡️ Follow me!', '⏳ Wait for me!',
+    '😂 Ha ha!', '😮 Wow!', '👍 Yes!', '🙂 No thanks', '🙏 Thank you!',
+    '🎉 Welcome!', '🦄 Which one is your favorite?', '🌿 Hi, Fern!', '👋 Bye! See you soon!'
+];
+// How Fern answers when you say something close to her in the Grove
+const PHRASE_REPLIES_FERN = {
+    0: 'Hi there! Welcome to my Grove!', 1: 'Hello, my friend!', 2: 'Thank you! It took me years to get it just right.',
+    3: 'Thank you! Your park is lovely too, you know.', 4: 'Aren\u2019t they? I could watch them all day.',
+    5: 'My favorite is the one right in front of you.', 6: 'The Hobs sweep them every morning.',
+    7: 'Ooh, what did you find?', 8: 'Lead the way!', 9: 'Take your time, I\u2019m not going anywhere.',
+    10: 'Ha! You always make me laugh.', 11: 'I know! It still surprises me too.', 14: 'You\u2019re very welcome.',
+    15: 'That\u2019s my line!', 16: 'Today? The Kraken. Ask me again tomorrow!', 17: 'Hello, my star pupil!',
+    18: 'Come back soon! The creatures will miss you.'
+};
+const WALK = {
+    speed: 3.2,            // squares a second
+    sendEvery: 500,        // share your spot at most twice a second while walking
+    heartbeat: 25000,      // and once in a while when standing still, so you stay on the map
+    staleAfter: 90000,     // a keeper not heard from for 90 seconds is hidden
+    sayWait: 2500,         // a short wait between phrases, so nobody floods the chat
+    bubbleFor: 5000,       // how long a speech bubble stays up
+    maxOthers: 30,         // most other keepers shown at once
+    logLines: 5            // lines kept in the little chat log
+};
+
+const walk = {
+    room: null,            // 'parks/<host>' or 'grove'
+    me: null,              // your spot {x, y} (part-way between squares while walking)
+    path: [],              // squares still to walk
+    canWalk: null,         // (x, y) => can you stand there?
+    el: null,              // your keeper on the visit map
+    others: {},            // everyone else: { id: { el, from, to, at } }
+    seenChat: {},          // the last message seen from each player
+    stops: [], lastSent: 0, lastSaid: 0, heartbeat: null, frame: 0, lastFrame: 0
+};
+const hostWalk = { others: {}, seenChat: {}, stops: [], frame: 0 };
+
+// Every player gets their own outfit colors, worked out from their player id
+function walkerLook(id) {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+    const L = GUEST_LOOKS, pick = (list, s) => list[Math.abs(h >> s) % list.length];
+    return { kind: pick(L.kinds, 1), skin: pick(L.skin, 3), hair: pick(L.hair, 5), shirt: pick(L.shirt, 7), hat: pick(L.hat, 9) };
+}
+function playerNameOf(id) {
+    const p = online.players[id];
+    return p && validPlayerName(p.name) ? p.name : 'A keeper';
+}
+
+function makeWalkerEl(id, name, mine) {
+    const look = walkerLook(id);
+    const el = visitEntityEl('guest walker', art(`guest-${look.kind}`));
+    el.style.cssText = `--skin:${look.skin};--hair:${look.hair};--shirt:${look.shirt};--hat:${look.hat};${guestRigColors(look)}`;
+    useRig(el, `guest-${look.kind}`);
+    el.insertAdjacentHTML('beforeend', '<i class="walker-ring"></i><span class="walker-tag"></span><span class="say"></span>');
+    el.querySelector('.walker-tag').textContent = mine ? 'You' : name;
+    if (mine) el.classList.add('mine');
+    else el.addEventListener('click', e => { e.stopPropagation(); openWalkerCard(id); });
+    return el;
+}
+
+// Show a phrase in someone's speech bubble for a few seconds
+function showSay(el, text) {
+    if (!el) return;
+    let b = el.querySelector('.say');
+    if (!b) { b = document.createElement('span'); b.className = 'say'; el.appendChild(b); }
+    b.textContent = text;
+    b.classList.add('show');
+    clearTimeout(b._hide);
+    b._hide = setTimeout(() => b.classList.remove('show'), WALK.bubbleFor);
+}
+function addChatLog(boxId, who, text) {
+    const box = $(boxId);
+    if (!box) return;
+    const line = document.createElement('div');
+    line.innerHTML = '<b></b> <span></span>';
+    line.querySelector('b').textContent = `${who}:`;
+    line.querySelector('span').textContent = text;
+    box.appendChild(line);
+    while (box.children.length > WALK.logLines) box.firstChild.remove();
+    box.scrollTop = box.scrollHeight;
+}
+
+// Check a shared spot before using it
+function readSpot(w) {
+    if (!w || typeof w !== 'object') return null;
+    const x = Number(w.x), y = Number(w.y), at = Number(w.at);
+    if (!isFinite(x) || !isFinite(y) || !isFinite(at)) return null;
+    if (Date.now() - at > WALK.staleAfter) return null;
+    return { x: Math.max(0, Math.min(GRID_SIZE.w - 1, x)), y: Math.max(0, Math.min(GRID_SIZE.h - 1, y)) };
+}
+
+// Other keepers moved: make, move or remove their figures in a layer
+function updateWalkers(list, store, layer, skip) {
+    const seen = new Set();
+    Object.entries(list || {}).forEach(([id, w]) => {
+        if (id === online.me || online.hidden.has(id) || (skip && skip(id))) return;
+        if (!store[id] && Object.keys(store).length >= WALK.maxOthers) return;
+        const spot = readSpot(w);
+        if (!spot) return;
+        seen.add(id);
+        let o = store[id];
+        if (!o || !o.el.isConnected) {
+            o = store[id] = { el: makeWalkerEl(id, playerNameOf(id), false), from: spot, to: spot, at: performance.now() };
+            layer.appendChild(o.el);
+        }
+        o.from = walkerPos(o);
+        o.to = spot;
+        o.at = performance.now();
+    });
+    Object.keys(store).forEach(id => { if (!seen.has(id)) { store[id].el.remove(); delete store[id]; } });
+}
+function walkerPos(o) {
+    const k = Math.min(1, (performance.now() - o.at) / (WALK.sendEvery * 1.4));
+    return { x: o.from.x + (o.to.x - o.from.x) * k, y: o.from.y + (o.to.y - o.from.y) * k };
+}
+function tickWalkers(store) {
+    Object.values(store).forEach(o => {
+        const p = walkerPos(o);
+        o.el.style.transform = `translate(${(p.x * TILE).toFixed(1)}px, ${(p.y * TILE).toFixed(1)}px)`;
+        o.el.style.zIndex = 10 + Math.round(p.y);
+        const moving = performance.now() - o.at < WALK.sendEvery * 1.4 && (o.to.x !== o.from.x || o.to.y !== o.from.y);
+        rigTick(o.el, moving ? o.to.x - o.from.x : 0, moving ? o.to.y - o.from.y : 0, { idleSpecials: true });
+    });
+}
+
+// New messages arrived: bubbles and log lines for the ones we haven't shown yet
+function chatArrived(list, seenChat, onSay) {
+    Object.entries(list || {}).forEach(([id, m]) => {
+        if (id === online.me || online.hidden.has(id) || !m) return;
+        const p = Number(m.p), at = Number(m.at);
+        if (!Number.isInteger(p) || !PHRASES[p] || !isFinite(at)) return;
+        if (at <= (seenChat[id] || 0)) return;
+        seenChat[id] = at;
+        if (Date.now() - at > 30000) return;              // old news from before you arrived
+        onSay(id, PHRASES[p], p);
+    });
+}
+
+/* ----- You, walking around someone else's park ----- */
+function startWalk(room, start, canWalk) {
+    stopWalk();
+    const net = online.net, me = online.me;
+    walk.room = room;
+    walk.me = { x: start.x, y: start.y };
+    walk.path = [];
+    walk.canWalk = canWalk;
+    walk.seenChat = {};
+    walk.el = makeWalkerEl(me, myPlayerName(), true);
+    $('visit-entities').appendChild(walk.el);
+    net.dropOnDisconnect(`${room}/walkers/${me}`);
+    net.dropOnDisconnect(`${room}/chat/${me}`);
+    sendMySpot(true);
+    walk.stops.push(net.watch(`${room}/walkers`, list => updateWalkers(list, walk.others, $('visit-entities'))));
+    walk.stops.push(net.watch(`${room}/chat`, list => chatArrived(list, walk.seenChat, (id, text) => {
+        const isHost = online.visiting && !online.visiting.grove && id === online.visiting.host;
+        const who = isHost ? online.visiting.name : playerNameOf(id);
+        showSay(isHost ? visitView.els.keeper : walk.others[id] && walk.others[id].el, text);
+        addChatLog('visit-log', who, text);
+    })));
+    walk.heartbeat = setInterval(() => sendMySpot(true), WALK.heartbeat);
+    walk.lastFrame = performance.now();
+    walk.frame = requestAnimationFrame(walkFrame);
+    $('visit-hint').classList.add('show');
+    clearTimeout(startWalk.hintTimer);
+    startWalk.hintTimer = setTimeout(() => $('visit-hint').classList.remove('show'), 6000);
+}
+
+function stopWalk() {
+    if (!walk.room) return;
+    if (online.on) {
+        online.net.set(`${walk.room}/walkers/${online.me}`, null);
+        online.net.set(`${walk.room}/chat/${online.me}`, null);
+    }
+    walk.stops.forEach(stop => { try { stop(); } catch (e) {} });
+    walk.stops = [];
+    clearInterval(walk.heartbeat);
+    cancelAnimationFrame(walk.frame);
+    Object.values(walk.others).forEach(o => o.el.remove());
+    walk.others = {};
+    if (walk.el) walk.el.remove();
+    walk.el = null; walk.room = null; walk.me = null; walk.path = [];
+    $('visit-hint').classList.remove('show');
+}
+
+function sendMySpot(force) {
+    if (!walk.room || !online.on) return;
+    const now = Date.now();
+    if (!force && now - walk.lastSent < WALK.sendEvery) return;
+    walk.lastSent = now;
+    const r = v => Math.round(v * 10) / 10;
+    online.net.set(`${walk.room}/walkers/${online.me}`, { x: r(walk.me.x), y: r(walk.me.y), at: now });
+}
+
+// Tapped the ground: find a way there along squares you can walk on
+function walkTo(tx, ty) {
+    if (!walk.room) return;
+    const W = GRID_SIZE.w, H = GRID_SIZE.h;
+    const ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && walk.canWalk(x, y);
+    // Tapped a pen, a pond or a shop? Walk to the nearest square you can stand on
+    let goal = null;
+    for (let r = 0; r <= 4 && !goal; r++) {
+        let best = null;
+        for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++) {
+            if (!ok(x, y)) continue;
+            const d = Math.hypot(x - tx, y - ty);
+            if (!best || d < best.d) best = { x, y, d };
+        }
+        goal = best;
+    }
+    if (!goal) return;
+    const sx = Math.round(walk.me.x), sy = Math.round(walk.me.y);
+    const key = (x, y) => y * W + x;
+    const from = new Map([[key(sx, sy), -1]]);
+    const queue = [[sx, sy]];
+    while (queue.length) {
+        const [x, y] = queue.shift();
+        if (x === goal.x && y === goal.y) break;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
+            const nx = x + dx, ny = y + dy;
+            if (ok(nx, ny) && !from.has(key(nx, ny))) { from.set(key(nx, ny), key(x, y)); queue.push([nx, ny]); }
+        });
+    }
+    if (!from.has(key(goal.x, goal.y))) { $('visit-note').textContent = "🙂 Can't get there from here"; return; }
+    const path = [];
+    for (let k = key(goal.x, goal.y); k !== -1 && k !== key(sx, sy); k = from.get(k)) path.unshift({ x: k % W, y: Math.floor(k / W) });
+    walk.path = path;
+    $('visit-hint').classList.remove('show');
+    showTapMark(goal.x, goal.y);
+}
+
+function showTapMark(x, y) {
+    let mark = $('walk-mark');
+    if (!mark) { mark = document.createElement('div'); mark.id = 'walk-mark'; $('visit-entities').appendChild(mark); }
+    mark.style.transform = `translate(${x * TILE}px, ${y * TILE}px)`;
+    mark.classList.remove('pop'); void mark.offsetWidth; mark.classList.add('pop');
+}
+
+function walkFrame(now) {
+    if (!walk.room) return;
+    const dt = Math.min(0.1, (now - walk.lastFrame) / 1000);
+    walk.lastFrame = now;
+    let dx = 0, dy = 0;
+    if (walk.path.length) {
+        const next = walk.path[0];
+        const ddx = next.x - walk.me.x, ddy = next.y - walk.me.y, dist = Math.hypot(ddx, ddy);
+        const step = WALK.speed * dt;
+        if (dist <= step) { walk.me = { x: next.x, y: next.y }; walk.path.shift(); }
+        else { walk.me = { x: walk.me.x + ddx / dist * step, y: walk.me.y + ddy / dist * step }; }
+        dx = ddx; dy = ddy;
+        sendMySpot(!walk.path.length);          // always send the spot where you stop
+        followMe();
+    }
+    walk.el.style.transform = `translate(${(walk.me.x * TILE).toFixed(1)}px, ${(walk.me.y * TILE).toFixed(1)}px)`;
+    walk.el.style.zIndex = 10 + Math.round(walk.me.y);
+    rigTick(walk.el, dx, dy, { idleSpecials: true });
+    tickWalkers(walk.others);
+    walk.frame = requestAnimationFrame(walkFrame);
+}
+
+// Gently scroll the view so you don't walk off the screen
+function followMe() {
+    const box = $('visit-scroll'), s = visitView.scale;
+    const px = (walk.me.x + 0.5) * TILE * s + 20 - box.scrollLeft, py = (walk.me.y + 0.5) * TILE * s + 20 - box.scrollTop;
+    if (px < box.clientWidth * 0.25 || px > box.clientWidth * 0.75) box.scrollLeft += (px - box.clientWidth / 2) * 0.06;
+    if (py < box.clientHeight * 0.25 || py > box.clientHeight * 0.75) box.scrollTop += (py - box.clientHeight / 2) * 0.06;
+}
+
+// Where you start in a friend's park: next to their gate
+function visitStartSpot(p) {
+    for (let y = 0; y < GRID_SIZE.h; y++) for (let x = 0; x < GRID_SIZE.w; x++) {
+        if (p.grid[y][x].type !== 'entrance') continue;
+        const near = [[1, 0], [0, 1], [0, -1], [-1, 0]].map(([dx, dy]) => ({ x: x + dx, y: y + dy }))
+            .find(s => p.grid[s.y] && p.grid[s.y][s.x] && p.grid[s.y][s.x].type === 'path');
+        return near || { x, y };
+    }
+    return { x: ENTRANCE_POS.x, y: ENTRANCE_POS.y };
+}
+// In a friend's park you can walk on paths, the gate, the farm lane and open grass (never inside a pen)
+function visitWalkable(p) {
+    return (x, y) => {
+        const t = visitView.park ? visitView.park.grid[y][x].type : p.grid[y][x].type;
+        const hab = visitView.park ? visitView.park.habitat : p.habitat;
+        return (t === 'path' || t === 'entrance' || t === 'lane' || t === 'grass') && !hab.has(`${x},${y}`);
+    };
+}
+
+// A tap on the visit map (a tap, not a drag: the browser sends no click after scrolling)
+function visitMapTapped(e) {
+    if (!walk.room || e.target.closest('.walker:not(.mine)')) return;
+    const rect = $('visit-world').getBoundingClientRect();
+    const x = Math.floor((e.clientX - rect.left) / (TILE * visitView.scale));
+    const y = Math.floor((e.clientY - rect.top) / (TILE * visitView.scale));
+    if (x < 0 || y < 0 || x >= GRID_SIZE.w || y >= GRID_SIZE.h) return;
+    walkTo(x, y);
+}
+
+/* ----- Saying a phrase ----- */
+function renderPhraseBar() {
+    fillPhrases('visit-phrases', 'sayPhrase');
+    $('visit-log').innerHTML = '';
+}
+function fillPhrases(boxId, fn) {
+    const box = $(boxId);
+    box.innerHTML = '';
+    PHRASES.forEach((text, i) => {
+        if (i === 17 && fn === 'hostSay') return;                  // "Hi, Fern!" is for the Grove
+        const b = document.createElement('button');
+        b.className = 'phrase';
+        b.textContent = text;
+        b.onclick = () => window[fn](i);
+        box.appendChild(b);
+    });
+}
+function sayPhrase(i) {
+    if (!walk.room || !PHRASES[i]) return;
+    const wait = WALK.sayWait - (Date.now() - walk.lastSaid);
+    if (wait > 0) { $('visit-note').textContent = '🙂 One at a time!'; return; }
+    walk.lastSaid = Date.now();
+    online.net.set(`${walk.room}/chat/${online.me}`, { p: i, at: Date.now() });
+    showSay(walk.el, PHRASES[i]);
+    addChatLog('visit-log', 'You', PHRASES[i]);
+    $('visit-note').textContent = '';
+    if (online.visiting && online.visiting.grove) groveHeard(i);
+}
+
+/* ----- Muting another keeper ----- */
+let walkerCardId = null;
+function openWalkerCard(id) {
+    walkerCardId = id;
+    $('walker-card').querySelector('.wc-name').textContent = playerNameOf(id);
+    $('walker-card').classList.add('show');
+}
+function closeWalkerCard() {
+    walkerCardId = null;
+    $('walker-card').classList.remove('show');
+}
+function muteWalker() {
+    const id = walkerCardId;
+    if (!id) return;
+    const name = playerNameOf(id);
+    online.hidden.add(id);
+    onlineStore('mm-online-hidden', [...online.hidden]);
+    [walk.others, hostWalk.others].forEach(store => { if (store[id]) { store[id].el.remove(); delete store[id]; } });
+    closeWalkerCard();
+    renderOnlineList();
+    if ($('host-chat').classList.contains('show')) renderHostVisitors();
+    showToast(`🔇 ${name} is muted. You won't see them or their messages. You can undo this in 🌍 Online parks.`);
+}
+
+/* ----- You, as a host: see your visitors walk around, and talk back ----- */
+function startHostWalkers() {
+    const net = online.net, me = online.me;
+    stopHostWalkers();
+    hostWalk.seenChat = {};
+    const notVisitor = id => !online.visitors[id];
+    hostWalk.stops.push(net.watch(`parks/${me}/walkers`, list => updateWalkers(list, hostWalk.others, $('entities-layer'), notVisitor)));
+    hostWalk.stops.push(net.watch(`parks/${me}/chat`, list => chatArrived(list, hostWalk.seenChat, (id, text) => {
+        if (notVisitor(id)) return;
+        showSay(hostWalk.others[id] && hostWalk.others[id].el, text);
+        addChatLog('host-log', playerNameOf(id), text);
+        if (!$('host-chat').classList.contains('show')) showToast(`💬 ${playerNameOf(id)}: ${text}`);
+    })));
+    const tick = () => { tickWalkers(hostWalk.others); hostWalk.frame = requestAnimationFrame(tick); };
+    hostWalk.frame = requestAnimationFrame(tick);
+}
+function stopHostWalkers() {
+    hostWalk.stops.forEach(stop => { try { stop(); } catch (e) {} });
+    hostWalk.stops = [];
+    cancelAnimationFrame(hostWalk.frame);
+    Object.values(hostWalk.others).forEach(o => o.el.remove());
+    hostWalk.others = {};
+}
+let hostLastSaid = 0;
+function hostSay(i) {
+    if (!online.on || !PHRASES[i] || !Object.keys(online.visitors).length) return;
+    if (Date.now() - hostLastSaid < WALK.sayWait) return;
+    hostLastSaid = Date.now();
+    online.net.set(`parks/${online.me}/chat/${online.me}`, { p: i, at: Date.now() });
+    showSay($('keeper-el'), PHRASES[i]);
+    addChatLog('host-log', 'You', PHRASES[i]);
+}
+function toggleHostChat(show) {
+    const box = $('host-chat');
+    if (!box) return;
+    box.classList.toggle('show', !!show);
+    if (show) { fillPhrases('host-phrases', 'hostSay'); renderHostVisitors(); }
+}
+function renderHostVisitors() {
+    const box = $('hc-visitors');
+    box.innerHTML = '';
+    Object.keys(online.visitors).forEach(id => {
+        const row = document.createElement('div');
+        row.className = 'hc-row';
+        row.innerHTML = '<b></b>';
+        row.querySelector('b').textContent = playerNameOf(id);
+        const mute = document.createElement('button');
+        mute.textContent = online.hidden.has(id) ? '🔇 Muted' : '🔇 Mute';
+        mute.disabled = online.hidden.has(id);
+        mute.onclick = () => { walkerCardId = id; muteWalker(); };
+        const home = document.createElement('button');
+        home.textContent = '🚪 Send home';
+        home.onclick = () => sendVisitorHome(id);
+        row.append(mute, home);
+        box.appendChild(row);
+    });
+}
+// The host ends one visit: the visitor's game sees the gate close and goes home
+function sendVisitorHome(id) {
+    const name = playerNameOf(id);
+    online.net.set(`parks/${online.me}/walkers/${id}`, null);
+    online.net.set(`parks/${online.me}/chat/${id}`, null);
+    online.net.set(`parks/${online.me}/visitors/${id}`, null);
+    showToast(`🚪 ${name} was sent home.`);
+}
+
+/* =========================================================================
+   12. FERN'S GROVE IN THE LIST (the park itself is in js/grove.js)
+   ========================================================================= */
+let groveCountStop = null;
+online.groveCount = 0;
+function watchGroveCount(on) {
+    if (groveCountStop) { groveCountStop(); groveCountStop = null; }
+    if (!on || !online.on) return;
+    groveCountStop = online.net.watch(`${GROVE.room}/walkers`, list => {
+        online.groveCount = Object.values(list || {}).filter(readSpot).length;
+        renderOnlineList();
+    });
+}
+
+function groveListRow() {
+    const g = buildGrove();
+    const row = document.createElement('div');
+    row.className = 'on-row grove-row';
+    const here = online.groveCount ? ` · 🧑 ${online.groveCount} here` : '';
+    row.innerHTML = `<div class="on-who"><b></b><span></span><small>⭐ ${GROVE.stars.toFixed(1)} · 🐾 ${g.creatureCount}${here}</small></div>`;
+    row.querySelector('b').textContent = `🌿 ${GROVE.name}`;
+    row.querySelector('span').textContent = groveOpenForMe() ? `${GROVE.owner}'s perfect park` : `${GROVE.owner}'s perfect park. Reach ${GROVE.stars} stars to visit!`;
+    const visit = document.createElement('button');
+    visit.className = 'on-visit';
+    if (!groveOpenForMe()) { visit.textContent = `🔒 ⭐ ${GROVE.stars}`; visit.disabled = true; }
+    else { visit.textContent = 'Visit'; visit.disabled = !!online.knocking; visit.onclick = openGroveVisit; }
+    row.append(visit);
+    return row;
+}
+
+function openGroveVisit() {
+    if (!online.on || online.knocking || online.visiting || !groveOpenForMe()) return;
+    const g = buildGrove();
+    online.visiting = { host: GROVE.room, grove: true, name: GROVE.owner, park: GROVE.name };
+    toggleOnlineModal(false);
+    visitOpen = true;                    // pauses your own park, just like visiting a friend
+    $('visit-title').textContent = GROVE.name;
+    $('visit-sub').textContent = `${GROVE.owner}'s perfect park`;
+    $('visit-note').textContent = '';
+    $('visit-stats').textContent = `⭐ ${GROVE.stars.toFixed(1)}  ·  🐾 ${g.creatureCount}  ·  🧑 ${GROVE.guests}`;
+    $('visit-view').classList.add('show', 'in-grove');
+    buildVisitGrid();
+    visitView.park = g;
+    drawGroveTiles(g);
+    centerVisitView(g.entrance);
+    startGroveScene();
+    startWalk(GROVE.room, { x: g.entrance.x + 1, y: g.entrance.y }, (x, y) => g.walkable.has(`${x},${y}`));
+    renderPhraseBar();
+    fernSays(`Welcome to ${GROVE.name}! Come and find me.`);
+}
+
+// Taps on the visit map walk you around (set up once)
+document.addEventListener('DOMContentLoaded', () => { const s = $('visit-scroll'); if (s) s.addEventListener('click', visitMapTapped); });
+if (document.readyState !== 'loading') { const s = $('visit-scroll'); if (s) s.addEventListener('click', visitMapTapped); }

@@ -29,8 +29,12 @@
       "$host": {
         ".read": "auth != null && (auth.uid === $host || data.child('visitors').child(auth.uid).exists())",
         ".write": "auth != null && auth.uid === $host",
-        "snap": { ".validate": "newData.isString() && newData.val().length < 200000" },
-        "live": { ".validate": "newData.isString() && newData.val().length < 60000" },
+        "snap": {
+          ".validate": "newData.isString() && newData.val().length < 200000"
+        },
+        "live": {
+          ".validate": "newData.isString() && newData.val().length < 60000"
+        },
         "visitors": {
           "$visitor": {
             ".write": "auth != null && auth.uid === $visitor && !newData.exists()",
@@ -43,7 +47,51 @@
             ".validate": "newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() < 6"
           }
         },
-        "$other": { ".validate": false }
+        "walkers": {
+          "$visitor": {
+            ".write": "auth != null && auth.uid === $visitor && (!newData.exists() || root.child('parks').child($host).child('visitors').child($visitor).exists())",
+            ".validate": "newData.hasChildren(['x', 'y', 'at']) && newData.child('x').isNumber() && newData.child('x').val() >= 0 && newData.child('x').val() < 64 && newData.child('y').isNumber() && newData.child('y').val() >= 0 && newData.child('y').val() < 64 && newData.child('at').isNumber()",
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "chat": {
+          "$who": {
+            ".write": "auth != null && auth.uid === $who && (!newData.exists() || root.child('parks').child($host).child('visitors').child($who).exists())",
+            ".validate": "newData.hasChildren(['p', 'at']) && newData.child('p').isNumber() && newData.child('p').val() >= 0 && newData.child('p').val() < 40 && newData.child('at').isNumber()",
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "grove": {
+      ".read": "auth != null",
+      "walkers": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['x', 'y', 'at']) && newData.child('x').isNumber() && newData.child('x').val() >= 0 && newData.child('x').val() < 64 && newData.child('y').isNumber() && newData.child('y').val() >= 0 && newData.child('y').val() < 64 && newData.child('at').isNumber()",
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "chat": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['p', 'at']) && newData.child('p').isNumber() && newData.child('p').val() >= 0 && newData.child('p').val() < 40 && newData.child('at').isNumber()",
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "$other": {
+        ".validate": false
       }
     }
   }

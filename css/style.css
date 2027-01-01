@@ -3270,3 +3270,76 @@ body:has(#puzzle) #tour-card { visibility: hidden; }      /* Fern keeps quiet wh
 #visit-stickers { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 8px); background: var(--cream); border-top: 3px solid var(--parchment-edge); }
 .sticker { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 4px 6px; border: 2px solid var(--parchment-edge); border-radius: 12px; background: #fff; font-size: 22px; line-height: 1.1; }
 .sticker small { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+/* 🚶 Walk and talk in a park you visit (v2.36.0) */
+#visit-entities .walker { pointer-events: auto; cursor: pointer; }
+#entities-layer .walker { pointer-events: none; }
+.walker-ring { position: absolute; left: 50%; bottom: 2px; width: 30px; height: 10px; margin-left: -15px; border-radius: 50%; border: 2px solid #3d7be0; opacity: .85; }
+.walker.mine .walker-ring { border-color: #f2b84b; box-shadow: 0 0 6px #f2b84b; }
+.walker-tag {
+    position: absolute; left: 50%; top: -14px; transform: translateX(-50%); z-index: 2;
+    padding: 1px 6px; border-radius: 8px; background: rgba(47, 111, 176, .92); color: #fff;
+    font-size: 9px; font-weight: 700; line-height: 13px; white-space: nowrap; pointer-events: none;
+}
+.walker.mine .walker-tag { background: rgba(196, 140, 30, .95); }
+.fern-tag { background: rgba(47, 122, 74, .95); top: -16px; font-size: 10px; }
+.entity .say {
+    position: absolute; left: 50%; bottom: calc(100% + 14px); z-index: 3;
+    max-width: 170px; width: max-content; padding: 5px 9px; border-radius: 12px;
+    background: #fff; border: 2px solid #2b2140; color: #2b2140; box-shadow: 0 3px 0 rgba(43, 33, 64, .25);
+    font-size: 11px; font-weight: 700; line-height: 1.25; text-align: center; white-space: normal;
+    opacity: 0; transform: translate(-50%, 6px) scale(.8); transition: opacity .2s, transform .2s; pointer-events: none;
+}
+.entity .say.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.entity .say::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -6px; border: 6px solid transparent; border-top-color: #2b2140; border-bottom: 0; }
+.grove-fern .say { max-width: 200px; border-color: #2f7a4a; }
+.grove-fern .say::after { border-top-color: #2f7a4a; }
+#walk-mark { position: absolute; left: 0; top: 0; width: var(--tile); height: var(--tile); pointer-events: none; z-index: 5;
+    border: 3px dashed rgba(242, 184, 75, .95); border-radius: 50%; box-sizing: border-box; opacity: 0; }
+#walk-mark.pop { animation: walkMark 0.9s ease-out; }
+@keyframes walkMark { 0% { opacity: 1; transform-origin: center; scale: .4; } 60% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.1; } }
+.visit-hint { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 78px); transform: translateX(-50%);
+    padding: 6px 12px; border-radius: 999px; background: rgba(43, 33, 64, .85); color: #fff; font-size: 13px; font-weight: 700;
+    white-space: nowrap; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.visit-hint.show { opacity: 1; }
+#visit-chat { background: var(--cream); border-top: 3px solid var(--parchment-edge); padding: 6px 0 calc(env(safe-area-inset-bottom, 0px) + 6px); }
+.chat-log { max-height: 66px; overflow-y: auto; padding: 0 12px 4px; font-size: 12px; line-height: 1.35; color: var(--ink); }
+.chat-log:empty { display: none; }
+.chat-log b { color: var(--forest-700); }
+.phrase-row { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 6px; overflow-x: auto; padding: 2px 10px; -webkit-overflow-scrolling: touch; }
+.phrase { flex: 0 0 auto; height: 34px; padding: 0 10px; border: 2px solid var(--parchment-edge); border-radius: 12px; background: #fff;
+    font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.phrase:active { transform: scale(.95); background: #fdf3d8; }
+.visit-note { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); }
+#walker-card {
+    position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 130px); z-index: 20; width: min(88vw, 320px);
+    padding: 12px 14px; border-radius: 16px; background: var(--cream); border: 3px solid #2f6fb0; box-shadow: 0 12px 30px rgba(0,0,0,.45);
+    display: none; flex-direction: column; gap: 6px; transform: translateX(-50%);
+}
+#walker-card.show { display: flex; }
+#walker-card .wc-name { font: 700 16px var(--font-fun); color: var(--ink); }
+#walker-card small { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.wc-buttons { display: flex; gap: 8px; }
+.wc-buttons button { flex: 1; height: 40px; border-radius: 12px; font: 600 15px var(--font-fun); border: none; }
+.wc-close { background: #fff; color: var(--ink); border: 2px solid var(--parchment-edge) !important; }
+.wc-mute { background: #e5484d; color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+/* 💬 The host's chat tray */
+#host-chat {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 310; width: min(94vw, 420px);
+    padding: 10px 0 10px; border-radius: 18px; background: var(--cream); border: 3px solid #2f6fb0; box-shadow: 0 14px 40px rgba(0,0,0,.45);
+    display: none; flex-direction: column; gap: 6px; transform: translateX(-50%);
+}
+#host-chat.show { display: flex; }
+.hc-top { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
+.hc-top b { font: 700 16px var(--font-fun); color: var(--ink); }
+.hc-top button { width: 34px; height: 34px; border: none; border-radius: 10px; background: #fff; font-size: 16px; }
+#hc-visitors { display: grid; gap: 6px; padding: 0 12px; }
+.hc-row { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.hc-row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.hc-row button { height: 32px; padding: 0 8px; border-radius: 10px; border: 2px solid var(--parchment-edge); background: #fff; font-size: 12px; font-weight: 700; color: var(--ink); }
+.hc-row button:disabled { opacity: .5; }
+#host-pill { cursor: pointer; }
+/* 🌿 Fern's Grove */
+.grove-row { background: linear-gradient(135deg, #eaf7e4, #fff 70%); border-color: #5fb84a; }
+.grove-row .on-who b { color: #2f7a4a; }
+#visit-view.in-grove .visit-names b { color: #2f7a4a; }
