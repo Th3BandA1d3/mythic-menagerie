@@ -628,7 +628,7 @@ function renderFarm() {
         helpers: () => pip + hiveCard() + potCard() + feastCard(),
         shelf: () => shelfHtml()
     };
-    $('farm-body').innerHTML = `
+    const panel = `
         <div class="exp-card farm-card">
             <button class="farm-close" onclick="closeFarm()" aria-label="Back to the park">✕</button>
             <button class="travel-btn" onclick="openTravel()">🗺️ Travel</button>
@@ -641,7 +641,12 @@ function renderFarm() {
             ${pages[farmTab]()}
         </div>
         <div id="farm-toast"></div>`;
+    // ⚡ Only rebuild the panel when something in it changed: rebuilding it every few
+    // seconds (Pip, the cook pot...) made it flicker and could swallow a tap
+    const body = $('farm-body');
+    if (body && (panel !== lastFarmPanel || !body.firstElementChild)) { body.innerHTML = panel; lastFarmPanel = panel; }
 }
+let lastFarmPanel = '';
 
 // The beehive row on the farm screen
 function hiveCard() {
@@ -788,6 +793,7 @@ function homeRoute(from, target, onto = false) {
 }
 
 function setFarmMode(mode) {
+    if (state.farm.mode !== mode) clearHomeJobs();   // the jobs were picked for the old mode
     state.farm.mode = mode;
     playSound('click');
     renderFarm();
@@ -883,6 +889,17 @@ function scarecrowBoost(b) {
         * greenhouseBoost(b);                                                                       // 🏡 no winter slowdown
 }
 
+/* ----- ⚡ The Keeper's to-do list (v2.34.0) -----
+   Tap squares as fast as you like: each one joins homeJobs and gets a little
+   numbered marker, and the Keeper does them in order. Tap a marked square
+   again to take it off the list (the one they're walking to now, too).
+   What to do on a square is worked out when the Keeper gets there, so it's
+   always right even if Pip or the weather changed it on the way. */
+let homeJobs = [];            // [{ x, y }], in order; the first is the one being done now
+let homePause = null;         // the short breath between two jobs
+function homeJobAt(x, y) { return homeJobs.findIndex(j => j.x === x && j.y === y); }
+function homeBusy() { return !!homeWalkTimer || !!homePause; }
+
 function tapHome(x, y) {
     if (!homeKeeper) homeKeeper = { ...HOMESTEAD.door };
     const thing = homeThing(x, y);
@@ -891,24 +908,68 @@ function tapHome(x, y) {
         farmToast(thing.kind === 'pond' ? '🐸 A frog hops into the pond. Ribbit!' : '🏡 Home sweet home. Fern\'s old academy books line the shelves.');
         return;
     }
-    const dig = state.farm.mode === 'dig';
+    const at = homeJobAt(x, y);
+    if (at !== -1) {                          // tapped again: take it off the list
+        homeJobs.splice(at, 1);
+        playSound('click');
+        if (at === 0 && homeWalkTimer) {      // that's where they were headed: stop and go on to the next one
+            clearInterval(homeWalkTimer); homeWalkTimer = null;
+            setHomeWalking(false);
+            runHomeJobs();
+        }
+        renderHomeLayer();
+        return;
+    }
+    if (homeJobs.length >= HOMESTEAD.maxJobs) {
+        playSound('error');
+        farmToast(`🧺 That's ${HOMESTEAD.maxJobs} jobs lined up! Let the Keeper catch up first.`);
+        return;
+    }
+    homeJobs.push({ x, y });
+    if (homeJobs.length > 1 || homeBusy() || !keeperAtHome) playSound('click');
+    renderHomeLayer();                        // shows the marker straight away
+    if (keeperAtHome && !homeBusy()) runHomeJobs();
+}
+
+// Start the next job on the list (skipping any the Keeper can't do)
+function runHomeJobs() {
+    clearTimeout(homePause); homePause = null;
+    if (!keeperAtHome || homeWalkTimer) return;
+    while (homeJobs.length) {
+        if (startHomeJob(homeJobs[0])) return;
+        homeJobs.shift();                     // couldn't do that one: on to the next
+    }
+    setHomeWalking(false);
+    renderHomeLayer();
+}
+
+// Walk to one square and do what it needs. Returns false if it can't be done.
+function startHomeJob(job) {
+    const { x, y } = job;
+    const thing = homeThing(x, y);
+    const dig = state.farm.mode === 'dig', build = state.farm.mode === 'build';
+    if ((thing.kind === 'pond' && !(build && thing.built)) || thing.kind === 'cottage') return false;
     if (dig && thing.kind === 'grass' && state.farm.beds.length >= maxFields()) {
         farmToast(`🌱 That's all the fields you can look after for now (${maxFields()}). A higher farm rank lets you dig more.`);
         playSound('error');
-        return;
+        return false;
     }
     // Walking onto open ground just moves you there; everything else, you walk up next to it
     const onto = (thing.kind === 'grass' || thing.kind === 'path') && !dig && !build;
     const route = homeRoute(homeKeeper, { x, y }, onto);
-    if (!route) { playSound('error'); farmToast('🚧 You can\'t get there yet. Clear a way through!'); return; }
-    clearInterval(homeWalkTimer);
+    if (!route) { playSound('error'); farmToast('🚧 You can\'t get there yet. Clear a way through!'); return false; }
     const arrive = () => {
-        clearInterval(homeWalkTimer); homeWalkTimer = null; setHomeWalking(false);
+        clearInterval(homeWalkTimer); homeWalkTimer = null;
         if (x !== homeKeeper.x) homeKeeper.facing = x < homeKeeper.x ? 'left' : 'right';
         placeHomeKeeper();
-        useHomeThing(thing, x, y);
+        homeJobs.shift();
+        useHomeThing(homeThing(x, y), x, y);  // a fresh look: the square may have changed on the way
+        if (homeJobs.length) {
+            homePause = setTimeout(runHomeJobs, HOMESTEAD.jobPauseMs);   // a breath, so the tool swing shows
+        } else setHomeWalking(false);
+        renderHomeLayer();
     };
-    if (!route.length) { arrive(); return; }
+    if (!route.length) { arrive(); return true; }
     setHomeWalking(true);
     homeWalkTimer = setInterval(() => {
         const next = route.shift();
@@ -919,6 +980,17 @@ function tapHome(x, y) {
         placeHomeKeeper();
         if (!route.length) arrive();
     }, HOMESTEAD.stepMs);
+    return true;
+}
+
+// Forget the whole list (a new mode, or the Keeper heads back to the park)
+function clearHomeJobs() {
+    const had = homeJobs.length;
+    homeJobs = [];
+    clearTimeout(homePause); homePause = null;
+    clearInterval(homeWalkTimer); homeWalkTimer = null;
+    setHomeWalking(false);
+    if (had) renderHomeLayer();
 }
 function setHomeWalking(on) { const k = $('hkeeper'); if (k) k.classList.toggle('walking', on); }
 
@@ -1021,56 +1093,82 @@ function farmNewDay() {
 function placeHomeKeeper() {
     const k = $('hkeeper');
     if (!k || !homeKeeper) return;
-    k.style.setProperty('--x', homeKeeper.x);
-    k.style.setProperty('--y', homeKeeper.y);
+    placeSprite(k, keeperAtHome ? homeKeeper : null);
     k.classList.toggle('flip', homeKeeper.facing === 'left');
 }
 
-function homeMapHtml() {
+// ⚡ One farmyard square: its class names, what's drawn inside it, and its name for screen readers
+function homeCellLook(x, y) {
     const f = state.farm, H = HOMESTEAD;
-    if (!homeKeeper) homeKeeper = { ...H.door, facing: 'right' };
-    let cells = '';
-    for (let y = 0; y < H.h; y++) for (let x = 0; x < H.w; x++) {
-        const t = homeThing(x, y);
-        let cls = 'hcell', inner = '';
-        if (t.kind === 'cottage') { cls += ' h-cottage'; if (x === H.cottage[0].x && y === H.cottage[0].y) inner = `<span class="h-big">${art('cottage')}</span>`; }
-        else if (t.kind === 'chest') { cls += ' h-thing'; inner = '<span class="h-emoji">🎒</span>' + (bagCount() ? `<span class="bed-badge">${bagCount()}</span>` : ''); }
-        else if (t.kind === 'pot') { cls += ' h-thing' + (f.pot ? '' : ' ghost'); inner = art('cookpot') + (f.cooking ? '<span class="bed-badge">🔥</span>' : ''); }
-        else if (t.kind === 'hive') { cls += ' h-thing' + (f.hive ? '' : ' ghost'); inner = art('beehive'); }
-        else if (t.kind === 'pond') cls += ' h-pond' + (t.built ? ' h-built' : '');
-        else if (t.kind === 'built') {
-            const b = t.built, c = CRAFTS[b.k];
-            cls += ` h-built h-${b.k}`;
-            if (b.k === 'tree') {
-                inner = b.age < FARM_BUILD.treeGrowDays ? `<span class="plant small">${art('sprout')}</span>` : art('fruittree');
-                if (b.fruit) inner += `<span class="bed-badge">${CROPS.berry.icon}${b.fruit}</span>`;
-            } else if (c.art) inner = art(c.art);
-        }
-        else if (t.kind === 'path') cls += ' h-path';
-        else if (t.kind === 'debris') { cls += ` h-debris`; inner = art(DEBRIS[t.cover].art); }
-        else if (t.kind === 'bed') {
-            const b = f.beds[t.i], st = bedStage(b), c = b.crop && CROPS[b.crop];
-            cls += ' bed h-bed' + (b.crop && !b.watered ? ' dry' : '') + (b.crop && b.watered ? ' wet' : '') + (st === 4 && !c.bloom ? ' ripe' : '');
-            if (st === 1) inner = '<i class="seeds"></i>';
-            if (st === 2) inner = `<span class="plant small">${art('sprout')}</span>`;
-            if (st === 3) inner = `<span class="plant">${art('sprout')}</span>`;
-            if (st === 4) inner = `<span class="plant ripe">${art(c.art)}</span>`;
-            if (b.compost && b.crop) cls += ' composted';
-            if (b.crop && !b.watered) inner += '<span class="bed-badge">💧</span>';
-            else if (st === 4) inner += `<span class="bed-badge">${c.bloom ? '🐝' : '🧺'}</span>`;
-            const pct = c ? Math.min(100, Math.round(100 * b.grown / c.grow)) : 0;
-            if (c && b.watered && st < 4) inner += `<span class="bed-bar"><i style="width:${pct}%"></i></span>`;
-        } else if (t.kind === 'grass' && ((f.mode === 'dig' && f.beds.length < maxFields()) || f.mode === 'build')) cls += ' h-diggable';
-        if (t.kind === 'bed' && f.built && scarecrowBoost(f.beds[t.i]) > 1) cls += ' boosted';
-        const label = t.kind === 'bed' ? 'Field square' : t.kind === 'debris' ? DEBRIS[t.cover].name : t.built ? CRAFTS[t.built.k].name : t.kind;
-        cells += `<button class="${cls}" onclick="tapHome(${x},${y})" aria-label="${label}">${inner}</button>`;
+    const t = homeThing(x, y);
+    let cls = 'hcell', inner = '';
+    if (t.kind === 'cottage') { cls += ' h-cottage'; if (x === H.cottage[0].x && y === H.cottage[0].y) inner = `<span class="h-big">${art('cottage')}</span>`; }
+    else if (t.kind === 'chest') { cls += ' h-thing'; inner = '<span class="h-emoji">🎒</span>' + (bagCount() ? `<span class="bed-badge">${bagCount()}</span>` : ''); }
+    else if (t.kind === 'pot') { cls += ' h-thing' + (f.pot ? '' : ' ghost'); inner = art('cookpot') + (f.cooking ? '<span class="bed-badge">🔥</span>' : ''); }
+    else if (t.kind === 'hive') { cls += ' h-thing' + (f.hive ? '' : ' ghost'); inner = art('beehive'); }
+    else if (t.kind === 'pond') cls += ' h-pond' + (t.built ? ' h-built' : '');
+    else if (t.kind === 'built') {
+        const b = t.built, c = CRAFTS[b.k];
+        cls += ` h-built h-${b.k}`;
+        if (b.k === 'tree') {
+            inner = b.age < FARM_BUILD.treeGrowDays ? `<span class="plant small">${art('sprout')}</span>` : art('fruittree');
+            if (b.fruit) inner += `<span class="bed-badge">${CROPS.berry.icon}${b.fruit}</span>`;
+        } else if (c.art) inner = art(c.art);
     }
+    else if (t.kind === 'path') cls += ' h-path';
+    else if (t.kind === 'debris') { cls += ` h-debris`; inner = art(DEBRIS[t.cover].art); }
+    else if (t.kind === 'bed') {
+        const b = f.beds[t.i], st = bedStage(b), c = b.crop && CROPS[b.crop];
+        cls += ' bed h-bed' + (b.crop && !b.watered ? ' dry' : '') + (b.crop && b.watered ? ' wet' : '') + (st === 4 && !c.bloom ? ' ripe' : '');
+        if (st === 1) inner = '<i class="seeds"></i>';
+        if (st === 2) inner = `<span class="plant small">${art('sprout')}</span>`;
+        if (st === 3) inner = `<span class="plant">${art('sprout')}</span>`;
+        if (st === 4) inner = `<span class="plant ripe">${art(c.art)}</span>`;
+        if (b.compost && b.crop) cls += ' composted';
+        if (b.crop && !b.watered) inner += '<span class="bed-badge">💧</span>';
+        else if (st === 4) inner += `<span class="bed-badge">${c.bloom ? '🐝' : '🧺'}</span>`;
+        const pct = c ? Math.min(100, Math.round(100 * b.grown / c.grow)) : 0;
+        if (c && b.watered && st < 4) inner += `<span class="bed-bar"><i style="width:${pct}%"></i></span>`;
+    } else if (t.kind === 'grass' && ((f.mode === 'dig' && f.beds.length < maxFields()) || f.mode === 'build')) cls += ' h-diggable';
+    if (t.kind === 'bed' && f.built && scarecrowBoost(f.beds[t.i]) > 1) cls += ' boosted';
+    const label = t.kind === 'bed' ? 'Field square' : t.kind === 'debris' ? DEBRIS[t.cover].name : t.built ? CRAFTS[t.built.k].name : t.kind;
+    const q = homeJobAt(x, y);
+    if (q !== -1) { cls += ' queued'; inner += `<span class="q-mark">${q + 1}</span>`; }
+    return { cls, inner, label };
+}
+
+// Where Pip stands (by the field square he last worked on), or null with no Pip
+function pipStandAt() {
+    const f = state.farm, H = HOMESTEAD;
     const pb = f.pip && pipSpot !== null && f.beds[pipSpot];
-    const pipAt = pb ? { x: pb.x, y: Math.min(H.h - 1, pb.y + 1) } : (f.pip ? { x: H.door.x + 2, y: H.door.y } : null);
-    return `<div class="home-map on-park" style="--w:${H.w};--h:${H.h};--cell:${TILE}px">${cells}
-        ${keeperAtHome ? `<div class="hsprite ${homeKeeper.facing === 'left' ? 'flip' : ''}" id="hkeeper" style="--x:${homeKeeper.x};--y:${homeKeeper.y}">${art('keeper')}</div>` : ''}
-        ${pipAt ? `<div class="hsprite pip" style="--x:${pipAt.x};--y:${pipAt.y}">${art('pip')}</div>` : ''}
+    return pb ? { x: pb.x, y: Math.min(H.h - 1, pb.y + 1) } : (f.pip ? { x: H.door.x + 2, y: H.door.y } : null);
+}
+
+// The empty farmyard: every square's button, the Keeper and Pip. Made once; after that
+// renderHomeLayer() only changes the squares that changed, and the Keeper and Pip stay
+// the same figures, so they glide from square to square instead of popping.
+let homeCells = null;
+function buildHomeLayer(layer) {
+    const H = HOMESTEAD;
+    let cells = '';
+    for (let y = 0; y < H.h; y++) for (let x = 0; x < H.w; x++) cells += `<button class="hcell" onclick="tapHome(${x},${y})"></button>`;
+    layer.innerHTML = `<div class="home-map on-park" style="--w:${H.w};--h:${H.h};--cell:${TILE}px">${cells}
+        <div class="hsprite" id="hkeeper" style="display:none">${art('keeper')}</div>
+        <div class="hsprite pip" id="hpip" style="display:none">${art('pip')}</div>
     </div>`;
+    homeCells = Array.from(layer.querySelectorAll('.hcell'));
+}
+
+// Show or hide a farmyard figure and put it on its square. A figure that was hidden
+// jumps straight to its square (no sliding in from where it was last time).
+function placeSprite(el, at) {
+    if (!el) return;
+    if (!at) { el.style.display = 'none'; return; }
+    const appearing = el.style.display === 'none';
+    if (appearing) { el.style.transition = 'none'; el.style.display = ''; }
+    el.style.setProperty('--x', at.x);
+    el.style.setProperty('--y', at.y);
+    if (appearing) { void el.offsetWidth; el.style.transition = ''; }
 }
 
 // The wood / stone / fiber you've gathered, and the Tend / Dig switch
@@ -1130,7 +1228,11 @@ function layFarmLane() {
 function tapHomeFromPark(x, y) {
     const fx = x - HOME_ORIGIN.x, fy = y - HOME_ORIGIN.y;
     if (keeperAtHome) { tapHome(fx, fy); return; }
-    walkDownLane({ x: fx, y: fy });       // walk down the Farm Lane first, then do it
+    // Not on the farm yet: the tap joins the to-do list, and the Keeper walks down the
+    // Farm Lane (once) and starts on the list when they get there
+    const heading = keeper && keeper.task && keeper.task.kind === 'farm';
+    tapHome(fx, fy);
+    if (!heading && !keeperAtHome && homeJobs.length) walkDownLane(null);
 }
 
 // Send the park Keeper down the 🛤️ Farm Lane. "then" is a farmyard square to tap on arrival.
@@ -1161,12 +1263,13 @@ function keeperToHome() {
     if (el) el.classList.add('at-home');
     if (keeper) { keeper.route = []; keeper.task = null; if (typeof showKeeperTarget === 'function') showKeeperTarget(null); }
     renderHomeLayer();
+    runHomeJobs();                           // anything tapped on the way down the lane
 }
 // ...and back up to the park (they reappear where they left off)
 function keeperBackToPark() {
     if (!keeperAtHome) return;
     keeperAtHome = false;
-    clearInterval(homeWalkTimer); homeWalkTimer = null;
+    clearHomeJobs();
     const el = $('keeper-el');
     if (el) el.classList.remove('at-home');
     renderHomeLayer();
@@ -1198,7 +1301,20 @@ function renderHomeLayer() {
     if (!layer || !state.farm || !state.farm.yard) return;
     layer.style.left = `${HOME_ORIGIN.x * TILE}px`;
     layer.style.top = `${HOME_ORIGIN.y * TILE}px`;
-    layer.innerHTML = homeMapHtml();
+    if (!homeKeeper) homeKeeper = { ...HOMESTEAD.door, facing: 'right' };
+    if (!homeCells || !homeCells[0] || !layer.contains(homeCells[0])) buildHomeLayer(layer);
+    const W = HOMESTEAD.w;
+    homeCells.forEach((btn, i) => {
+        const x = i % W, y = (i - x) / W;
+        const look = homeCellLook(x, y), key = look.cls + '|' + look.inner;
+        if (btn._look === key) return;            // nothing new on this square: leave it alone
+        btn._look = key;
+        btn.className = look.cls;
+        btn.innerHTML = look.inner;
+        btn.setAttribute('aria-label', look.label);
+    });
+    placeHomeKeeper();
+    placeSprite($('hpip'), pipStandAt());
 }
 
 // Is any of the farmyard on screen? (the farm bar only shows then)
