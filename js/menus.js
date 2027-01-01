@@ -22,7 +22,8 @@ const CARD_CLOSERS = {
     'journal-modal': () => closeJournal(),
     'robot-modal':   () => toggleRobotModal(false),
     'travel-modal':  () => closeTravel(),
-    'today-modal':   () => toggleToday(false)
+    'today-modal':   () => toggleToday(false),
+    'settings-modal': () => toggleSettingsModal(false)
 };
 
 function addCardCloseButtons() {
@@ -56,6 +57,12 @@ function renderSettings() {
     const html = SETTINGS.map(s => `<button class="menu-tile ${s.value() === 'Off' ? 'off' : ''}" onclick="${s.tap}">
         <span class="e">${s.icon()}</span>${s.name}<small>${s.value()}</small></button>`).join('');
     document.querySelectorAll('.tile-row.settings').forEach(row => { row.innerHTML = html; });
+}
+
+// The main menu's ⚙️ tile opens this small window with the same switches
+function toggleSettingsModal(show) {
+    $('settings-modal').classList.toggle('show', show);
+    if (show) renderSettings();
 }
 
 /* ----- 3. The slide-in pop-up (#link-pop) -----

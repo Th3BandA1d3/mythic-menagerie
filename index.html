@@ -22,7 +22,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- All the styles live in css/style.css. The "?v=" number makes phones fetch the
          new file after an update instead of reusing an old saved copy. Bump it with GAME_VERSION. -->
-    <link rel="stylesheet" href="css/style.css?v=2.33.2">
+    <link rel="stylesheet" href="css/style.css?v=2.33.3">
 </head>
 <body>
 
@@ -1860,28 +1860,117 @@
     </div>
 </div>
 
-<!-- ===== Main menu (title screen) ===== -->
+<!-- ===== Main menu (title screen) =====
+     The four creatures now sit ON the card (two beside the logo, two on its bottom corners),
+     so they move with it and never hide behind it, whatever size the phone is. -->
 <div id="main-menu">
-    <div class="menu-float" style="top:9%;left:8%"><svg class="art"><use href="#art-fairy"/></svg></div>
-    <div class="menu-float" style="top:14%;right:9%;animation-delay:-1.3s"><svg class="art"><use href="#art-dragon"/></svg></div>
-    <div class="menu-float" style="bottom:12%;left:10%;animation-delay:-2.1s"><svg class="art"><use href="#art-gnome"/></svg></div>
-    <div class="menu-float" style="bottom:15%;right:11%;animation-delay:-0.7s"><svg class="art"><use href="#art-jackalope"/></svg></div>
+    <!-- Night sky: twinkling stars and a crescent moon (class "tw" = twinkles) -->
+    <svg class="menu-stars" viewBox="0 0 400 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+        <defs>
+            <mask id="moon-cut"><rect width="400" height="300" fill="#fff"/><circle cx="338" cy="56" r="17" fill="#000"/></mask>
+        </defs>
+        <circle cx="330" cy="62" r="18" fill="#fff3c4" mask="url(#moon-cut)"/>
+        <circle cx="330" cy="62" r="30" fill="#fff3c4" opacity="0.08"/>
+        <g fill="#fff">
+            <circle class="tw" cx="24"  cy="30"  r="1.6"/>
+            <circle class="tw" cx="62"  cy="84"  r="1.1"/>
+            <circle class="tw" cx="96"  cy="22"  r="1.3"/>
+            <circle class="tw" cx="132" cy="60"  r="0.9"/>
+            <circle class="tw" cx="170" cy="14"  r="1.5"/>
+            <circle class="tw" cx="204" cy="48"  r="1"/>
+            <circle class="tw" cx="240" cy="26"  r="1.2"/>
+            <circle class="tw" cx="274" cy="92"  r="0.9"/>
+            <circle class="tw" cx="372" cy="22"  r="1.4"/>
+            <circle class="tw" cx="388" cy="110" r="1"/>
+            <circle class="tw" cx="12"  cy="128" r="1"/>
+            <circle class="tw" cx="114" cy="120" r="1.2"/>
+            <circle class="tw" cx="300" cy="140" r="1"/>
+            <circle class="tw" cx="52"  cy="170" r="0.8"/>
+            <circle class="tw" cx="352" cy="176" r="0.8"/>
+        </g>
+        <!-- one bigger four-point sparkle -->
+        <path class="tw" d="M60 50 L62 56 L68 58 L62 60 L60 66 L58 60 L52 58 L58 56 Z" fill="#fff8dc"/>
+    </svg>
+
+    <!-- Hills, trees and the park gate, drawn back to front (later shapes sit on top).
+         xMidYMax slice = always stick to the bottom and fill the full width. -->
+    <svg class="menu-scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <!-- far hills -->
+        <path d="M0 150 Q70 104 150 136 T300 124 T400 132 V300 H0 Z" fill="#2b5e58"/>
+        <!-- far pine trees -->
+        <g fill="#1f4a3d">
+            <path d="M28 146 L40 108 L52 146 Z"/><path d="M48 142 L58 114 L68 142 Z"/>
+            <path d="M318 134 L330 96 L342 134 Z"/><path d="M338 136 L348 108 L358 136 Z"/><path d="M356 138 L368 104 L380 138 Z"/>
+        </g>
+        <!-- middle hill -->
+        <path d="M0 196 Q100 150 200 176 T400 168 V300 H0 Z" fill="#2f7a4a"/>
+        <!-- the park gate: two stone pillars, a wooden arch, a sign and two glowing lanterns -->
+        <g transform="translate(200 176)">
+            <rect x="-34" y="-34" width="12" height="40" rx="2" fill="#8d8474"/>
+            <rect x="22"  y="-34" width="12" height="40" rx="2" fill="#8d8474"/>
+            <rect x="-36" y="-38" width="16" height="6" rx="2" fill="#a59c8a"/>
+            <rect x="20"  y="-38" width="16" height="6" rx="2" fill="#a59c8a"/>
+            <path d="M-30 -36 Q0 -56 30 -36" fill="none" stroke="#6b4a2b" stroke-width="5" stroke-linecap="round"/>
+            <rect x="-18" y="-50" width="36" height="11" rx="3" fill="#c98a1b" stroke="#6b4a2b" stroke-width="1.5"/>
+            <circle cx="-28" cy="-26" r="6" fill="#ffd98a" opacity="0.35"/>
+            <circle cx="28"  cy="-26" r="6" fill="#ffd98a" opacity="0.35"/>
+            <circle cx="-28" cy="-26" r="2.4" fill="#ffe7a8"/>
+            <circle cx="28"  cy="-26" r="2.4" fill="#ffe7a8"/>
+        </g>
+        <!-- the path from the gate down to you -->
+        <path d="M188 182 Q176 220 150 250 Q128 276 120 300 H230 Q222 270 214 240 Q206 210 212 182 Z" fill="#d8c596"/>
+        <!-- front hills -->
+        <path d="M0 236 Q60 214 124 232 Q128 270 120 300 H0 Z" fill="#3f8f5a"/>
+        <path d="M400 228 Q330 210 222 236 Q226 270 230 300 H400 Z" fill="#3c8755"/>
+        <!-- round trees -->
+        <g>
+            <rect x="34" y="222" width="6" height="16" fill="#5b3d22"/>
+            <circle cx="37" cy="210" r="18" fill="#2a6b42"/><circle cx="28" cy="216" r="11" fill="#2f7a4a"/>
+            <rect x="82" y="206" width="5" height="14" fill="#5b3d22"/>
+            <circle cx="84" cy="196" r="13" fill="#2a6b42"/>
+            <rect x="352" y="214" width="6" height="16" fill="#5b3d22"/>
+            <circle cx="355" cy="202" r="18" fill="#2a6b42"/><circle cx="365" cy="208" r="11" fill="#2f7a4a"/>
+            <rect x="302" y="200" width="5" height="14" fill="#5b3d22"/>
+            <circle cx="304" cy="190" r="12" fill="#2a6b42"/>
+        </g>
+        <!-- fireflies -->
+        <circle class="fly" cx="64"  cy="184" r="2" fill="#fff1a8"/>
+        <circle class="fly" cx="140" cy="206" r="1.6" fill="#fff1a8"/>
+        <circle class="fly" cx="262" cy="198" r="1.8" fill="#fff1a8"/>
+        <circle class="fly" cx="334" cy="176" r="2" fill="#fff1a8"/>
+        <circle class="fly" cx="246" cy="250" r="1.6" fill="#fff1a8"/>
+    </svg>
 
     <div class="menu-card">
+        <div class="menu-float perch-tl"><svg class="art"><use href="#art-fairy"/></svg></div>
+        <div class="menu-float perch-tr" style="animation-delay:-1.3s"><svg class="art"><use href="#art-dragon"/></svg></div>
+        <div class="menu-float perch-bl" style="animation-delay:-2.1s"><svg class="art"><use href="#art-gnome"/></svg></div>
+        <div class="menu-float perch-br" style="animation-delay:-0.7s"><svg class="art"><use href="#art-jackalope"/></svg></div>
+
         <div class="menu-logo"><svg class="art"><use href="#art-unicorn"/></svg></div>
-        <h1>Mythic <span>Menagerie</span></h1>
+        <h1><span class="t-small">Mythic</span><span class="t-big">Menagerie</span></h1>
         <p class="tagline">Build a park for magical creatures</p>
         <button class="big-btn" id="menu-continue" onclick="menuContinue()">▶ Continue<small id="menu-continue-info"></small></button>
         <button class="big-btn secondary" id="menu-new" onclick="menuNewPark()">🌱 New Park</button>
-        <div class="tile-row two">
+        <!-- One row of three. A future button (like visiting friends' parks) can join this row. -->
+        <div class="tile-row three">
             <button class="menu-tile" onclick="toggleHelpModal(true)"><span class="e">❓</span>How to play</button>
             <button class="menu-tile" onclick="fernReplay()"><span class="e">🌿</span>Tour with Fern</button>
+            <button class="menu-tile" onclick="toggleSettingsModal(true)"><span class="e">⚙️</span>Settings</button>
         </div>
-        <div class="tile-row settings"></div>   <!-- Sound, Art, Follow Keeper: filled in by renderSettings() -->
     </div>
 
     <div id="version-hint"></div>
     <button id="version-label" onclick="tapVersion()"><span class="game-version"></span></button>
+</div>
+
+<!-- ===== Settings (opened from the main menu's ⚙️ tile) ===== -->
+<div id="settings-modal" onclick="if (event.target === this) toggleSettingsModal(false)">
+    <div class="card">
+        <h2>⚙️ Settings</h2>
+        <div class="tile-row settings"></div>   <!-- Sound, Art, Follow Keeper: filled in by renderSettings() -->
+        <button class="big-btn" style="margin-top:14px" onclick="toggleSettingsModal(false)">Done</button>
+    </div>
 </div>
 
 <!-- ===== Expedition (the Wildlands Trailhead and the zones) =====
@@ -2015,68 +2104,68 @@
 
 <!-- The game's data (creatures, prices, crops...) loads first. -->
 <!-- Animated sprites: the drawing engine + every creature and person (see sprites/README.md) -->
-<script src="sprites/rigs.js?v=2.33.2"></script>
-<script src="sprites/rigs-real.js?v=2.33.2"></script>
-<script src="sprites/rigs-views.js?v=2.33.2"></script>
-<script src="sprites/creatures/fairy.js?v=2.33.2"></script>
-<script src="sprites/creatures/dryad.js?v=2.33.2"></script>
-<script src="sprites/creatures/frostling.js?v=2.33.2"></script>
-<script src="sprites/creatures/cinderbeetle.js?v=2.33.2"></script>
-<script src="sprites/creatures/mushling.js?v=2.33.2"></script>
-<script src="sprites/creatures/wisp.js?v=2.33.2"></script>
-<script src="sprites/creatures/skink.js?v=2.33.2"></script>
-<script src="sprites/creatures/miragefox.js?v=2.33.2"></script>
-<script src="sprites/creatures/shellsprite.js?v=2.33.2"></script>
-<script src="sprites/creatures/selkie.js?v=2.33.2"></script>
-<script src="sprites/creatures/hob.js?v=2.33.2"></script>
-<script src="sprites/creatures/puca.js?v=2.33.2"></script>
-<script src="sprites/creatures/unicorn.js?v=2.33.2"></script>
-<script src="sprites/creatures/imp.js?v=2.33.2"></script>
-<script src="sprites/creatures/yeti.js?v=2.33.2"></script>
-<script src="sprites/creatures/centaur.js?v=2.33.2"></script>
-<script src="sprites/creatures/dragon.js?v=2.33.2"></script>
-<script src="sprites/creatures/kraken.js?v=2.33.2"></script>
-<script src="sprites/creatures/shared-bodies.js?v=2.33.2"></script>
-<script src="sprites/creatures/snowlion.js?v=2.33.2"></script>
-<script src="sprites/creatures/griffin.js?v=2.33.2"></script>
-<script src="sprites/creatures/kelpie.js?v=2.33.2"></script>
-<script src="sprites/creatures/kappa.js?v=2.33.2"></script>
-<script src="sprites/creatures/phoenix.js?v=2.33.2"></script>
-<script src="sprites/creatures/sphinx.js?v=2.33.2"></script>
-<script src="sprites/creatures/moonmoth.js?v=2.33.2"></script>
-<script src="sprites/creatures/barghest.js?v=2.33.2"></script>
-<script src="sprites/creatures/golem.js?v=2.33.2"></script>
-<script src="sprites/creatures/pegasus.js?v=2.33.2"></script>
-<script src="sprites/people/person.js?v=2.33.2"></script>
-<script src="sprites/people/keeper.js?v=2.33.2"></script>
-<script src="sprites/people/fern.js?v=2.33.2"></script>
-<script src="sprites/people/guests.js?v=2.33.2"></script>
-<script src="js/rig-sprites.js?v=2.33.2"></script>
-<script src="js/data.js?v=2.33.2"></script>
+<script src="sprites/rigs.js?v=2.33.3"></script>
+<script src="sprites/rigs-real.js?v=2.33.3"></script>
+<script src="sprites/rigs-views.js?v=2.33.3"></script>
+<script src="sprites/creatures/fairy.js?v=2.33.3"></script>
+<script src="sprites/creatures/dryad.js?v=2.33.3"></script>
+<script src="sprites/creatures/frostling.js?v=2.33.3"></script>
+<script src="sprites/creatures/cinderbeetle.js?v=2.33.3"></script>
+<script src="sprites/creatures/mushling.js?v=2.33.3"></script>
+<script src="sprites/creatures/wisp.js?v=2.33.3"></script>
+<script src="sprites/creatures/skink.js?v=2.33.3"></script>
+<script src="sprites/creatures/miragefox.js?v=2.33.3"></script>
+<script src="sprites/creatures/shellsprite.js?v=2.33.3"></script>
+<script src="sprites/creatures/selkie.js?v=2.33.3"></script>
+<script src="sprites/creatures/hob.js?v=2.33.3"></script>
+<script src="sprites/creatures/puca.js?v=2.33.3"></script>
+<script src="sprites/creatures/unicorn.js?v=2.33.3"></script>
+<script src="sprites/creatures/imp.js?v=2.33.3"></script>
+<script src="sprites/creatures/yeti.js?v=2.33.3"></script>
+<script src="sprites/creatures/centaur.js?v=2.33.3"></script>
+<script src="sprites/creatures/dragon.js?v=2.33.3"></script>
+<script src="sprites/creatures/kraken.js?v=2.33.3"></script>
+<script src="sprites/creatures/shared-bodies.js?v=2.33.3"></script>
+<script src="sprites/creatures/snowlion.js?v=2.33.3"></script>
+<script src="sprites/creatures/griffin.js?v=2.33.3"></script>
+<script src="sprites/creatures/kelpie.js?v=2.33.3"></script>
+<script src="sprites/creatures/kappa.js?v=2.33.3"></script>
+<script src="sprites/creatures/phoenix.js?v=2.33.3"></script>
+<script src="sprites/creatures/sphinx.js?v=2.33.3"></script>
+<script src="sprites/creatures/moonmoth.js?v=2.33.3"></script>
+<script src="sprites/creatures/barghest.js?v=2.33.3"></script>
+<script src="sprites/creatures/golem.js?v=2.33.3"></script>
+<script src="sprites/creatures/pegasus.js?v=2.33.3"></script>
+<script src="sprites/people/person.js?v=2.33.3"></script>
+<script src="sprites/people/keeper.js?v=2.33.3"></script>
+<script src="sprites/people/fern.js?v=2.33.3"></script>
+<script src="sprites/people/guests.js?v=2.33.3"></script>
+<script src="js/rig-sprites.js?v=2.33.3"></script>
+<script src="js/data.js?v=2.33.3"></script>
 <!-- The game's code, split into files by part of the game (see each file's top).
      Order matters: data first, then the rest. The "?v=" number makes phones
      fetch the new files after an update. Bump it with GAME_VERSION. -->
-<script src="js/core.js?v=2.33.2"></script>
-<script src="js/draw.js?v=2.33.2"></script>
-<script src="js/park.js?v=2.33.2"></script>
-<script src="js/events.js?v=2.33.2"></script>
-<script src="js/areas.js?v=2.33.2"></script>
-<script src="js/expeditions.js?v=2.33.2"></script>
-<script src="js/wildlands.js?v=2.33.2"></script>
-<script src="js/homestead.js?v=2.33.2"></script>
-<script src="js/seasons.js?v=2.33.2"></script>
-<script src="js/weather.js?v=2.33.2"></script>
-<script src="js/journal.js?v=2.33.2"></script>
-<script src="js/finds.js?v=2.33.2"></script>
-<script src="js/story.js?v=2.33.2"></script>
-<script src="js/legends.js?v=2.33.2"></script>
-<script src="js/puzzles.js?v=2.33.2"></script>
-<script src="js/requests.js?v=2.33.2"></script>
-<script src="js/bond.js?v=2.33.2"></script>
-<script src="js/mastery.js?v=2.33.2"></script>
-<script src="js/pacing.js?v=2.33.2"></script>
-<script src="js/ui.js?v=2.33.2"></script>
-<script src="js/menus.js?v=2.33.2"></script>
+<script src="js/core.js?v=2.33.3"></script>
+<script src="js/draw.js?v=2.33.3"></script>
+<script src="js/park.js?v=2.33.3"></script>
+<script src="js/events.js?v=2.33.3"></script>
+<script src="js/areas.js?v=2.33.3"></script>
+<script src="js/expeditions.js?v=2.33.3"></script>
+<script src="js/wildlands.js?v=2.33.3"></script>
+<script src="js/homestead.js?v=2.33.3"></script>
+<script src="js/seasons.js?v=2.33.3"></script>
+<script src="js/weather.js?v=2.33.3"></script>
+<script src="js/journal.js?v=2.33.3"></script>
+<script src="js/finds.js?v=2.33.3"></script>
+<script src="js/story.js?v=2.33.3"></script>
+<script src="js/legends.js?v=2.33.3"></script>
+<script src="js/puzzles.js?v=2.33.3"></script>
+<script src="js/requests.js?v=2.33.3"></script>
+<script src="js/bond.js?v=2.33.3"></script>
+<script src="js/mastery.js?v=2.33.3"></script>
+<script src="js/pacing.js?v=2.33.3"></script>
+<script src="js/ui.js?v=2.33.3"></script>
+<script src="js/menus.js?v=2.33.3"></script>
 <script>
     // Start the game once the whole page has loaded
     if (document.readyState === 'loading') {
