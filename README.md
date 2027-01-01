@@ -42,6 +42,13 @@ Open `index.html` in any modern browser. You don't need to install anything.
 - **Rating breakdown:** tap the ⭐ to see your rating split into Creatures, Guests, Facilities and Safety, with tips.
 - **Remodel:** in normal 🔨 Build mode you can only build on empty ground, so dragging a path can't wipe out a fence. Switch to **🔁 Remodel** (bottom left) to replace things (you get half the old price back).
 
+## 🌍 Online parks (v2.35.0)
+
+Open ☰ and tap **🌍 Online parks** to pick a name from word lists, flip **Go online**, and see everyone else who's playing. Tap **Visit** and the other player is asked "Let them in?". If they say yes, you look around their park as it runs (look-only), and you can send friendly stickers. Your own park pauses while you're away. Nothing in either save changes.
+
+- The connection uses **Firebase Realtime Database** (free Spark plan). Paste your project's web config into `FIREBASE_CONFIG` at the top of `js/online.js`, and paste `docs/firebase-rules.json` into the database's Rules tab. Until then, online play shows as "coming soon".
+- **Test mode, no account needed:** add `?net=local` to the end of the game's address and open it in two tabs of the same browser. The tabs can see and visit each other.
+
 ## How it's built
 
 Everything is in one file, `index.html`:

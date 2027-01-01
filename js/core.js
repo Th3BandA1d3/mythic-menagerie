@@ -144,6 +144,7 @@ let state = {
 };
 
 let nextEntityId = 1;
+let visitOpen = false;   // 🌍 true while you're looking around a friend's park (js/online.js): your own park pauses
 let tileElements = [];
 let habitatTiles = new Set();   // "x,y" keys of squares inside a closed pen
 let audioCtx = null;
@@ -489,7 +490,7 @@ function gameFrame(now) {
     lastFrameTime = now;
 
     if (!menuOpen) state.playSeconds = (state.playSeconds || 0) + realDt;   // ⏱️ real play time, for the pacing report
-    const gameDt = (menuOpen || expeditionOpen || thanksShowing) ? 0 : realDt * state.gameSpeed;   // the farm screen does NOT pause: crops keep growing   // 0 when paused or in the menu, double at 2x
+    const gameDt = (menuOpen || expeditionOpen || thanksShowing || visitOpen) ? 0 : realDt * state.gameSpeed;   // the farm screen does NOT pause: crops keep growing   // 0 when paused or in the menu, double at 2x
     state.dayTimer += gameDt;
     stepClock += gameDt;
 
@@ -502,10 +503,10 @@ function gameFrame(now) {
     }
 
     // The Keeper walks in real time (even while the park is paused), just not in menus
-    updateKeeper((menuOpen || expeditionOpen || thanksShowing) ? 0 : realDt * (state.gameSpeed >= 2 ? 1.5 : 1));
+    updateKeeper((menuOpen || expeditionOpen || thanksShowing || visitOpen) ? 0 : realDt * (state.gameSpeed >= 2 ? 1.5 : 1));
     renderEntities(stepClock / STEP_SECONDS);
     renderKeeper();
-    updateKeeperFollow((menuOpen || expeditionOpen || thanksShowing) ? 0 : realDt);   // 🎥 camera gently follows the Keeper
+    updateKeeperFollow((menuOpen || expeditionOpen || thanksShowing || visitOpen) ? 0 : realDt);   // 🎥 camera gently follows the Keeper
     updateDayVisuals();
     requestAnimationFrame(gameFrame);
 }

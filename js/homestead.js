@@ -889,7 +889,7 @@ function scarecrowBoost(b) {
         * greenhouseBoost(b);                                                                       // 🏡 no winter slowdown
 }
 
-/* ----- ⚡ The Keeper's to-do list (v2.34.0) -----
+/* ----- ⚡ The Keeper's to-do list (v2.35.0) -----
    Tap squares as fast as you like: each one joins homeJobs and gets a little
    numbered marker, and the Keeper does them in order. Tap a marked square
    again to take it off the list (the one they're walking to now, too).
