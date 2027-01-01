@@ -1050,16 +1050,69 @@ function tickWalkers(store) {
     });
 }
 
+/* ----- Typed messages: short, and checked before they're sent AND when they arrive -----
+   Players may be kids talking to strangers, so a typed message:
+   - is 20 characters at most (the database refuses anything longer),
+   - can't hold a link, an email, a handle, a phone number or other long numbers,
+   - can't name another chat app (so nobody is asked to go talk somewhere private),
+   - can't hold rude words, even with spaces, dots or look-alike numbers in between.
+   The same check runs on messages that arrive, in case someone changed their copy of the game. */
+const TYPED = { maxLen: 20 };
+const CHAT_BLOCK = {
+    // rude words: matched anywhere, even squashed together ("f.u c k")
+    squashed: ['fuck', 'fuk', 'shit', 'bitch', 'cunt', 'nigg', 'nigga', 'fag', 'slut', 'whore', 'pussy', 'dick', 'penis',
+        'vagina', 'boob', 'porn', 'nude', 'naked', 'retard', 'killyourself', 'bastard', 'wank', 'twat'],
+    // short words that are only rude on their own ("class" and "hello" are fine)
+    words: ['ass', 'asshole', 'damn', 'hell', 'crap', 'piss', 'tit', 'tits', 'cock', 'hoe', 'hoes', 'stfu', 'wtf', 'die', 'kill', 'hate', 'stupid', 'idiot', 'dumb', 'ugly', 'loser', 'shut', 'sex', 'sexy', 'rape', 'cum', 'kys'],
+    // other chat apps and personal details
+    apps: ['snap', 'insta', 'discord', 'tiktok', 'whatsapp', 'kik', 'telegram', 'facebook', 'roblox', 'youtube', 'twitch',
+        'phone', 'address', 'email', 'password', 'dm me', 'text me', 'call me', 'my age', 'how old', 'where do you live', 'school']
+};
+function chatSquash(text) {
+    const look = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'i' };
+    return text.toLowerCase().split('').map(c => look[c] || c).join('').replace(/[^a-z]/g, '');
+}
+// Returns '' when the message is fine, or a short reason when it isn't
+function typedProblem(raw) {
+    const text = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!text) return 'empty';
+    if (text.length > TYPED.maxLen) return 'long';
+    const low = text.toLowerCase();
+    if (/(https?|www|\.(com|net|org|gg|io|ly|me|co|tv|app|xyz)\b|dot ?com|@|#)/.test(low)) return 'link';
+    if ((low.match(/\d/g) || []).length >= 3) return 'number';
+    const spaced = ` ${low.replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ')} `;
+    if (CHAT_BLOCK.apps.some(w => spaced.includes(` ${w}`))) return 'private';          // at the start of a word: "snapchat" but not "dragonsnap"
+    const squashed = chatSquash(text);
+    if (CHAT_BLOCK.squashed.some(w => squashed.includes(w))) return 'rude';
+    const words = spaced.trim().split(' ').map(w => chatSquash(w));
+    if (words.some(w => CHAT_BLOCK.words.includes(w))) return 'rude';
+    return '';
+}
+function typedClean(raw) { return String(raw || '').replace(/\s+/g, ' ').trim(); }
+const TYPED_NOTES = {
+    long: '✂️ 20 letters at most!', link: '🙂 No links or emails, please.', number: '🙂 No phone numbers or long numbers, please.',
+    private: '🙂 Let\u2019s keep chat here in the game, and keep personal details private.', rude: '🙂 Let\u2019s keep it friendly!'
+};
+
 // New messages arrived: bubbles and log lines for the ones we haven't shown yet
 function chatArrived(list, seenChat, onSay) {
     Object.entries(list || {}).forEach(([id, m]) => {
         if (id === online.me || online.hidden.has(id) || !m) return;
-        const p = Number(m.p), at = Number(m.at);
-        if (!Number.isInteger(p) || !PHRASES[p] || !isFinite(at)) return;
+        const at = Number(m.at);
+        if (!isFinite(at)) return;
+        let text = '', p = -1;
+        if (typeof m.t === 'string') {
+            if (typedProblem(m.t)) return;                 // checked again here, whoever sent it
+            text = typedClean(m.t);
+        } else {
+            p = Number(m.p);
+            if (!Number.isInteger(p) || !PHRASES[p]) return;
+            text = PHRASES[p];
+        }
         if (at <= (seenChat[id] || 0)) return;
         seenChat[id] = at;
         if (Date.now() - at > 30000) return;              // old news from before you arrived
-        onSay(id, PHRASES[p], p);
+        onSay(id, text, p);
     });
 }
 
@@ -1225,6 +1278,13 @@ function visitMapTapped(e) {
 function renderPhraseBar() {
     fillPhrases('visit-phrases', 'sayPhrase');
     $('visit-log').innerHTML = '';
+    $('visit-type').value = '';
+    typedCount('visit-type');
+}
+// "12 left" next to the typing box
+function typedCount(inputId) {
+    const input = $(inputId), left = input && input.parentElement.querySelector('.type-left');
+    if (left) left.textContent = TYPED.maxLen - input.value.length;
 }
 function fillPhrases(boxId, fn) {
     const box = $(boxId);
@@ -1248,6 +1308,27 @@ function sayPhrase(i) {
     addChatLog('visit-log', 'You', PHRASES[i]);
     $('visit-note').textContent = '';
     if (online.visiting && online.visiting.grove) groveHeard(i);
+}
+// Send what you typed in a park you're visiting
+function sayTyped(e) {
+    if (e) e.preventDefault();
+    const input = $('visit-type');
+    if (!walk.room || !input) return false;
+    const problem = typedProblem(input.value);
+    if (problem === 'empty') return false;
+    if (problem) { $('visit-note').textContent = TYPED_NOTES[problem]; return false; }
+    const wait = WALK.sayWait - (Date.now() - walk.lastSaid);
+    if (wait > 0) { $('visit-note').textContent = '🙂 One at a time!'; return false; }
+    const text = typedClean(input.value);
+    walk.lastSaid = Date.now();
+    online.net.set(`${walk.room}/chat/${online.me}`, { t: text, at: Date.now() });
+    showSay(walk.el, text);
+    addChatLog('visit-log', 'You', text);
+    $('visit-note').textContent = '';
+    input.value = '';
+    typedCount('visit-type');
+    if (online.visiting && online.visiting.grove && /fern/i.test(text)) groveHeard(17);    // she answers when you say her name
+    return false;
 }
 
 /* ----- Muting another keeper ----- */
@@ -1306,11 +1387,30 @@ function hostSay(i) {
     showSay($('keeper-el'), PHRASES[i]);
     addChatLog('host-log', 'You', PHRASES[i]);
 }
+// As a host: send what you typed to your visitors
+function hostTyped(e) {
+    if (e) e.preventDefault();
+    const input = $('host-type'), note = $('host-note');
+    if (!input || !online.on || !Object.keys(online.visitors).length) return false;
+    const problem = typedProblem(input.value);
+    if (problem === 'empty') return false;
+    if (problem) { note.textContent = TYPED_NOTES[problem]; return false; }
+    if (Date.now() - hostLastSaid < WALK.sayWait) { note.textContent = '🙂 One at a time!'; return false; }
+    const text = typedClean(input.value);
+    hostLastSaid = Date.now();
+    online.net.set(`parks/${online.me}/chat/${online.me}`, { t: text, at: Date.now() });
+    showSay($('keeper-el'), text);
+    addChatLog('host-log', 'You', text);
+    note.textContent = '';
+    input.value = '';
+    typedCount('host-type');
+    return false;
+}
 function toggleHostChat(show) {
     const box = $('host-chat');
     if (!box) return;
     box.classList.toggle('show', !!show);
-    if (show) { fillPhrases('host-phrases', 'hostSay'); renderHostVisitors(); }
+    if (show) { fillPhrases('host-phrases', 'hostSay'); renderHostVisitors(); $('host-note').textContent = ''; }
 }
 function renderHostVisitors() {
     const box = $('hc-visitors');

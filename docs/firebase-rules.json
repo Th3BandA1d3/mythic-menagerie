@@ -59,7 +59,7 @@
         "chat": {
           "$who": {
             ".write": "auth != null && auth.uid === $who && (!newData.exists() || root.child('parks').child($host).child('visitors').child($who).exists())",
-            ".validate": "newData.hasChildren(['p', 'at']) && newData.child('p').isNumber() && newData.child('p').val() >= 0 && newData.child('p').val() < 40 && newData.child('at').isNumber()",
+            ".validate": "newData.hasChild('at') && newData.child('at').isNumber() && ((newData.hasChild('p') && !newData.hasChild('t') && newData.child('p').isNumber() && newData.child('p').val() >= 0 && newData.child('p').val() < 40) || (newData.hasChild('t') && !newData.hasChild('p') && newData.child('t').isString() && newData.child('t').val().length >= 1 && newData.child('t').val().length <= 20))",
             "$other": {
               ".validate": false
             }
@@ -84,7 +84,7 @@
       "chat": {
         "$uid": {
           ".write": "auth != null && auth.uid === $uid",
-          ".validate": "newData.hasChildren(['p', 'at']) && newData.child('p').isNumber() && newData.child('p').val() >= 0 && newData.child('p').val() < 40 && newData.child('at').isNumber()",
+          ".validate": "newData.hasChild('at') && newData.child('at').isNumber() && ((newData.hasChild('p') && !newData.hasChild('t') && newData.child('p').isNumber() && newData.child('p').val() >= 0 && newData.child('p').val() < 40) || (newData.hasChild('t') && !newData.hasChild('p') && newData.child('t').isString() && newData.child('t').val().length >= 1 && newData.child('t').val().length <= 20))",
           "$other": {
             ".validate": false
           }

@@ -22,9 +22,9 @@ const GROVE = {
     stars: 5.0,                  // the star rating your own park needs before you can visit
     guests: 80,                  // how many guests stroll the paths
     pairs: true,                 // two of each creature (legends stay one of a kind)
-    guestStep: 850,              // milliseconds for a guest to walk one square
+    guestStep: 1000,             // milliseconds for a guest to walk one square (the same pace as your park)
     fernStep: 1300,              // Fern strolls a little slower, so you can catch up with her
-    creatureStep: 3200,          // a creature picks a new spot in its pen this often
+    creatureStep: 1000,          // milliseconds for a creature to walk one square (the same pace as your park)
     fernTalkEvery: 14000,        // Fern says something new this often
     greetRange: 3,               // walk this close to Fern and she says hello
     room: 'grove'                // where players in the Grove share their positions online
@@ -226,6 +226,7 @@ function groveRoute(grid, W, H) {
         });
     };
     visit(start.x, start.y);
+    if (route.length > 1) route.pop();            // the walk ends where it started, so don't stand still there twice
     return route;
 }
 
@@ -262,15 +263,69 @@ function grovePosFern(g, t) {
     const moving = walked < 12;
     return { x: p.x, y: p.y, dx: moving ? p.dx : 0, dy: moving ? p.dy : 0 };
 }
-// Creature number k of a pen at time t: glides from one spot in its pen to the next
+// Creature number k of a pen at time t.
+// Each creature has its own little loop around its pen: it walks one square at a time
+// (the same gentle start-and-stop as creatures in your own park), rests at a few
+// favourite spots, then carries on. The loop is worked out once, then read by the clock.
+const groveLoops = new Map();
+function groveCreatureLoop(pen, pi, k) {
+    const key = `${pi},${k}`;
+    if (groveLoops.has(key)) return groveLoops.get(key);
+    const cells = pen.cells, n = cells.length;
+    const inPen = new Set(cells.map(c => `${c.x},${c.y}`));
+    // 3 or 4 favourite spots, picked the same way on every phone
+    const stops = [];
+    const count = 3 + (groveHash(pi, k, 5) % 2);
+    for (let j = 0; j < count; j++) {
+        const c = cells[groveHash(pi, k * 10 + j, 9) % n];
+        if (!stops.length || stops[stops.length - 1] !== c) stops.push(c);
+    }
+    if (stops.length > 1 && stops[0] === stops[stops.length - 1]) stops.pop();
+    // Shortest walk between two spots, staying inside the pen
+    const walkBetween = (a, b) => {
+        const from = new Map([[`${a.x},${a.y}`, null]]), queue = [a];
+        while (queue.length) {
+            const c = queue.shift();
+            if (c.x === b.x && c.y === b.y) break;
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
+                const nk = `${c.x + dx},${c.y + dy}`;
+                if (inPen.has(nk) && !from.has(nk)) { from.set(nk, c); queue.push({ x: c.x + dx, y: c.y + dy }); }
+            });
+        }
+        const steps = [];
+        let c = b;
+        while (c && !(c.x === a.x && c.y === a.y)) { steps.unshift(c); c = from.get(`${c.x},${c.y}`); }
+        return c ? steps : [];
+    };
+    const speed = GROVE.creatureStep * (0.85 + (groveHash(pi, k, 6) % 40) / 100);
+    const parts = [];
+    let t = 0;
+    stops.forEach((stop, j) => {
+        const rest = 1500 + groveHash(pi, k * 10 + j, 7) % 3500;        // sniff about for a bit
+        parts.push({ a: stop, b: stop, start: t, dur: rest });
+        t += rest;
+        let at = stop;
+        walkBetween(stop, stops[(j + 1) % stops.length]).forEach(next => {
+            parts.push({ a: at, b: next, start: t, dur: speed });
+            t += speed;
+            at = next;
+        });
+    });
+    const loop = { parts, total: t, offset: groveHash(pi, k, 8) % Math.max(1, t) };
+    groveLoops.set(key, loop);
+    return loop;
+}
 function grovePosCreature(pen, penIndex, k, t) {
-    const n = pen.cells.length;
-    const slot = Math.floor(t / GROVE.creatureStep + k * 0.5);
-    const frac = t / GROVE.creatureStep + k * 0.5 - slot;
-    const a = pen.cells[groveHash(penIndex, slot, k + 1) % n], b = pen.cells[groveHash(penIndex, slot + 1, k + 1) % n];
-    const move = Math.max(0, Math.min(1, (frac - 0.55) / 0.45));                // rest a while, then walk
-    const e = move * move * (3 - 2 * move);
-    return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, dx: move > 0 && move < 1 ? b.x - a.x : 0, dy: move > 0 && move < 1 ? b.y - a.y : 0 };
+    const loop = groveCreatureLoop(pen, penIndex, k);
+    const local = (t + loop.offset) % loop.total;
+    let lo = 0, hi = loop.parts.length - 1;                     // find the part we're in
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (loop.parts[mid].start <= local) lo = mid; else hi = mid - 1; }
+    const part = loop.parts[lo];
+    const m = Math.min(1, (local - part.start) / part.dur);
+    const e = m * m * (3 - 2 * m);                               // ease in and out, like the park
+    const moving = part.a !== part.b;
+    return { x: part.a.x + (part.b.x - part.a.x) * e, y: part.a.y + (part.b.y - part.a.y) * e,
+        dx: moving ? part.b.x - part.a.x : 0, dy: moving ? part.b.y - part.a.y : 0 };
 }
 // Guest looks, the same on every phone
 function groveGuestLook(n) {
@@ -335,12 +390,22 @@ function stopGroveScene() {
 function groveFrame() {
     if (!online.visiting || !online.visiting.grove) return;
     const t = Date.now();
+    // Only move the ones you can see (plus a little border). With 140 walkers, skipping the
+    // off-screen ones keeps the phone from dropping frames, which is what made it look jumpy.
+    const box = $('visit-scroll'), cell = TILE * (visitView.scale || 1);
+    const view = box && box.clientWidth ? {
+        x0: (box.scrollLeft - 20) / cell - 2, x1: (box.scrollLeft + box.clientWidth) / cell + 2,
+        y0: (box.scrollTop - 20) / cell - 2, y1: (box.scrollTop + box.clientHeight) / cell + 2,
+    } : null;
     grove.els.forEach(item => {
         const p = item.pos(t);
-        item.el.style.transform = `translate(${(p.x * TILE).toFixed(1)}px, ${(p.y * TILE).toFixed(1)}px)`;
-        item.el.style.zIndex = 10 + Math.round(p.y);
-        if (item.el.dataset.rig) rigTick(item.el, p.dx, p.dy, { idleSpecials: true });
         if (item.fern) grove.fernAt = p;
+        if (view && !item.fern && (p.x < view.x0 || p.x > view.x1 || p.y < view.y0 || p.y > view.y1)) return;
+        const move = `translate(${(p.x * TILE).toFixed(1)}px, ${(p.y * TILE).toFixed(1)}px)`;
+        if (item.move !== move) { item.move = move; item.el.style.transform = move; }      // only touch the page when something changed
+        const z = 10 + Math.round(p.y);
+        if (item.z !== z) { item.z = z; item.el.style.zIndex = z; }
+        if (item.el.dataset.rig) rigTick(item.el, p.dx, p.dy, { idleSpecials: true });
     });
     // Fern's speech bubble: a hello if you're close, otherwise her line for now
     let line = groveFernLine(t);

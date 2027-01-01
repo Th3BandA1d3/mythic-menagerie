@@ -42,9 +42,9 @@ Open `index.html` in any modern browser. You don't need to install anything.
 - **Rating breakdown:** tap the ⭐ to see your rating split into Creatures, Guests, Facilities and Safety, with tips.
 - **Remodel:** in normal 🔨 Build mode you can only build on empty ground, so dragging a path can't wipe out a fence. Switch to **🔁 Remodel** (bottom left) to replace things (you get half the old price back).
 
-## 🌍 Online parks (v2.36.0)
+## 🌍 Online parks (v2.37.0)
 
-Open ☰ and tap **🌍 Online parks** to pick a name from word lists, flip **Go online**, and see everyone else who's playing. Tap **Visit** and the other player is asked "Let them in?". If they say yes, you walk around their park as it runs: tap a path square and your Keeper walks there, and everyone in the park sees you move. Send friendly preset phrases from the bar at the bottom (no typing, so strangers can't send anything unkind). Tap another visitor to mute them. The host sees visitors walking in their park, can answer with phrases from **💬 Say hi**, and can **Send home** anyone. Your own park pauses while you're away. Nothing in either save changes.
+Open ☰ and tap **🌍 Online parks** to pick a name from word lists, flip **Go online**, and see everyone else who's playing. Tap **Visit** and the other player is asked "Let them in?". If they say yes, you walk around their park as it runs: tap a path square and your Keeper walks there, and everyone in the park sees you move. Send friendly preset phrases from the bar at the bottom, or type a short message (20 letters at most). Typed messages are checked on both phones: no links, emails, phone numbers, other chat apps or rude words. Tap another visitor to mute them. The host sees visitors walking in their park, can answer with phrases from **💬 Say hi**, and can **Send home** anyone. Your own park pauses while you're away. Nothing in either save changes.
 
 - **🌿 Fern's Grove:** once your park reaches ⭐ 5, Fern's perfect park opens at the top of the online list. It has every creature, a busy crowd of guests, and Fern herself walking the paths. She waves when you come near and answers when you say hi. Everyone visiting the Grove at the same time can see each other and chat.
 

@@ -504,8 +504,10 @@ function gameFrame(now) {
 
     // The Keeper walks in real time (even while the park is paused), just not in menus
     updateKeeper((menuOpen || expeditionOpen || thanksShowing || visitOpen) ? 0 : realDt * (state.gameSpeed >= 2 ? 1.5 : 1));
-    renderEntities(stepClock / STEP_SECONDS);
-    renderKeeper();
+    if (!visitOpen) {                     // while you're visiting, your own park is hidden: don't spend the phone's effort drawing it
+        renderEntities(stepClock / STEP_SECONDS);
+        renderKeeper();
+    }
     updateKeeperFollow((menuOpen || expeditionOpen || thanksShowing || visitOpen) ? 0 : realDt);   // 🎥 camera gently follows the Keeper
     updateDayVisuals();
     requestAnimationFrame(gameFrame);
