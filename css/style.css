@@ -2205,7 +2205,7 @@ body.dev-on .exp-dev { display: flex; }
 .hsprite.flip .art { transform: scaleX(-1); }
 .hsprite.walking .art { animation: hopWalk .32s ease-in-out infinite; }
 .hsprite.pip { z-index: 2; }
-/* ⚡ v2.34.0: squares on the Keeper's to-do list get a dashed ring and their number */
+/* ⚡ v2.35.0: squares on the Keeper's to-do list get a dashed ring and their number */
 .hcell.queued { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px rgba(47, 158, 91, 0.85); }
 .hcell.queued.h-bed.ripe { box-shadow: inset 0 0 0 2px #fff, 0 0 0 3px #f2b84b; }
 .hcell .q-mark { position: absolute; left: 1px; bottom: 1px; z-index: 2; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px;
